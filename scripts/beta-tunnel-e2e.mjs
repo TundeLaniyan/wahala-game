@@ -646,6 +646,13 @@ const pw = await new Promise((resolveRun) => {
   child.on('exit', (status) => resolveRun({ status }));
 });
 rmSync(join(ROOT, 'playwright.beta.config.ts'), { force: true });
+if (pw.status !== 0 && process.env.WAHALA_TUNNEL_E2E_FAIL_LOGS) {
+  // developer aid: what the match server and the entrance said, kept OUTSIDE the repository (local file, not evidence)
+  writeFileSync(
+    process.env.WAHALA_TUNNEL_E2E_FAIL_LOGS,
+    dc('logs', '--no-color', '--no-log-prefix', '--tail', '600', 'rumble', 'edge').stdout,
+  );
+}
 check(
   'browsers',
   'two real browsers play the whole private beta through the tunnel (onboarding, friends, party, FFA 32 fighters, signals, reconnection, results, Team Rumble, second match, outsiders refused)',
