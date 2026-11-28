@@ -4,28 +4,26 @@
       "opened": 4,
       "closed": 3,
       "events": [
-        "34s open",
-        "90s close",
-        "106s open",
-        "107s close",
-        "109s open",
-        "399s close",
-        "404s open"
+        "35s open",
+        "95s close",
+        "96s open",
+        "400s close",
+        "401s open",
+        "416s close",
+        "416s open"
       ]
     },
     "B": {
-      "opened": 5,
-      "closed": 4,
+      "opened": 4,
+      "closed": 3,
       "events": [
-        "34s open",
-        "89s close",
-        "113s open",
-        "113s close",
-        "113s open",
-        "134s close",
-        "144s open",
-        "399s close",
-        "419s open"
+        "36s open",
+        "95s close",
+        "111s open",
+        "146s close",
+        "158s open",
+        "408s close",
+        "421s open"
       ]
     }
   },
@@ -33,188 +31,56 @@
     {
       "who": "A",
       "when": "match-1-start",
-      "chipMs": 230,
-      "healthMs": 31
+      "chipMs": null,
+      "healthMs": 426
     },
     {
       "who": "B",
       "when": "match-1-start",
       "chipMs": null,
-      "healthMs": 160
+      "healthMs": 548
     },
     {
       "who": "A",
       "when": "during",
-      "chipMs": 320,
-      "healthMs": 152
+      "chipMs": 105,
+      "healthMs": 79
     },
     {
       "who": "B",
       "when": "during",
       "chipMs": null,
-      "healthMs": 66
+      "healthMs": 11
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 238
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 669,
+      "healthMs": 3389
     },
     {
       "who": "B",
       "when": "after-reconnect",
-      "chipMs": 684,
-      "healthMs": 4203
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": 1043,
-      "healthMs": 278
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": 254,
-      "healthMs": 44
+      "chipMs": null,
+      "healthMs": 138
     },
     {
       "who": "A",
       "when": "after-B-reconnect",
-      "chipMs": 2293,
-      "healthMs": 14
+      "chipMs": 100,
+      "healthMs": 132
     },
     {
       "who": "B",
       "when": "during",
       "chipMs": null,
-      "healthMs": 78
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 337
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 432
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 625
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 86
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 395
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": 2793,
-      "healthMs": 145
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 333
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": 272,
-      "healthMs": 58
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 111
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": 48,
-      "healthMs": 18
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 120
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": 483,
-      "healthMs": 367
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 2267
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": 327,
-      "healthMs": 159
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": 246,
-      "healthMs": 114
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": 229,
-      "healthMs": 55
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": 338,
-      "healthMs": 301
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 14
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 36
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 88
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 57
-    },
-    {
-      "who": "A",
-      "when": "during",
-      "chipMs": null,
-      "healthMs": 1228
+      "healthMs": 1430
     },
     {
       "who": "A",
@@ -225,128 +91,266 @@
     {
       "who": "B",
       "when": "during",
-      "chipMs": null,
-      "healthMs": 244
+      "chipMs": 170,
+      "healthMs": 148
     },
     {
       "who": "A",
       "when": "during",
       "chipMs": null,
-      "healthMs": 1181
+      "healthMs": 412
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 148,
+      "healthMs": 109
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 404,
+      "healthMs": 2718
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 377,
+      "healthMs": 220
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 521
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 493,
+      "healthMs": 319
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 354,
+      "healthMs": 4234
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 142,
+      "healthMs": 75
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 401,
+      "healthMs": 235
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 173,
+      "healthMs": 83
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 367,
+      "healthMs": 35
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 254,
+      "healthMs": 28
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 1603
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 475,
+      "healthMs": 1401
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 462
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 7
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 6
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 1175
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 504
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 6930
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 92
     },
     {
       "who": "A",
       "when": "match-2-team-start",
-      "chipMs": 325,
-      "healthMs": 294
+      "chipMs": null,
+      "healthMs": 843
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 49
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 3720
     },
     {
       "who": "B",
       "when": "match-2-team-start",
       "chipMs": null,
-      "healthMs": 6715
+      "healthMs": 327
     },
     {
       "who": "A",
       "when": "during",
-      "chipMs": 271,
-      "healthMs": 125
+      "chipMs": 302,
+      "healthMs": 37
     },
     {
       "who": "B",
       "when": "during",
-      "chipMs": 3569,
-      "healthMs": 3524
+      "chipMs": 3003,
+      "healthMs": 2820
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 504,
+      "healthMs": 48
     },
     {
       "who": "A",
       "when": "during",
-      "chipMs": 350,
-      "healthMs": 173
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": 4009,
-      "healthMs": 4760
-    },
-    {
-      "who": "B",
-      "when": "during",
-      "chipMs": 3326,
-      "healthMs": 69
+      "chipMs": 425,
+      "healthMs": 144
     },
     {
       "who": "A",
       "when": "during",
-      "chipMs": 212,
-      "healthMs": 1642
+      "chipMs": 301,
+      "healthMs": 113
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 444,
+      "healthMs": 3657
     },
     {
       "who": "A",
       "when": "during",
-      "chipMs": 178,
-      "healthMs": 219
+      "chipMs": 208,
+      "healthMs": 149
     },
     {
       "who": "B",
       "when": "during",
-      "chipMs": 2352,
-      "healthMs": 5398
+      "chipMs": 568,
+      "healthMs": 3391
     },
     {
       "who": "B",
       "when": "during",
-      "chipMs": 559,
+      "chipMs": 3744,
       "healthMs": 37
     },
     {
       "who": "A",
       "when": "during",
-      "chipMs": null,
-      "healthMs": 393
+      "chipMs": 384,
+      "healthMs": 78
     },
     {
       "who": "B",
       "when": "during",
-      "chipMs": 507,
-      "healthMs": 56
+      "chipMs": 550,
+      "healthMs": 437
     },
     {
       "who": "A",
       "when": "during",
-      "chipMs": 216,
-      "healthMs": 42
+      "chipMs": 295,
+      "healthMs": 254
     },
     {
       "who": "A",
       "when": "end",
-      "chipMs": null,
-      "healthMs": 24
-    },
-    {
-      "who": "A",
-      "when": "during",
       "chipMs": null,
       "healthMs": 60
     },
     {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 8
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 97
+    },
+    {
       "who": "B",
       "when": "end",
       "chipMs": null,
-      "healthMs": 53
+      "healthMs": 89
     }
   ],
   "bytes": {
     "A": {
-      "first": 3973810,
-      "total": 19528923,
-      "requests": 375
+      "first": 3947214,
+      "total": 19502879,
+      "requests": 377
     },
     "B": {
-      "first": 3979364,
-      "total": 21408810,
-      "requests": 374
+      "first": 4065255,
+      "total": 23331181,
+      "requests": 377
     }
   }
 }

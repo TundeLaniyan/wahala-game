@@ -150,7 +150,7 @@ Between R2 and R8, `npm run beta:tunnel:status` should show `Cloudflare email ch
 
 ## 11. What was tested, and what was not
 
-`npm run test:beta-tunnel-e2e` (developer command, needs root and Docker; it does not need cloudflared or the internet) starts the real launcher in test mode and records its results in `docs/measurements/beta-tunnel/`. **RESULT_LINE**
+`npm run test:beta-tunnel-e2e` (developer command, needs root and Docker; it does not need cloudflared or the internet) starts the real launcher in test mode and records its results in `docs/measurements/beta-tunnel/`. **54 checks, 0 failed** on the final run (including the email-check areas below).
 
 | Area | What was proved |
 | --- | --- |
