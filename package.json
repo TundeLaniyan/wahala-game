@@ -39,6 +39,7 @@
     "beta:tunnel:testers": "node scripts/beta-tunnel.mjs testers",
     "beta:tunnel:invite": "node scripts/beta-tunnel.mjs invite",
     "beta:tunnel:logs": "node scripts/beta-tunnel.mjs logs",
+    "beta:tunnel:check": "node scripts/beta-tunnel.mjs check",
     "test:beta-tunnel-e2e": "node scripts/beta-tunnel-e2e.mjs",
     "audio:stage-candidates": "node tools/audio/candidates/stage.mjs",
     "audio:unstage-candidates": "node tools/audio/candidates/stage.mjs --clean",

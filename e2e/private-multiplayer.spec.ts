@@ -36,6 +36,16 @@ const GATE = {
   C: process.env.WAHALA_PRIVATE_E2E_GATE_C ?? '',
 };
 const GATED = GATE.A !== '';
+// Cloudflare's EMAIL CHECK in front of the tunnel (outermost lock). In this run it is the test stand-in's access model (a one-time code cannot be
+// typed by a test): each browser first asks for the Cloudflare cookie as an allowed address, exactly what completing the real login leaves behind.
+const CF = {
+  A: process.env.WAHALA_PRIVATE_E2E_CF_A ?? '',
+  B: process.env.WAHALA_PRIVATE_E2E_CF_B ?? '',
+  C: process.env.WAHALA_PRIVATE_E2E_CF_C ?? '',
+};
+const CF_ON = CF.A !== '';
+const cfFor = (token: string): string =>
+  token === GATE.A ? CF.A : token === GATE.B ? CF.B : token === GATE.C ? CF.C : '';
 const METRICS_FILE = process.env.WAHALA_PRIVATE_E2E_METRICS ?? '';
 
 /** What the browsers saw: WebSocket opens and closes, round-trip samples (the game's own ping chip and a timed request) and bytes transferred. */
@@ -128,9 +138,17 @@ async function phone(browser: Browser): Promise<BrowserContext> {
   });
 }
 
-/** The tunnel's door: a tester's private link sets the access cookie, then everything else works as usual. */
+/** Cloudflare's login done (as an allowed address): the cookie lands in this browser's jar and is then sent on pages, API calls AND WebSocket handshakes. */
+async function cloudflareLogin(page: Page, email: string): Promise<void> {
+  if (!email) return;
+  const r = await page.request.get(`${BASE}__cf-access/verify?email=${encodeURIComponent(email)}`);
+  expect(r.status(), 'the email check lets an allowed address in').toBe(200);
+}
+
+/** The tunnel's door: Cloudflare's login (when on), then a tester's private link sets the access cookie, then everything else works as usual. */
 async function enterGate(page: Page, token: string): Promise<void> {
   if (!token) return;
+  if (CF_ON) await cloudflareLogin(page, cfFor(token));
   const r = await page.goto(`${BASE}__enter?k=${token}`);
   expect(r?.status(), 'the private link opens the door').toBeLessThan(400);
 }
@@ -329,6 +347,8 @@ test('private multiplayer: guests, nicknames, friends, party, one private room, 
         // a stranger with NO private link at all: nothing is reachable, not the page, not the API, not a socket
         const ctxD = await browser.newContext({ viewport: { width: 900, height: 700 } });
         const d = await ctxD.newPage();
+        // (past Cloudflare's email check as an allowed address, but WITHOUT a private link: lock 1 is what stops them)
+        if (CF_ON) await cloudflareLogin(d, CF.C);
         const home = await d.goto(`${BASE}${Q}`);
         expect(home?.status(), 'a stranger without a link gets the refusal page').toBe(403);
         await expect(d.locator('body')).toContainText(/private test/i);
@@ -364,6 +384,42 @@ test('private multiplayer: guests, nicknames, friends, party, one private room, 
         expect(wsResult, 'a WebSocket without a link is refused').toBe('refused');
         await shot(d, '08b-stranger-no-link');
         await ctxD.close();
+        if (CF_ON) {
+          // a stranger who never passed Cloudflare's email check, even holding a REAL private link, reaches nothing: pages, API and sockets all end at the login
+          const ctxE = await browser.newContext({ viewport: { width: 900, height: 700 } });
+          const e = await ctxE.newPage();
+          for (const [path, method] of [
+            ['', 'get'],
+            [`__enter?k=${GATE.A}`, 'get'],
+            ['v1/auth/providers', 'get'],
+            ['v1/auth/guest', 'post'],
+            ['matchmake/create/rumble', 'post'],
+          ] as const) {
+            const r = await (method === 'get'
+              ? e.request.get(`${BASE}${path}`, { failOnStatusCode: false, maxRedirects: 0 })
+              : e.request.post(`${BASE}${path}`, {
+                  data: { name: 'Mallory' },
+                  failOnStatusCode: false,
+                  maxRedirects: 0,
+                }));
+            expect(r.status(), `/${path} without the email check`).toBe(302);
+            expect(r.headers()['location'] ?? '', `/${path} goes to the login`).toMatch(/cloudflareaccess/);
+          }
+          await e.goto('about:blank');
+          const wsE = await e.evaluate(
+            (host) =>
+              new Promise<string>((resolve) => {
+                const ws = new WebSocket(`wss://${host}/abc/DEFGHI?sessionId=guess`);
+                ws.onopen = () => resolve('open');
+                ws.onerror = () => resolve('refused');
+                ws.onclose = () => resolve('refused');
+                setTimeout(() => resolve('no answer'), 15_000);
+              }),
+            new URL(BASE).host,
+          );
+          expect(wsE, 'a WebSocket without the email check is refused').toBe('refused');
+          await ctxE.close();
+        }
       }
     }
 

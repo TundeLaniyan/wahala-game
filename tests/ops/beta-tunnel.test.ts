@@ -2,17 +2,26 @@
  * The pure helpers of the founder-laptop tunnel launcher (scripts/beta-tunnel/lib.mjs): the address cloudflared prints, tester emails, the
  * generated nginx files (nothing but hex and a safe host name can reach them), versions, and the edge log summary.
  */
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  allowedMailArgs,
+  allowedMailSupport,
+  buildCloudflaredArgs,
   extractTunnelUrl,
   helpMentionsAllowedMail,
   isInviteCode,
   isSafeHost,
   isToken,
   newInviteCode,
+  newProbePath,
   newToken,
   parseEmails,
   parseVersion,
+  redactEmails,
   renderGateConf,
   renderHostConf,
   renderTunnelEnv,
@@ -21,6 +30,8 @@ import {
   versionAtLeast,
   // @ts-expect-error plain ESM without types
 } from '../../scripts/beta-tunnel/lib.mjs';
+// @ts-expect-error plain ESM without types
+import { allowedFromArgs } from '../../scripts/beta-tunnel/simulate.mjs';
 
 describe('cloudflared output', () => {
   it('finds the quick tunnel address in the box cloudflared prints, lower-cased', () => {
@@ -162,5 +173,137 @@ describe('edge log summary', () => {
     expect(s.byRoute).toMatchObject({ page_or_ws: 3, matchmake: 2, metrics: 1, platform_api: 1, static: 1 });
     expect(s.refused).toEqual({ gate403: 2, wrongHost421: 1, limited429: 1, notFound404: 1 });
     expect(s.serverErrors).toBe(1);
+  });
+});
+
+describe("Cloudflare's email check (cloudflared --allowed-mail)", () => {
+  const withOption =
+    'OPTIONS:\n   --url value   Connect to a local webserver\n   --allowed-mail value   Allow only these email addresses\n';
+  it("is detected from the installed cloudflared's own help text, never assumed", () => {
+    expect(allowedMailSupport(withOption)).toEqual({ supported: true, style: 'repeat' });
+    expect(allowedMailSupport('OPTIONS:\n   --url value  x')).toMatchObject({ supported: false });
+    expect(allowedMailSupport('')).toMatchObject({ supported: false });
+    expect(helpMentionsAllowedMail('--allowed-mailing-list')).toBe(false); // a longer, different option is not it
+  });
+  it('reads how several addresses are given from the same text; without a hint it repeats the option (a wrong guess locks people out, never in)', () => {
+    expect(allowedMailSupport('--allowed-mail value   Comma separated list of emails').style).toBe('comma');
+    expect(allowedMailSupport('--allowed-mail value   Allow an email').style).toBe('repeat');
+  });
+  it('builds the arguments for every allowed address and refuses anything that is not an address', () => {
+    expect(allowedMailArgs(['a@example.com', 'b@example.org'], 'repeat')).toEqual([
+      '--allowed-mail',
+      'a@example.com',
+      '--allowed-mail',
+      'b@example.org',
+    ]);
+    expect(allowedMailArgs(['a@example.com', 'b@example.org'], 'comma')).toEqual([
+      '--allowed-mail',
+      'a@example.com,b@example.org',
+    ]);
+    expect(() => allowedMailArgs([])).toThrow();
+    for (const bad of ['x; rm -rf /', '--url', 'a@b', 'a b@example.com', '$(id)@example.com'])
+      expect(() => allowedMailArgs([bad])).toThrow();
+  });
+  it("puts the email check on the cloudflared command line, in front of the founder's own extras, and keeps the tunnel to the local entrance only", () => {
+    const args = buildCloudflaredArgs({
+      port: 18080,
+      protocol: 'http2',
+      mailArgs: allowedMailArgs(['a@example.com']),
+      extra: ['--loglevel', 'debug'],
+    });
+    expect(args).toEqual([
+      'tunnel',
+      '--no-autoupdate',
+      '--url',
+      'http://127.0.0.1:18080',
+      '--allowed-mail',
+      'a@example.com',
+      '--protocol',
+      'http2',
+      '--loglevel',
+      'debug',
+    ]);
+  });
+  it('the simulator reads exactly the arguments the launcher builds (so the access model tests the real builder)', () => {
+    const emails = ['Ada@Example.com', 'bayo@example.com'];
+    expect(allowedFromArgs(allowedMailArgs(emails, 'repeat')).sort()).toEqual([
+      'ada@example.com',
+      'bayo@example.com',
+    ]);
+    expect(allowedFromArgs(allowedMailArgs(emails, 'comma')).sort()).toEqual([
+      'ada@example.com',
+      'bayo@example.com',
+    ]);
+    expect(allowedFromArgs(['--url', 'x'])).toEqual([]);
+  });
+  it('never lets an email address into a saved log', () => {
+    const text =
+      'args --allowed-mail ada@example.com,bayo.t@mail.example.ng --x\nuser=chidi@a.io logged in; a@b is not one';
+    const clean = redactEmails(text);
+    expect(clean).not.toMatch(/ada@|bayo|chidi/);
+    expect(clean).toContain('<email>');
+    expect(clean).toContain('a@b is not one');
+  });
+  it('probe paths are random, safe and recognised by the edge as the probe route', () => {
+    const a = newProbePath();
+    expect(a).toMatch(/^\/__probe-[0-9a-f]{12}$/);
+    expect(newProbePath()).not.toBe(a);
+    expect(readFileSync('ops/edge/nginx.tunnel.conf', 'utf8')).toMatch(/~\^\/__probe\s+probe;/);
+    const s = summariseEdge([
+      '2026-11-28T10:00:00+00:00 8.8.8.8 "GET probe" 403 0.000 up=- bytes=1',
+      '2026-11-28T10:00:01+00:00 41.1.1.1 "GET page_or_ws" 101 5.000 up=5 bytes=9',
+    ]);
+    expect(s.probes).toBe(1);
+    expect(s.upgrades).toBe(1);
+  });
+  it("the entrance hides the visitor's verified email and every cookie from the services behind it", () => {
+    const conf = readFileSync('ops/edge/nginx.tunnel.conf', 'utf8');
+    const blocks = conf
+      .split(/\n\s*location /)
+      .slice(1)
+      .filter((b) => /proxy_pass/.test(b));
+    expect(blocks.length).toBeGreaterThanOrEqual(6);
+    for (const b of blocks) {
+      expect(b).toMatch(/proxy_set_header Cf-Access-Authenticated-User-Email "";/);
+      expect(b).toMatch(/proxy_set_header Cf-Access-Jwt-Assertion "";/);
+      expect(b).toMatch(/proxy_set_header Cookie "";/);
+    }
+    expect(conf).not.toMatch(/\$http_cf_access|\$cookie_cf_authorization/); // nothing logs or branches on them
+  });
+});
+
+describe('the launcher command `check` (no Docker, no network)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wahala-fake-cf-'));
+  const fake = (name: string, withMail: boolean): string => {
+    const file = join(dir, name);
+    writeFileSync(
+      file,
+      `#!/bin/sh\ncase "$*" in\n  *--version*) echo "cloudflared version 2099.1.0";;\n  *) printf '%s\\n' "   --url value  x" ${withMail ? `"   --allowed-mail value  allow" ` : ''};;\nesac\n`,
+    );
+    chmodSync(file, 0o755);
+    return file;
+  };
+  const run = (bin: string): { code: number | null; text: string } => {
+    const r = spawnSync('node', ['scripts/beta-tunnel.mjs', 'check'], {
+      encoding: 'utf8',
+      env: { ...process.env, BETA_TUNNEL_CLOUDFLARED: bin, BETA_TUNNEL_STATE: join(dir, 'state') },
+    });
+    return { code: r.status, text: `${r.stdout}${r.stderr}` };
+  };
+  it('fails safely with an instruction to update when cloudflared has no email option', () => {
+    const r = run(fake('old', false));
+    expect(r.code).toBe(1);
+    expect(r.text).toMatch(/does not have the email option/);
+    expect(r.text).toMatch(/brew upgrade cloudflared/);
+  });
+  it('passes when the option is listed, and says it only read the help', () => {
+    const r = run(fake('new', true));
+    expect(r.code).toBe(0);
+    expect(r.text).toMatch(/--allowed-mail is there/);
+  });
+  it('fails clearly when cloudflared is not installed at all', () => {
+    const r = run(join(dir, 'does-not-exist'));
+    expect(r.code).toBe(1);
+    expect(r.text).toMatch(/not installed/);
   });
 });

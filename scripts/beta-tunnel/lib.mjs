@@ -19,7 +19,9 @@ const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)
 /** A host name that is safe to write into the nginx files (letters, digits, dots, hyphens only). */
 export const isSafeHost = (h) => typeof h === 'string' && h.length <= 253 && HOST_RE.test(h);
 
-const EMAIL_RE = /^[^\s@,;<>"'`\\]+@[^\s@,;<>"'`\\]+\.[^\s@,;<>"'`\\]+$/;
+// conservative on purpose: an address ends up on a command line (cloudflared) and in a file name-free state file, so only the characters real addresses use are allowed; it cannot start with a dash
+const EMAIL_RE =
+  /^[A-Za-z0-9_][A-Za-z0-9._%+-]*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/;
 export const isEmail = (s) => typeof s === 'string' && s.length <= 254 && EMAIL_RE.test(s.trim());
 
 /** `ada@example.com, Bayo@Example.com` (commas, spaces or new lines) -> unique lower-case addresses; `bad` lists what is not an address. */
@@ -120,8 +122,43 @@ export function versionAtLeast(have, need) {
   return true;
 }
 
-/** Does this `cloudflared tunnel --help` text list the `--allowed-mail` option? (Detected, never assumed: docs/ops/BETA_TUNNEL_TESTING.md.) */
-export const helpMentionsAllowedMail = (helpText) => /--allowed-mail\b/.test(String(helpText ?? ''));
+/**
+ * Cloudflare's email protection for a quick tunnel is the `--allowed-mail` option of `cloudflared`. Whether the INSTALLED cloudflared has it is
+ * read from its own help text (never assumed from a version number); how it takes several addresses is read from the same text: a description
+ * that says "comma" means one comma-separated value, anything else means the flag repeated once per address. A wrong guess fails CLOSED (an
+ * address that cannot be verified is simply refused by Cloudflare), never open, and the launcher then checks from outside that strangers are stopped.
+ * @returns {{ supported: boolean, style: 'comma' | 'repeat' }}
+ */
+export function allowedMailSupport(helpText) {
+  const text = String(helpText ?? '');
+  const m = /--allowed-mail\b[^\n]*(?:\n[ \t]+[^\n-][^\n]*)?/.exec(text);
+  if (!m) return { supported: false, style: 'repeat' };
+  return { supported: true, style: /comma/i.test(m[0]) ? 'comma' : 'repeat' };
+}
+export const helpMentionsAllowedMail = (helpText) => allowedMailSupport(helpText).supported;
+
+/** The cloudflared arguments that restrict the tunnel to these addresses. Throws on anything that is not an address (nothing odd reaches a command line). */
+export function allowedMailArgs(emails, style = 'repeat') {
+  if (!emails.length) throw new Error('at least one email address is needed for the email check');
+  for (const e of emails) if (!isEmail(e)) throw new Error('not an email address');
+  return style === 'comma'
+    ? ['--allowed-mail', emails.join(',')]
+    : emails.flatMap((e) => ['--allowed-mail', e]);
+}
+
+/** The whole `cloudflared` command line (after the program name): quick tunnel to the local edge, the email check first, the founder's own extras last. */
+export function buildCloudflaredArgs({ port, protocol, mailArgs = [], extra = [] }) {
+  const args = ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`, ...mailArgs];
+  if (protocol) args.push('--protocol', protocol);
+  return [...args, ...extra];
+}
+
+/** Any email address in a text becomes `<email>`: the saved cloudflared log and anything printed from it never carries a tester's address. */
+export const redactEmails = (text) =>
+  String(text).replace(/[^\s@"'<>,;=]+@[^\s@"'<>,;]+\.[A-Za-z]{2,}/g, '<email>');
+
+/** A random path the launcher asks for from OUTSIDE to learn whether the request reaches this computer. */
+export const newProbePath = (bytes = randomBytes) => `/__probe-${bytes(6).toString('hex')}`;
 
 /** One line of the edge's access log -> { when, ip, method, route, status, seconds } or null. Mirrors the `ops` log format in nginx.tunnel.conf. */
 export function parseEdgeLine(line) {
@@ -137,12 +174,16 @@ export function summariseEdge(lines) {
     byRoute: {},
     refused: { gate403: 0, wrongHost421: 0, limited429: 0, notFound404: 0 },
     serverErrors: 0,
+    upgrades: 0, // accepted WebSocket upgrades (HTTP 101)
+    probes: 0, // the launcher's own outside probes that reached this computer (must be 0)
   };
   for (const l of lines) {
     const e = parseEdgeLine(l);
     if (!e) continue;
     out.total++;
     out.byRoute[e.route] = (out.byRoute[e.route] ?? 0) + 1;
+    if (e.status === 101) out.upgrades++;
+    if (e.route === 'probe') out.probes++;
     if (e.status === 403) out.refused.gate403++;
     else if (e.status === 421) out.refused.wrongHost421++;
     else if (e.status === 429) out.refused.limited429++;

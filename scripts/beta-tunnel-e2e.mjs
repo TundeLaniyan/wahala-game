@@ -12,13 +12,21 @@
  *   3. SHUTDOWN: `beta-tunnel.mjs stop` removes everything, verified.
  * This is NOT a run through Cloudflare's network (a sandbox cannot reach it) and NOT a physical phone: it proves everything on OUR side of the tunnel.
  *
+ * LOCK 0 (Cloudflare's email check, `cloudflared --allowed-mail`): the stand-in models it (scripts/beta-tunnel/simulate.mjs `access`): no page, API call or
+ * WebSocket upgrade passes without the `CF_Authorization` cookie, which only an allowed address can get. Proved here: the launcher refuses an old
+ * cloudflared (a fake program without the option) before building anything; it shuts the whole test down when a stand-in that does NOT enforce the
+ * check lets a probe through; strangers never reach the entrance; cookies, API calls and sockets work together for the allowed. NOT proved: that the
+ * REAL Cloudflare login accepts this game's requests (that is the founder's first real run, docs/ops/BETA_TUNNEL_TESTING.md section 9).
+ *
  * Needs: Docker running, root (maps the made-up name in /etc/hosts, binds 443), WAHALA_CHROMIUM. Writes docs/measurements/beta-tunnel/.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import https from 'node:https';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { redactEmails } from './beta-tunnel/lib.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const HOST = 'rapid-fox-lagos-demo.trycloudflare.com';
@@ -70,6 +78,102 @@ process.on('SIGINT', () => {
 
 // ------------------------------------------------------------------------------------------------------------------ start the launcher
 const testers = ['ada.tester@example.com', 'bayo.tester@example.com', 'cee.tester@example.com'];
+const saveLog = (d) =>
+  // the saved log is evidence, not a secret store: private links, invite codes and tester addresses are blanked before anything is written
+  appendFileSync(
+    LOG,
+    redactEmails(
+      d
+        .toString()
+        .replace(ANSI, '')
+        .replace(/k=[0-9a-f]{32}/g, 'k=<token>')
+        .replace(/wb-[0-9a-f]{16}/g, 'wb-<invite>'),
+    ),
+  );
+const runLauncher = (args, extraEnv = {}, timeoutMs = 25 * 60_000) =>
+  new Promise((done) => {
+    let text = '';
+    const child = spawn('node', ['scripts/beta-tunnel.mjs', ...args], {
+      cwd: ROOT,
+      env: { ...env, ...extraEnv },
+    });
+    const grab = (d) => {
+      text += d.toString();
+      saveLog(d);
+    };
+    child.stdout.on('data', grab);
+    child.stderr.on('data', grab);
+    const timer = setTimeout(() => child.kill('SIGTERM'), timeoutMs);
+    child.on('exit', (code) => {
+      clearTimeout(timer);
+      done({ code, text });
+    });
+  });
+const containersLeft = () =>
+  sh('docker', ['ps', '-a', '--format', '{{.Names}}'])
+    .stdout.split('\n')
+    .filter((l) => l.startsWith(PROJECT));
+
+// ---- lock 0, part 1: the launcher and an OLD cloudflared (a fake program that is a stand-in for it: the real one is not installed here)
+const fakeDir = `${STATE}-fake-cloudflared`;
+mkdirSync(fakeDir, { recursive: true });
+const fakeCloudflared = (name, withMail) => {
+  const file = join(fakeDir, name);
+  writeFileSync(
+    file,
+    `#!/bin/sh\ncase "$*" in\n  *--version*) echo "cloudflared version 2099.1.0 (fake ${name})";;\n  *) cat <<'EOF'\nNAME:\n   cloudflared tunnel - Use Cloudflare Tunnel to expose private services to the Internet\nOPTIONS:\n   --url value   Connect to the local webserver\n   --protocol value   Connection protocol\n${withMail ? '   --allowed-mail value   Allow only these email addresses (repeat the option)\n' : ''}EOF\n;;\nesac\n`,
+    { mode: 0o755 },
+  );
+  return file;
+};
+const oldCf = fakeCloudflared('cloudflared-old', false);
+const newCf = fakeCloudflared('cloudflared-new', true);
+let c0 = await runLauncher(['check'], { BETA_TUNNEL_CLOUDFLARED: oldCf }, 60_000);
+check(
+  'email-check',
+  'an old cloudflared (no --allowed-mail) fails the check with a clear instruction to update it',
+  c0.code === 1 && /does not have the email option/.test(c0.text) && /brew upgrade cloudflared/.test(c0.text),
+  `exit ${c0.code}`,
+);
+c0 = await runLauncher(['check'], { BETA_TUNNEL_CLOUDFLARED: newCf }, 60_000);
+check(
+  'email-check',
+  'a cloudflared that lists --allowed-mail passes the check',
+  c0.code === 0 && /--allowed-mail is there/.test(c0.text),
+  `exit ${c0.code}`,
+);
+c0 = await runLauncher(['--testers', 'x.tester@example.com'], { BETA_TUNNEL_CLOUDFLARED: oldCf }, 120_000);
+check(
+  'email-check',
+  'start with an old cloudflared refuses BEFORE building or starting anything (no settings, no containers, nothing public)',
+  c0.code === 1 &&
+    /refuses to run without it/.test(c0.text) &&
+    /Nothing was started/.test(c0.text) &&
+    !existsSync(join(STATE, 'secrets')) &&
+    containersLeft().length === 0,
+  `exit ${c0.code}`,
+);
+
+// ---- lock 0, part 2: a tunnel whose email check is NOT actually applied must be caught by the launcher's own probe from outside, and shut everything down
+const neg = await runLauncher([
+  '--simulate-tunnel',
+  HOST,
+  '--simulate-email-check',
+  'broken',
+  '--testers',
+  testers.join(','),
+]);
+check(
+  'email-check',
+  "if Cloudflare's email check is not applied (a stranger's probe reaches this computer) the launcher FAILS, says so and shuts everything down",
+  neg.code === 1 &&
+    /got through Cloudflare to this computer/.test(neg.text) &&
+    !neg.text.includes('THE TEST IS RUNNING') &&
+    containersLeft().length === 0 &&
+    !existsSync(join(STATE, 'run.json')),
+  `exit ${neg.code}, containers left ${containersLeft().length}`,
+);
+
 let launcherOut = '';
 launcher = spawn(
   'node',
@@ -78,15 +182,7 @@ launcher = spawn(
 );
 const onData = (d) => {
   launcherOut += d.toString();
-  // the saved log is evidence, not a secret store: private links and invite codes are blanked before anything is written
-  appendFileSync(
-    LOG,
-    d
-      .toString()
-      .replace(ANSI, '')
-      .replace(/k=[0-9a-f]{32}/g, 'k=<token>')
-      .replace(/wb-[0-9a-f]{16}/g, 'wb-<invite>'),
-  );
+  saveLog(d);
 };
 launcher.stdout.on('data', onData);
 launcher.stderr.on('data', onData);
@@ -127,14 +223,60 @@ check(
 
 // ------------------------------------------------------------------------------------------------------ 1. security, over https
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // the stand-in's throw-away certificate; a real tunnel never needs this
-const get = (path, init = {}) =>
-  fetch(`${BASE}${path}`, { redirect: 'manual', signal: AbortSignal.timeout(15_000), ...init });
+// lock 0: every request below carries the Cloudflare cookie of an allowed address (what finishing the real email login leaves in a browser),
+// except where a check says `noCf`. The checks that follow therefore test the NEXT locks, exactly as a tester who has passed Cloudflare would meet them.
+const cfLogin = async (email) => {
+  const res = await fetch(`${BASE}/__cf-access/verify?email=${encodeURIComponent(email)}`, {
+    redirect: 'manual',
+  });
+  return {
+    status: res.status,
+    cookie: /CF_Authorization=[0-9a-f]+/.exec(res.headers.get('set-cookie') ?? '')?.[0] ?? '',
+  };
+};
+const CFC = (await cfLogin(testers[0])).cookie;
+const get = (path, { noCf, ...init } = {}) => {
+  const headers = { ...init.headers };
+  if (!noCf) headers.cookie = [headers.cookie, CFC].filter(Boolean).join('; ');
+  return fetch(`${BASE}${path}`, {
+    redirect: 'manual',
+    signal: AbortSignal.timeout(15_000),
+    ...init,
+    headers,
+  });
+};
 const cookie = (t) => ({ cookie: `wahala_gate=${t}` });
+/** A raw WebSocket upgrade through the public name: the HTTP status it got ('upgraded' only if it was accepted). */
+const upgrade = (path, cookieHeader = '') =>
+  new Promise((done) => {
+    const req = https.request(`${BASE}${path}`, {
+      headers: {
+        Connection: 'Upgrade',
+        Upgrade: 'websocket',
+        'Sec-WebSocket-Version': '13',
+        'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
+        ...(cookieHeader ? { cookie: cookieHeader } : {}),
+      },
+      rejectUnauthorized: false,
+      timeout: 10_000,
+    });
+    req.on('upgrade', (res, socket) => {
+      socket.destroy();
+      done('upgraded');
+    });
+    req.on('response', (res) => {
+      res.resume();
+      done(res.statusCode);
+    });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => done('error'));
+    req.end();
+  });
 
 let r = await get('/');
 check(
   'security',
-  'a stranger without a link gets the refusal page (403)',
+  'past Cloudflare but without a private link, a visitor gets the refusal page (403)',
   r.status === 403 && /private test/.test(await r.text()),
 );
 for (const [path, method] of [
@@ -312,6 +454,68 @@ check(
   /203\.113\.77|203\.0\.113\.77/.test(dc('logs', '--no-color', '--no-log-prefix', 'edge').stdout),
 );
 
+// ---- lock 0 in the running test: Cloudflare's email check (the stand-in's access model) stops strangers before the entrance sees them
+check(
+  'email-check',
+  "the launcher ran its own outside probe and printed PASS (Cloudflare's check answered, nothing reached this computer)",
+  /PASS {2}Cloudflare's email check stops strangers/.test(launcherOut) && /email check: ON/.test(launcherOut),
+);
+const entranceLines = () =>
+  dc('logs', '--no-color', '--no-log-prefix', 'edge')
+    .stdout.split('\n')
+    .filter((l) => /"(GET|POST|HEAD|PUT) (enter|platform_api|matchmake|page_or_ws|static|probe)"/.test(l))
+    .length;
+const before = entranceLines();
+const noCf = [];
+for (const [path, method] of [
+  ['/', 'GET'],
+  [`/__enter?k=${links[0]}`, 'GET'], // even a REAL private link
+  ['/v1/auth/guest', 'POST'],
+  ['/matchmake/create/rumble', 'POST'],
+  ['/assets/index.js', 'GET'],
+]) {
+  const x = await get(path, {
+    noCf: true,
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: method === 'POST' ? '{"name":"x"}' : undefined,
+  });
+  noCf.push(
+    x.status === 302 &&
+      /cloudflareaccess/.test(x.headers.get('location') ?? '') &&
+      !x.headers.get('set-cookie'),
+  );
+}
+check(
+  'email-check',
+  'without the email check every page and API call, even with a real private link, ends at the login (302)',
+  noCf.every(Boolean),
+  noCf.join(' '),
+);
+check(
+  'email-check',
+  'a raw WebSocket without the email check is refused (302, never 101)',
+  (await upgrade('/abc/DEFGHI?sessionId=guess')) === 302,
+);
+const denied = await cfLogin('mallory@example.com');
+check(
+  'email-check',
+  'an address that is not on the list cannot get the Cloudflare cookie',
+  denied.status === 403 && denied.cookie === '',
+);
+await sleep(1500);
+check(
+  'email-check',
+  'none of those stranger requests reached the entrance (its log gained no request)',
+  entranceLines() === before,
+  `${entranceLines() - before} new lines`,
+);
+check(
+  'email-check',
+  'with the email check passed but no private link, a raw WebSocket is refused by the entrance (403, never 101): the locks stack',
+  (await upgrade('/abc/DEFGHI?sessionId=guess', CFC)) === 403,
+);
+
 // secrets are not in `docker inspect` (they are files)
 const ids = dc('ps', '-q').stdout.split('\n').filter(Boolean);
 const inspect = sh('docker', ['inspect', ...ids], { maxBuffer: 1 << 28 }).stdout;
@@ -430,6 +634,9 @@ const pw = await new Promise((resolveRun) => {
         WAHALA_PRIVATE_E2E_GATE_A: links[0],
         WAHALA_PRIVATE_E2E_GATE_B: links[1],
         WAHALA_PRIVATE_E2E_GATE_C: links[2],
+        WAHALA_PRIVATE_E2E_CF_A: testers[0],
+        WAHALA_PRIVATE_E2E_CF_B: testers[1],
+        WAHALA_PRIVATE_E2E_CF_C: testers[2],
         WAHALA_PRIVATE_E2E_METRICS: metricsFile,
         NODE_EXTRA_CA_CERTS: join(STATE, 'simulated-tunnel/cert.pem'),
         WAHALA_MULTIPROCESS: '1',
@@ -477,9 +684,17 @@ writeFileSync(join(OUT, 'tunnel-e2e-status.txt'), status.stdout.replace(ANSI, ''
 check(
   'status',
   'the status command shows services, people connected, accounts, recorded matches and refusals',
-  /Match server:/.test(status.stdout) &&
+  /Cloudflare email check: on/.test(status.stdout) &&
+    /Match server:/.test(status.stdout) &&
     /finished matches recorded/.test(status.stdout) &&
     /refused:/.test(status.stdout),
+);
+const upgrades = Number(/accepted: (\d+)/.exec(status.stdout)?.[1] ?? 0);
+check(
+  'email-check',
+  'live game sockets (WebSocket upgrades) were accepted through the email check, with its cookie, and the entrance counted them',
+  upgrades >= 4,
+  `${upgrades} upgrades`,
 );
 const logs = dc('logs', '--no-color', '--no-log-prefix', '--tail', '5000').stdout;
 // server-side timing of what the entrance saw (the request time of each route class, from its own log): this excludes the browsers' busy screens
@@ -513,6 +728,13 @@ check(
   'privacy',
   'tester email addresses are never written to a service log',
   !testers.some((e) => logs.includes(e)),
+);
+check(
+  'privacy',
+  'the saved launcher log (evidence in the repository) contains no tester address, private link token or invite code',
+  !testers.some((e) => tunnelLog.includes(e)) &&
+    !/k=[0-9a-f]{32}/.test(tunnelLog) &&
+    !/wb-[0-9a-f]{16}/.test(tunnelLog),
 );
 void roomCodes;
 

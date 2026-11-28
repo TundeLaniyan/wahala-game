@@ -12,30 +12,39 @@
  *   npm run beta:tunnel:testers -- add ada@example.com bayo@example.com | list | links | remove ada@example.com
  *   npm run beta:tunnel:invite -- new | list | revoke CODE
  *   npm run beta:tunnel:logs -- [edge|platform|rumble|db]
+ *   npm run beta:tunnel:check                is the installed cloudflared new enough for the email check? (starts nothing)
  *
- * Three locks, in this order: (1) the Host check and per-tester ACCESS LINK at the edge (a stranger gets a plain 403 and reaches neither the
+ * Four locks, in this order: (0) CLOUDFLARE'S OWN EMAIL CHECK (`cloudflared --allowed-mail`, a real one-time code sent to the tester's email; it is
+ * ON by default, and the launcher refuses to start if the installed cloudflared does not have it, and shuts everything down if a probe
+ * from the public side still reaches this computer), (1) the Host check and per-tester ACCESS LINK at the edge (a stranger gets a plain 403 and reaches neither the
  * page, the API nor the sockets), (2) the WAHALA! INVITE CODE (the platform makes no account without one), (3) the match server's TICKET
  * requirement (only an account gets a ticket; raw matchmaking is refused). Secrets, tokens and tester emails live in ops/beta/tunnel-state/
  * (git-ignored, 0700); nothing private is ever written to a tracked file.
  *
  * Flags (start): --port N (local edge port, default 18080), --rebuild (rebuild images and the page), --testers a@x,b@y (adds them first),
  * --tunnel-protocol quic|http2 (cloudflared's transport; http2 if QUIC/UDP is blocked), --cloudflared-arg ARG (extra argument, repeatable),
- * --keep-awake=false (macOS: do not hold the laptop awake). Test-only: --simulate-tunnel HOST (a local TLS stand-in for Cloudflare).
+ * --keep-awake=false (macOS: do not hold the laptop awake), --without-cloudflare-email-check (NOT recommended: only our own locks remain).
+ * Test-only: --simulate-tunnel HOST (a local TLS stand-in for Cloudflare), --simulate-email-check enforce|broken, env BETA_TUNNEL_CLOUDFLARED (the program to run).
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import https from 'node:https';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  allowedMailArgs,
+  allowedMailSupport,
+  buildCloudflaredArgs,
   extractTunnelUrl,
-  helpMentionsAllowedMail,
   isInviteCode,
   newInviteCode,
+  newProbePath,
   newToken,
   parseEmails,
   parseVersion,
+  redactEmails,
   renderGateConf,
   renderHostConf,
   renderTunnelEnv,
@@ -48,6 +57,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STATE = resolve(process.env.BETA_TUNNEL_STATE ?? join(ROOT, 'ops/beta/tunnel-state'));
 // a separate project name keeps a test run's containers and database apart from the founder's own (tests set BETA_TUNNEL_PROJECT)
 const PROJECT = process.env.BETA_TUNNEL_PROJECT ?? 'wahala-tunnel';
+// the program that makes the tunnel; tests point this at a stand-in script
+const CLOUDFLARED = process.env.BETA_TUNNEL_CLOUDFLARED ?? 'cloudflared';
 const DIST = join(ROOT, 'dist-tunnel');
 const ENV_FILE = join(STATE, 'tunnel.env');
 const RUN_FILE = join(STATE, 'run.json');
@@ -88,6 +99,8 @@ function parseArgs(argv) {
     else if (a === '--tunnel-protocol') o.protocol = argv[++i];
     else if (a === '--cloudflared-arg') o.cloudflaredArgs.push(argv[++i]);
     else if (a === '--simulate-tunnel') o.simulate = argv[++i];
+    else if (a === '--simulate-email-check') o.simulateEmail = argv[++i];
+    else if (a === '--without-cloudflare-email-check') o.noEmailCheck = true;
     else if (a === '--keep-awake=false') o.keepAwake = false;
     else if (a.startsWith('--')) fail(`unknown option ${a}`);
     else o._.push(a);
@@ -189,7 +202,7 @@ function checkPrerequisites({ needCloudflared }) {
     'update Docker Desktop',
   );
   if (needCloudflared) {
-    const cf = sh('cloudflared', ['--version']);
+    const cf = sh(CLOUDFLARED, ['--version']);
     add(
       'cloudflared (the free Cloudflare tunnel program)',
       cf.status === 0,
@@ -526,17 +539,32 @@ async function selfTest({ port, host, token }) {
 
 // ------------------------------------------------------------------------------------------------------------------- tunnel
 function cloudflaredHelp() {
-  const r = sh('cloudflared', ['tunnel', '--help']);
-  return `${r.stdout}\n${r.stderr}`;
+  const parts = [['tunnel', '--help'], ['--help']].map((a) => {
+    const r = sh(CLOUDFLARED, a);
+    return `${r.stdout}\n${r.stderr}`;
+  });
+  return parts.join('\n');
+}
+
+const UPDATE_CLOUDFLARED = [
+  'Update cloudflared, then run this again:',
+  '  brew upgrade cloudflared        (or, if it was not installed with Homebrew: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)',
+  '  npm run beta:tunnel:check       (confirms the new version has the email check)',
+].join('\n');
+
+/** Does the INSTALLED cloudflared have Cloudflare's email check? Read from its own help text, never from a version number. */
+function emailCheckCapability() {
+  const version = sh(CLOUDFLARED, ['--version']);
+  if (version.status !== 0) return { installed: false, supported: false, style: 'repeat', version: '' };
+  const cap = allowedMailSupport(cloudflaredHelp());
+  return { installed: true, ...cap, version: version.stdout.trim().split('\n')[0] };
 }
 
 /** Starts `cloudflared tunnel --url`, waits for its address. Resolves { url, host, stop }. */
-function startCloudflared({ port, protocol, extra }) {
+function startCloudflared({ port, protocol, mailArgs, extra }) {
   return new Promise((resolveStart, rejectStart) => {
-    const args = ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`];
-    if (protocol) args.push('--protocol', protocol);
-    args.push(...extra);
-    const child = spawn('cloudflared', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const args = buildCloudflaredArgs({ port, protocol, mailArgs, extra });
+    const child = spawn(CLOUDFLARED, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let log = '';
     let done = false;
     const onData = (d) => {
@@ -555,7 +583,7 @@ function startCloudflared({ port, protocol, extra }) {
       if (!done) {
         done = true;
         clearTimeout(timer);
-        rejectStart(new Error(`could not start cloudflared: ${e.message}`));
+        rejectStart(new Error(`could not start cloudflared: ${redactEmails(e.message)}`));
       }
     });
     child.on('exit', (code) => {
@@ -564,7 +592,7 @@ function startCloudflared({ port, protocol, extra }) {
         clearTimeout(timer);
         rejectStart(
           new Error(
-            `cloudflared stopped (exit ${code}) before it gave an address:\n${log.split('\n').slice(-12).join('\n')}`,
+            `cloudflared stopped (exit ${code}) before it gave an address:\n${redactEmails(log.split('\n').slice(-12).join('\n'))}${/allowed-mail/i.test(log) && /not defined|unknown|unrecognized|invalid/i.test(log) ? `\n\nThis cloudflared does not accept the email option. ${UPDATE_CLOUDFLARED}` : ''}`,
           ),
         );
       }
@@ -575,7 +603,7 @@ function startCloudflared({ port, protocol, extra }) {
         child.kill('SIGTERM');
         rejectStart(
           new Error(
-            `cloudflared gave no address within 60 seconds:\n${log.split('\n').slice(-12).join('\n')}`,
+            `cloudflared gave no address within 60 seconds:\n${redactEmails(log.split('\n').slice(-12).join('\n'))}`,
           ),
         );
       }
@@ -585,7 +613,8 @@ function startCloudflared({ port, protocol, extra }) {
 
 function appendLog(text) {
   try {
-    writeFileSync(join(STATE, 'logs/cloudflared.log'), text, { flag: 'a', mode: 0o600 });
+    // a tester's address is never written to a file: cloudflared may echo its arguments or the verified visitor
+    writeFileSync(join(STATE, 'logs/cloudflared.log'), redactEmails(text), { flag: 'a', mode: 0o600 });
   } catch {
     /* logging is best effort */
   }
@@ -639,6 +668,22 @@ async function cmdStart(o) {
   const simulate = o.simulate;
   const prereq = checkPrerequisites({ needCloudflared: !simulate });
   if (!printPrerequisites(prereq)) fail('install what is marked MISSING above, then run this command again.');
+  // lock 0: Cloudflare's email check. Decided BEFORE anything is built or started, so an old cloudflared costs the founder nothing but a message.
+  const emailCheck = !o.noEmailCheck;
+  let mailStyle = 'repeat';
+  if (emailCheck && !simulate) {
+    const cap = emailCheckCapability();
+    if (!cap.supported)
+      fail(
+        `this version of cloudflared (${cap.version || 'unknown'}) does not have Cloudflare's email check (--allowed-mail), and the test refuses to run without it.\nNothing was started and nothing is public.\n\n${UPDATE_CLOUDFLARED}`,
+      );
+    mailStyle = cap.style;
+    out(`   PASS  cloudflared has Cloudflare's email check (--allowed-mail)`);
+  } else if (!emailCheck) {
+    out(
+      "\n   !! --without-cloudflare-email-check: Cloudflare will NOT check anyone's email. Only the private links, the invite codes and the match tickets\n   !! protect this test, so anyone who learns a private link can reach the game page. Use this only for a short check of your own.\n",
+    );
+  }
   const existing = readRun();
   if (existing && pidAlive(existing.pid))
     fail(`a test is already running (started ${existing.started}). Stop it first:  npm run beta:tunnel:stop`);
@@ -670,31 +715,39 @@ async function cmdStart(o) {
 
   const port = o.port ?? 18080;
   out('\n3. Opening the tunnel');
+  // the same list that Cloudflare gets is the list of private links: one address, one link
+  const mailArgs = emailCheck ? allowedMailArgs(Object.keys(testers), mailStyle) : [];
+  if (emailCheck)
+    out(
+      `   Cloudflare will send a one-time code to ${Object.keys(testers).length} allowed email address(es) before anyone reaches the game`,
+    );
   let tunnel;
   if (simulate) {
     const sim = await import('./beta-tunnel/simulate.mjs');
-    tunnel = await sim.startSimulatedTunnel({ host: simulate, port, stateDir: STATE });
+    tunnel = await sim.startSimulatedTunnel({
+      host: simulate,
+      port,
+      stateDir: STATE,
+      access: emailCheck ? { mode: o.simulateEmail ?? 'enforce', args: mailArgs } : { mode: 'off', args: [] },
+    });
     out(`   (TEST MODE: a local stand-in for Cloudflare at ${tunnel.url}; not a real tunnel)`);
   } else {
-    const help = cloudflaredHelp();
-    out(
-      `   cloudflared's own check for an email option (--allowed-mail): ${helpMentionsAllowedMail(help) ? 'this version lists it; it is NOT switched on automatically (see docs/ops/BETA_TUNNEL_TESTING.md)' : 'this version does not list it. That is fine: the access links below do the job and do not depend on it'}`,
-    );
     const protocols = o.protocol ? [o.protocol] : [undefined, 'http2'];
     let lastError = null;
     for (const protocol of protocols) {
       try {
         out(`   asking Cloudflare for a temporary address${protocol ? ` (${protocol})` : ''}...`);
-        tunnel = await startCloudflared({ port, protocol, extra: o.cloudflaredArgs });
+        tunnel = await startCloudflared({ port, protocol, mailArgs, extra: o.cloudflaredArgs });
         break;
       } catch (e) {
         lastError = e;
-        out(`   that did not work: ${String(e.message).split('\n')[0]}`);
+        out(`   that did not work: ${redactEmails(String(e.message)).split('\n')[0]}`);
+        if (/does not accept the email option/.test(String(e.message))) break; // another transport will not help
       }
     }
     if (!tunnel)
       fail(
-        `the tunnel did not start. ${lastError?.message ?? ''}\nCheck your internet connection. If you use a company or school network that blocks it, try another network (a phone hotspot works).`,
+        `the tunnel did not start. ${redactEmails(lastError?.message ?? '')}\nCheck your internet connection. If you use a company or school network that blocks it, try another network (a phone hotspot works).`,
       );
   }
   activeTunnel = tunnel;
@@ -734,6 +787,7 @@ async function cmdStart(o) {
       url: origin,
       port,
       started: new Date().toISOString(),
+      emailCheck,
     }),
     0o600,
   );
@@ -789,11 +843,13 @@ async function cmdStart(o) {
     out(`\n${failed.length} protection check(s) FAILED. Nothing is being shared.`);
     return shutdown('a protection check failed', 1);
   }
-  const publicOk = await checkPublic(origin, simulate);
-  out(`   ${publicOk.ok ? 'PASS' : 'NOTE'}  ${publicOk.text}`);
+  const publicOk = emailCheck
+    ? await checkEmailProtection(origin, simulate)
+    : await checkPublic(origin, simulate);
+  out(`   ${publicOk.ok ? 'PASS' : publicOk.fatal ? 'FAIL' : 'NOTE'}  ${publicOk.text}`);
   if (publicOk.fatal) return shutdown('the public address is not protected', 1);
 
-  printSummary({ origin, testers, port });
+  printSummary({ origin, testers, port, emailCheck });
   // stay in the foreground: the tunnel and the services live as long as this window does
   await new Promise(() => undefined);
 }
@@ -838,12 +894,95 @@ async function checkPublic(origin, simulate) {
   }
 }
 
-function printSummary({ origin, testers, port }) {
+/**
+ * Lock 0, checked from OUTSIDE: a stranger's request (no Cloudflare login) is sent to the public address, as a page request and as a WebSocket
+ * upgrade, to a random path that only the edge's own log can see. PASS only when Cloudflare answered (its login redirect or refusal) AND the
+ * edge never logged the probe. It does not depend on what Cloudflare's answer looks like, only on the request NOT arriving here.
+ */
+async function checkEmailProtection(origin, simulate) {
+  const prev = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+  if (simulate) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // throw-away certificate of the stand-in only
+  const probe = newProbePath();
+  const notReady = [502, 503, 504, 530, 1016, 1033];
+  const upgradeProbe = () =>
+    new Promise((done) => {
+      const req = https.request(`${origin}${probe}-ws`, {
+        method: 'GET',
+        headers: {
+          Connection: 'Upgrade',
+          Upgrade: 'websocket',
+          'Sec-WebSocket-Version': '13',
+          'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
+        },
+        timeout: 8000,
+      });
+      req.on('upgrade', (res, socket) => {
+        socket.destroy();
+        done({ upgraded: true, status: res.statusCode });
+      });
+      req.on('response', (res) => {
+        res.resume();
+        done({ upgraded: false, status: res.statusCode });
+      });
+      req.on('timeout', () => req.destroy());
+      req.on('error', () => done({ upgraded: false, status: 0 }));
+      req.end();
+    });
+  try {
+    let answer = null;
+    for (let i = 0; i < 40 && !answer; i++) {
+      try {
+        const r = await fetch(`${origin}${probe}`, { redirect: 'manual', signal: AbortSignal.timeout(8000) });
+        const body = await r.text();
+        if (!notReady.includes(r.status))
+          answer = { status: r.status, ours: r.status === 200 || /private test/.test(body) };
+      } catch {
+        /* a new address can take a little while to resolve */
+      }
+      if (!answer) await sleep(3000);
+    }
+    if (!answer)
+      return {
+        ok: false,
+        fatal: true,
+        text: "could not confirm Cloudflare's email check: the public address gave no answer within two minutes. Nothing is shared. Try again, or try another network (a phone hotspot works).",
+      };
+    const ws = await upgradeProbe();
+    await sleep(1500); // the edge writes its log line after it answers
+    const log = compose(['logs', '--no-color', '--no-log-prefix', '--since', '10m', 'edge']);
+    const reached = summariseEdge(log.stdout.split('\n')).probes;
+    if (answer.ours || ws.upgraded || reached > 0)
+      return {
+        ok: false,
+        fatal: true,
+        text: `a stranger's request got through Cloudflare to this computer (${answer.ours ? 'page answered by this computer' : ''}${ws.upgraded ? ' socket upgraded' : ''}${reached ? ` ${reached} probe(s) in the entrance log` : ''}). Cloudflare's email check is NOT working, so the test is shutting down.`,
+      };
+    return {
+      ok: true,
+      text: `Cloudflare's email check stops strangers (HTTP ${answer.status} for a page, ${ws.status || 'closed'} for a socket) and no probe reached this computer`,
+    };
+  } finally {
+    if (simulate) {
+      if (prev === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+      else process.env.NODE_TLS_REJECT_UNAUTHORIZED = prev;
+    }
+  }
+}
+
+function printSummary({ origin, testers, port, emailCheck }) {
   const rows = serviceStates() ?? [];
   out('\n' + '='.repeat(78));
   out(bold('THE TEST IS RUNNING'));
   out('='.repeat(78));
   out(`\nWebsite (temporary, changes every time you start):\n  ${bold(origin)}`);
+  if (emailCheck)
+    out(
+      "\nLock 0, Cloudflare's email check: ON. Each tester is first asked for THEIR email address and types the one-time code Cloudflare emails to them; only the addresses on your list are sent a code.",
+    );
+  else
+    out(
+      '\n!! Cloudflare email check: OFF (you chose --without-cloudflare-email-check). Only the links, invite codes and tickets protect this test.',
+    );
   out('\nSend each tester THEIR OWN link (it opens the door; do not share it):');
   for (const [email, t] of Object.entries(testers)) out(`  ${email}\n    ${testerLink(origin, t.token)}`);
   const invites = readInvites();
@@ -862,6 +1001,26 @@ function printSummary({ origin, testers, port }) {
   );
   out('when it comes back, stop and start again (testers then need the NEW link).');
   out('='.repeat(78) + '\n');
+}
+
+/** `npm run beta:tunnel:check`: is the installed cloudflared able to do Cloudflare's email check? Starts nothing, needs no Docker. */
+function cmdCheck() {
+  out(bold("\nCloudflare's email check: can this computer do it?\n"));
+  const cap = emailCheckCapability();
+  if (!cap.installed) fail('cloudflared is not installed.\nIn Terminal: brew install cloudflared');
+  out(`  cloudflared    ${cap.version}`);
+  if (!cap.supported)
+    fail(`this cloudflared does not have the email option (--allowed-mail).\n\n${UPDATE_CLOUDFLARED}`);
+  out(
+    `  email option   --allowed-mail is there (several addresses: ${cap.style === 'comma' ? 'one comma-separated value' : 'the option repeated, once per address'})`,
+  );
+  const n = Object.keys(readTesters()).length;
+  out(
+    `  allowed list   ${n} address(es) on this computer${n ? '' : '  (add yours first:  npm run beta:tunnel:testers -- add you@example.com)'}`,
+  );
+  out(
+    "\nOK. This only reads cloudflared's own help. The real proof is the first start: it checks from outside that strangers are stopped.\n",
+  );
 }
 
 function pidAlive(pid) {
@@ -930,7 +1089,10 @@ async function cmdStatus() {
   }
   out(bold('\nWAHALA! private test: status'));
   out(`  address   ${run.url}`);
-  out(`  running since ${run.started}\n`);
+  out(`  running since ${run.started}`);
+  out(
+    `  Cloudflare email check: ${run.emailCheck === false ? 'OFF (only links, invite codes and tickets protect this test)' : 'on'}\n`,
+  );
   const rows = serviceStates() ?? [];
   out('Services:');
   for (const r of rows) out(`  ${r.service.padEnd(9)} ${r.state}${r.health ? ` (${r.health})` : ''}`);
@@ -987,6 +1149,9 @@ async function cmdStatus() {
   );
   out(
     `  refused: ${s.refused.gate403} without an access link (403), ${s.refused.wrongHost421} wrong address (421), ${s.refused.limited429} too many requests (429), ${s.refused.notFound404} not found (404); server errors ${s.serverErrors}`,
+  );
+  out(
+    `  live game connections (WebSocket upgrades) accepted: ${s.upgrades}${s.upgrades === 0 ? '  (none yet: if testers are playing and this stays 0, the sockets are not getting through)' : ''}`,
   );
   out('\nMore detail:  npm run beta:tunnel:logs -- rumble     (also: edge, platform, db)\n');
 }
@@ -1116,5 +1281,7 @@ else if (command === 'status') await cmdStatus();
 else if (command === 'testers') cmdTesters(argv._.slice(1));
 else if (command === 'invite') cmdInvite(argv._.slice(1));
 else if (command === 'logs') cmdLogs(argv._.slice(1));
-else fail(`unknown command "${command}". Commands: start (default), stop, status, testers, invite, logs`);
+else if (command === 'check') cmdCheck();
+else
+  fail(`unknown command "${command}". Commands: start (default), stop, status, testers, invite, logs, check`);
 if (!['start'].includes(command)) process.exit(0);
