@@ -71,6 +71,16 @@ function track(page: Page, who: string): void {
     });
     ws.on('socketerror', (e) => m.events.push(`${stamp()} error ${String(e).slice(0, 80)}`));
   });
+  // what did NOT work, by path only (never a query: it can hold a token): the first thing needed when a run fails at the network
+  page.on('requestfailed', (r) =>
+    console.log(
+      `[net ${who}] FAILED ${r.method()} ${new URL(r.url()).pathname} ${r.failure()?.errorText ?? ''}`,
+    ),
+  );
+  page.on('response', (r) => {
+    if (r.status() >= 400)
+      console.log(`[net ${who}] HTTP ${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`);
+  });
   page.on('requestfinished', (r) => {
     void r
       .sizes()
