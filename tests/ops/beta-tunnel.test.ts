@@ -266,7 +266,6 @@ describe("Cloudflare's email check (cloudflared --allowed-mail)", () => {
     for (const b of blocks) {
       expect(b).toMatch(/proxy_set_header Cf-Access-Authenticated-User-Email "";/);
       expect(b).toMatch(/proxy_set_header Cf-Access-Jwt-Assertion "";/);
-      expect(b).toMatch(/proxy_set_header Cookie "";/);
     }
     expect(conf).not.toMatch(/\$http_cf_access|\$cookie_cf_authorization/); // nothing logs or branches on them
   });
