@@ -77,6 +77,8 @@ process.on('SIGINT', () => {
 });
 
 // ------------------------------------------------------------------------------------------------------------------ start the launcher
+// developer aid: WAHALA_TUNNEL_E2E_CONTROL=1 runs the browsers WITHOUT the email check (to tell an email-check problem from a browser-harness one)
+const CONTROL = process.env.WAHALA_TUNNEL_E2E_CONTROL === '1';
 const testers = ['ada.tester@example.com', 'bayo.tester@example.com', 'cee.tester@example.com'];
 const saveLog = (d) =>
   // the saved log is evidence, not a secret store: private links, invite codes and tester addresses are blanked before anything is written
@@ -177,7 +179,14 @@ check(
 let launcherOut = '';
 launcher = spawn(
   'node',
-  ['scripts/beta-tunnel.mjs', '--simulate-tunnel', HOST, '--testers', testers.join(',')],
+  [
+    'scripts/beta-tunnel.mjs',
+    '--simulate-tunnel',
+    HOST,
+    '--testers',
+    testers.join(','),
+    ...(CONTROL ? ['--without-cloudflare-email-check'] : []),
+  ],
   { cwd: ROOT, env },
 );
 const onData = (d) => {
@@ -226,6 +235,7 @@ process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // the stand-in's throw-away cer
 // lock 0: every request below carries the Cloudflare cookie of an allowed address (what finishing the real email login leaves in a browser),
 // except where a check says `noCf`. The checks that follow therefore test the NEXT locks, exactly as a tester who has passed Cloudflare would meet them.
 const cfLogin = async (email) => {
+  if (CONTROL) return { status: 0, cookie: '' };
   const res = await fetch(`${BASE}/__cf-access/verify?email=${encodeURIComponent(email)}`, {
     redirect: 'manual',
   });
@@ -634,9 +644,9 @@ const pw = await new Promise((resolveRun) => {
         WAHALA_PRIVATE_E2E_GATE_A: links[0],
         WAHALA_PRIVATE_E2E_GATE_B: links[1],
         WAHALA_PRIVATE_E2E_GATE_C: links[2],
-        WAHALA_PRIVATE_E2E_CF_A: testers[0],
-        WAHALA_PRIVATE_E2E_CF_B: testers[1],
-        WAHALA_PRIVATE_E2E_CF_C: testers[2],
+        WAHALA_PRIVATE_E2E_CF_A: CONTROL ? '' : testers[0],
+        WAHALA_PRIVATE_E2E_CF_B: CONTROL ? '' : testers[1],
+        WAHALA_PRIVATE_E2E_CF_C: CONTROL ? '' : testers[2],
         WAHALA_PRIVATE_E2E_METRICS: metricsFile,
         NODE_EXTRA_CA_CERTS: join(STATE, 'simulated-tunnel/cert.pem'),
         WAHALA_MULTIPROCESS: '1',
