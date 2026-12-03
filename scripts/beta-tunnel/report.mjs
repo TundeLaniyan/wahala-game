@@ -169,7 +169,7 @@ export function summariseClients(members, humansAtStart) {
 
 /** All the verdict reasons of one test. */
 export function judge(input, th) {
-  const { match, session, server, traffic, clients, harness } = input;
+  const { match, server, traffic, clients, harness } = input;
   const reasons = [];
   const add = (level, code, message) => reasons.push({ level, code, message });
   const target = match.targetHumans;

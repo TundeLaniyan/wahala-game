@@ -18,6 +18,8 @@ import type { Guard } from './guard';
 import type { MetricsRegistry } from './metrics';
 import type { PlatformLink } from './platform';
 import type { TestRegistry } from './testRegistry';
+import { DIFFICULTIES, RUMBLE_ARENA_IDS, getArena } from '../../../src/sim';
+import { ALLOWED_DURATIONS } from './options';
 import { TEST_PRESETS, parseTestConfig } from './testSession';
 import type { StartOptions } from './testSession';
 import type { RumbleRoom, TestRoomView } from '../rooms/RumbleRoom';
@@ -168,7 +170,13 @@ export async function startControlServer(opts: ControlOptions): Promise<ControlS
     const path = url.pathname;
     if (!bearerOk(req.headers.authorization, opts.token)) return send(res, 401, { error: 'unauthorized' });
     if (path === '/control/v1/health') return send(res, 200, { ok: true });
-    if (path === '/control/v1/presets') return send(res, 200, { presets: TEST_PRESETS });
+    if (path === '/control/v1/presets')
+      return send(res, 200, {
+        presets: TEST_PRESETS,
+        arenas: RUMBLE_ARENA_IDS.map((id) => ({ id, label: getArena(id).name })),
+        difficulties: DIFFICULTIES,
+        durations: ALLOWED_DURATIONS,
+      });
 
     if (path === '/control/v1/state' && req.method === 'GET') {
       return send(res, 200, {

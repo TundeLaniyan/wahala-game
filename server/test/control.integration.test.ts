@@ -44,7 +44,7 @@ const names = ['Ada', 'Bayo', 'Chidi', 'Dami', 'Efe'];
 describe('control plane authorisation', () => {
   it('rejects every request without the exact bearer token', async () => {
     for (const headers of [
-      {},
+      {} as Record<string, string>,
       { authorization: 'Bearer wrong' },
       { authorization: TOKEN },
       { authorization: `bearer ${TOKEN}` },
@@ -215,10 +215,6 @@ describe('a controlled test session', () => {
       device: 'phone',
       browser: 'safari',
     });
-    await until('telemetry stored', async () => {
-      const s = (await api('/control/v1/state')).json.session;
-      return s.members.some((m: { telemetry: unknown }) => m.telemetry !== null);
-    }).catch(() => undefined);
     let state = (await api('/control/v1/state')).json.session;
     for (let i = 0; i < 100 && !state.members.some((m: { telemetry: unknown }) => m.telemetry); i++) {
       await new Promise((r) => setTimeout(r, 50));
@@ -230,10 +226,12 @@ describe('a controlled test session', () => {
 
     // an invalid telemetry message is counted and dropped, not stored
     b.room.send(MSG.telemetry, { fps: 'many' });
-    await until(
-      'rejected',
-      async () => (await api('/control/v1/state')).json.session.telemetryRejected === 1,
-    );
+    let rejected = 0;
+    for (let i = 0; i < 100 && rejected !== 1; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      rejected = (await api('/control/v1/state')).json.session.telemetryRejected;
+    }
+    expect(rejected).toBe(1);
 
     // ready + start, then cancel during the countdown (the countdown is short in tests, so cancel at once)
     ready(a);
