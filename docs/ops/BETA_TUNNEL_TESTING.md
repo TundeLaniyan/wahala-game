@@ -8,6 +8,10 @@ You host the game on **your own laptop** and invited players anywhere in Nigeria
 
 ---
 
+> **New: the Control Centre.** `npm run beta:tunnel` now also opens a founder-only page on your own Mac (127.0.0.1, never public) to pick
+> 2 / 4 / 8 / 16 / 32 humans, watch the server, start and repeat matches and read a report per test, with no restart between capacities.
+> The operating guide is [CONTROL_CENTRE.md](CONTROL_CENTRE.md). Everything below still applies; add **all** testers before you start (section 2).
+
 ## 1. What you need on the Mac (once, about 20 minutes)
 
 | Install | How | Check it worked |
