@@ -410,8 +410,8 @@ if (ONLY.includes('presets')) {
   const strict = await api('/api/session/start', {});
   check(
     'presets',
-    'the strict start with nobody connected is refused with a reason (409, waiting_for_humans)',
-    strict.status === 409 && strict.json.decision.refusal === 'waiting_for_humans',
+    'the strict start with nobody connected is refused with a reason (409, no_humans)',
+    strict.status === 409 && strict.json.decision.refusal === 'no_humans',
     strict.json?.decision?.message,
   );
   const closed = await api('/api/session/close', {});

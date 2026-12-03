@@ -82,7 +82,7 @@ test('founder-controlled test: join by ticket, strict start, two consecutive mat
   expect(r.json.session.config).toMatchObject({ humans: 2, bots: 30, evidence: 'real' });
   r = await post('/api/session/start', {});
   expect(r.status, 'start with nobody there is refused').toBe(409);
-  expect(r.json.decision.refusal).toBe('waiting_for_humans');
+  expect(r.json.decision.refusal).toBe('no_humans');
   await shot(panel, 'real-01-open-empty');
 
   // ---- 2. two real browsers join through their own tickets (no room code is typed anywhere)

@@ -631,7 +631,9 @@ export async function startControlCentre(ctx) {
       const rl = await composeAsync(['exec', '-T', 'edge', 'nginx', '-s', 'reload']);
       steps.push({ step: 'entrance reloaded', ok: rl.status === 0 });
       if (inviteChanged) {
-        const up = await composeAsync(['up', '-d', '--force-recreate', 'platform'], { timeout: 180_000 });
+        const up = await composeAsync(['up', '-d', '--force-recreate', '--wait', 'platform'], {
+          timeout: 180_000,
+        });
         steps.push({ step: 'accounts service refreshed', ok: up.status === 0 });
       }
     }
