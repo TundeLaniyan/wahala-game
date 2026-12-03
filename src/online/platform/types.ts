@@ -149,3 +149,11 @@ export interface ReportInput {
   contextRef: string | null;
   note: string | null;
 }
+
+/** `POST /v1/test-session/ticket`: a signed, single-use, two-minute ticket for the founder-controlled test room (docs/ops/CONTROL_CENTRE.md). */
+export interface TestSessionTicket {
+  ticket: string;
+  roomCode: string;
+  expiresAt: string;
+  audience: string;
+}

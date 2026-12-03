@@ -305,6 +305,8 @@ export class RumbleRoom extends Room {
     const session = this.deps?.tests?.claim(id, this.code) ?? null;
     if (!session) throw new ServerError(ErrorCode.APPLICATION_ERROR, 'no such test session');
     this.session = session;
+    // the room outlives its players (everybody may leave and come back): only the founder's `close` ends a test room
+    this.autoDispose = false;
     this.applyTestConfig(session.config);
     this.deps?.guard.setExclusive(this.code);
   }

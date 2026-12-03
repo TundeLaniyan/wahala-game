@@ -252,4 +252,22 @@ describe('a controlled test session', () => {
     await api('/control/v1/session/close', {});
     await until('room gone', () => server.metrics.roomCount === 0);
   });
+
+  it('the test room outlives its players: everybody may leave and a new player can still join', async () => {
+    players = [];
+    const opened = await api('/control/v1/session', { humans: 2, bots: 6, durationSec: 8 });
+    expect(opened.status).toBe(201);
+    const code = opened.json.session.roomCode as string;
+    const a = await joinById(server, code, 'Ada3');
+    await until('a in', () => a.lobby?.members.length === 1);
+    await a.leave();
+    await new Promise((r) => setTimeout(r, 700));
+    const state = (await api('/control/v1/state')).json.session;
+    expect(state.roomCode).toBe(code); // not disposed by the last player leaving
+    const b = await joinById(server, code, 'Bayo3');
+    players.push(b);
+    await until('b in', () => b.lobby?.members.length === 1);
+    await api('/control/v1/session/close', {});
+    await until('room gone', () => server.metrics.roomCount === 0);
+  });
 });

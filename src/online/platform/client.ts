@@ -21,6 +21,7 @@ import type {
   PartyView,
   ReportInput,
   RequestView,
+  TestSessionTicket,
   TicketView,
   Tokens,
 } from './types';
@@ -368,6 +369,14 @@ export class PlatformClient {
   /** Leader: the party is a lobby again (room abandoned). */
   closeMatch(partyId: string): Promise<Result<PartyView>> {
     return this.party('DELETE', `/v1/parties/${enc(partyId)}/match`);
+  }
+  /** Is a founder-controlled test session open? (the room code is never part of this answer) */
+  async testSession(): Promise<Result<{ open: boolean; maxPlayers: number }>> {
+    return this.call('GET', '/v1/test-session');
+  }
+  /** A fresh single-use ticket for the open test room (404 when none is open). */
+  testSessionTicket(): Promise<Result<TestSessionTicket>> {
+    return this.call('POST', '/v1/test-session/ticket');
   }
   /** A fresh single-use ticket: a HOST ticket for the leader before the room exists, else one bound to the party's room. */
   ticket(partyId: string): Promise<Result<TicketView>> {

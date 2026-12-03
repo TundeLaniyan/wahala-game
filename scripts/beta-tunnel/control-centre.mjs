@@ -42,7 +42,6 @@ const LIVE_POINTS = 180;
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
@@ -162,6 +161,24 @@ const readJsonFile = (f, fallback) => {
     return fallback;
   }
 };
+
+/** The harness's final line, reduced to what the report shows (no per-client rows, no nicknames). Simulated clients are never real humans. */
+export function harnessSummary(ev) {
+  const sum = (a) => (Array.isArray(a) ? a.reduce((n, f) => n + (Number(f.count) || 0), 0) : 0);
+  return {
+    kind: 'simulated-network-clients',
+    realHumans: 0,
+    ok: ev.ok === true,
+    clients: ev.clients?.requested ?? null,
+    joined: ev.clients?.joined ?? null,
+    ready: ev.clients?.ready ?? null,
+    resultsIdentical: ev.resultsIdentical === true,
+    joinFailures: sum(ev.joinFailures),
+    drops: ev.drops ?? null,
+    rtt: ev.rtt ?? null,
+    wallSeconds: ev.wallSeconds ?? null,
+  };
+}
 
 /** `12.3%` -> 12.3 ; `210MiB / 1GiB` -> { memMb: 210, memLimitMb: 1024 } (docker stats text). */
 export function parseDockerStats(text) {
@@ -775,6 +792,8 @@ export async function startControlCentre(ctx) {
           invite,
           '--clients',
           String(clients),
+          '--linger-sec',
+          '8',
         ];
         const drop = Number(cfg.dropSeconds ?? 0);
         if (drop > 0 && clients >= 2)
@@ -784,6 +803,7 @@ export async function startControlCentre(ctx) {
         cc.harness.message = 'Simulated clients are joining...';
         let buf = '';
         let started = false;
+        let backToLobby = false;
         const onLine = async (line) => {
           const m = /^HARNESS (\{.*\})$/.exec(line.trim());
           if (!m) return;
@@ -795,8 +815,13 @@ export async function startControlCentre(ctx) {
           }
           if (ev.ev === 'joined') cc.harness.joined++;
           if (ev.ev === 'ready') cc.harness.ready++;
-          if (ev.ev === 'summary') cc.harness.summary = ev;
-          if (ev.ev === 'results') cc.harness.message = 'The match finished.';
+          if (ev.ev === 'summary') cc.harness.summary = harnessSummary(ev);
+          if (ev.ev === 'results' && !backToLobby) {
+            // results are in: send everybody back to the lobby while the simulated clients are still connected, so the report is filed with the room intact
+            backToLobby = true;
+            cc.harness.message = 'The match finished.';
+            setTimeout(() => void control('POST', '/control/v1/session/lobby', {}), 1500);
+          }
           if (cc.harness.ready >= cc.harness.clients && !started) {
             started = true;
             cc.harness.message = 'All simulated clients are ready: starting the match.';
@@ -819,7 +844,7 @@ export async function startControlCentre(ctx) {
         cc.harnessProc = null;
         // everybody back to the lobby so the report can be filed with the room intact, then the simulated room is closed
         if (cc.harness.state === 'running') {
-          await control('POST', '/control/v1/session/lobby', {});
+          if (cc.active) await control('POST', '/control/v1/session/lobby', {});
           for (let i = 0; i < 20 && cc.active; i++) await new Promise((r) => setTimeout(r, 500));
           if (cc.active) await finalise('the simulated run ended');
           await control('POST', '/control/v1/session/close', {});
@@ -943,7 +968,10 @@ export async function startControlCentre(ctx) {
         });
       if (path.startsWith('/api/')) return sendJson(res, 404, { error: 'not found' });
       // ---- the panel's own files (a fixed folder, no traversal)
-      const rel = path === '/' ? 'index.html' : decodeURIComponent(path.slice(1));
+      const rel = path === '/' ? 'index.html' : path.slice(1);
+      // only the panel's three files are served (the dev mock server and check script beside them never are)
+      if (!['index.html', 'panel.js', 'panel.css'].includes(rel))
+        return sendJson(res, 404, { error: 'not found' });
       const file = normalize(join(panelDir, rel));
       if ((file === panelDir || file.startsWith(panelDir + sep)) && TYPES[extname(file)] && existsSync(file))
         return sendText(res, 200, TYPES[extname(file)], readFileSync(file, 'utf8'), {

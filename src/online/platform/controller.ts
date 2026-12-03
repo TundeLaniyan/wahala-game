@@ -68,6 +68,8 @@ export interface PlatformState {
   /** The invite code just tried was not accepted (shown under the field). */
   inviteRefused: boolean;
   handoff: HandoffState;
+  /** A founder-controlled test session is open (asked while a platform panel is on screen); null = not asked yet / none. */
+  testSession: { open: boolean; maxPlayers: number } | null;
 }
 
 /** What the controller may ask of the online flow (src/app/rumbleOnlineFlow.ts implements it). */
@@ -127,6 +129,7 @@ const INITIAL: PlatformState = {
   inviteNeeded: false,
   inviteRefused: false,
   handoff: 'idle',
+  testSession: null,
 };
 
 export const FRIEND_CODE_LENGTH = 8;
@@ -317,6 +320,9 @@ export function createPlatformController(deps: ControllerDeps) {
         set({ stale: false });
         applyParty(r.value);
       } else failed(r.error, true);
+      const ts = await client.testSession();
+      // a 404 / refusal simply means "no test open" (an invite-only build without the founder's session)
+      set({ testSession: ts.ok ? ts.value : { open: false, maxPlayers: 0 } });
       if (ticks % 3 === 0) {
         const inv = await client.invites();
         if (inv.ok) set({ invites: inv.value });
@@ -650,6 +656,33 @@ export function createPlatformController(deps: ControllerDeps) {
         deps.room.open({ kind: 'create' }, t.value.ticket, () => ticketFor(partyId));
       } finally {
         if (get().handoff === 'opening') set({ handoff: 'idle' });
+      }
+    },
+    /**
+     * The founder-controlled test (docs/ops/CONTROL_CENTRE.md): a signed-in, invited player asks the platform for a ticket for the open test
+     * room and joins it. There is no room code to type; without an open test the platform answers 404 and nothing is joined.
+     */
+    async joinTestSession(): Promise<void> {
+      if (get().handoff !== 'idle' || !deps.room.atEntry()) return;
+      set({ handoff: 'joining' });
+      try {
+        await syncFighter();
+        const fetchTicket = async (): Promise<{ ticket: string; roomCode: string } | null> => {
+          const t = await client.testSessionTicket();
+          return t.ok ? t.value : null;
+        };
+        const t = await act('handoff', () => client.testSessionTicket());
+        if (!t.ok) {
+          set({ testSession: { open: false, maxPlayers: 0 } });
+          return;
+        }
+        deps.room.open(
+          { kind: 'join', code: t.value.roomCode },
+          t.value.ticket,
+          async () => (await fetchTicket())?.ticket ?? null,
+        );
+      } finally {
+        if (get().handoff === 'joining') set({ handoff: 'idle' });
       }
     },
     /** Member (or a leader who left the room): join the party's open room with a fresh member ticket. */

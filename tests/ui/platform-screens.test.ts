@@ -107,6 +107,7 @@ const state = (over: Partial<PlatformState> = {}): PlatformState => ({
   inviteRefused: false,
   history: [],
   handoff: 'idle',
+  testSession: null,
   ...over,
 });
 

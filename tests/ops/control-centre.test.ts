@@ -10,12 +10,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error plain ESM without types
-import {
-  guardRequest,
-  cookieValue,
-  parseDockerStats,
-  startControlCentre,
-} from '../../scripts/beta-tunnel/control-centre.mjs';
+import * as CC from '../../scripts/beta-tunnel/control-centre.mjs';
+
+const { guardRequest, cookieValue, parseDockerStats, startControlCentre, harnessSummary } = CC as Record<
+  string,
+  any
+>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const TOKEN = 'a'.repeat(32);
 const CONTROL_TOKEN = 'c'.repeat(32);
@@ -76,7 +76,7 @@ interface Fake {
 const fake: Fake = { session: null, ticks: 0, bytes: 0, calls: [] };
 let cp: Server;
 let cpPort = 0;
-let panel: Awaited<ReturnType<typeof startControlCentre>>;
+let panel: { server: { address(): unknown }; stop(): Promise<void> };
 let panelPort = 0;
 let dir = '';
 const stopCalls: number[] = [];
@@ -445,5 +445,28 @@ describe('safe stop', () => {
     expect(second.status).toBe(200);
     await new Promise((r) => setTimeout(r, 600));
     expect(stopCalls.length).toBe(1);
+  });
+});
+
+describe('harness summary', () => {
+  it('keeps the counts, drops the per-client rows, and is never a real human', () => {
+    const h = harnessSummary({
+      ev: 'summary',
+      ok: true,
+      clients: { requested: 4, joined: 4, ready: 4, seated: 4 },
+      resultsIdentical: true,
+      joinFailures: [{ reason: 'x', count: 2, example: 'e' }],
+      perClient: [{ name: 'Sim01' }],
+      rtt: { p50: 3 },
+      drops: { attempted: 1 },
+    });
+    expect(h).toMatchObject({
+      kind: 'simulated-network-clients',
+      realHumans: 0,
+      clients: 4,
+      joinFailures: 2,
+      ok: true,
+    });
+    expect(JSON.stringify(h)).not.toContain('Sim01');
   });
 });
