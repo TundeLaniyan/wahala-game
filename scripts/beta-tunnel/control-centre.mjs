@@ -244,6 +244,7 @@ export async function startControlCentre(ctx) {
     harnessProc: null,
     stopping: false,
     lastTicks: null,
+    services: [],
   };
 
   // ------------------------------------------------------------------------------------------------------------- docker
@@ -518,6 +519,20 @@ export async function startControlCentre(ctx) {
       'edge',
     ]);
     if (logs.status === 0) cc.edge = summariseEdge(logs.stdout.split('\n'));
+    const ps = await composeAsync(['ps', '--all', '--format', 'json']);
+    if (ps.status === 0) {
+      const rows = [];
+      for (const line of ps.stdout.split('\n')) {
+        try {
+          const j = JSON.parse(line);
+          if (j.Service && j.Service !== 'migrate')
+            rows.push({ name: j.Service, state: j.State, health: j.Health || '' });
+        } catch {
+          /* not a json line */
+        }
+      }
+      cc.services = rows;
+    }
     const ids = await composeAsync(['ps', '-q']);
     if (ids.status === 0) {
       const list = ids.stdout.split('\n').filter(Boolean);
@@ -651,12 +666,11 @@ export async function startControlCentre(ctx) {
         startedAt: info.startedAt ?? null,
         build: ctx.build(),
         emailCheck: info.emailCheck,
-        services: ctx.serviceRows?.() ?? [],
+        services: cc.services,
         backend: {
           matchServer: cc.controlOk ? 'ok' : 'down',
-          platform:
-            ctx.serviceRows?.().find((x) => x.name === 'platform')?.health === 'healthy' ? 'ok' : 'down',
-          database: ctx.serviceRows?.().find((x) => x.name === 'db')?.health === 'healthy' ? 'ok' : 'down',
+          platform: cc.services.find((x) => x.name === 'platform')?.health === 'healthy' ? 'ok' : 'down',
+          database: cc.services.find((x) => x.name === 'db')?.health === 'healthy' ? 'ok' : 'down',
         },
         docker: cc.docker,
         cloudflareListStale: testersView().cloudflareListStale,

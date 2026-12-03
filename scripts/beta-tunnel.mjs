@@ -28,7 +28,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import { dirname, join, resolve } from 'node:path';
@@ -52,6 +52,8 @@ import {
   testerLink,
   versionAtLeast,
 } from './beta-tunnel/lib.mjs';
+import { startControlCentre } from './beta-tunnel/control-centre.mjs';
+import { labelOf, normalise } from './beta-tunnel/testers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STATE = resolve(process.env.BETA_TUNNEL_STATE ?? join(ROOT, 'ops/beta/tunnel-state'));
@@ -93,6 +95,9 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--port') o.port = Number(argv[++i]);
+    else if (a === '--control-port') o.controlPort = Number(argv[++i]);
+    else if (a === '--panel-port') o.panelPort = Number(argv[++i]);
+    else if (a === '--no-open') o.noOpen = true;
     else if (a === '--rebuild') o.rebuild = true;
     else if (a === '--reset-data') o.resetData = true;
     else if (a === '--testers') o.testers = argv[++i];
@@ -148,8 +153,21 @@ function ensureState() {
   secret('handoff_private_key', () =>
     generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
   );
+  secret('rumble_control_token', () => hex(32));
   secret('invite_codes', () => `${newInviteCode()}\n`);
+  // the headless load harness signs its simulated players up with its OWN invite code (never one of a tester's)
+  secret('harness_invite', () => newInviteCode());
+  const codes = readInvites();
+  const harnessCode = readFileSync(join(SECRETS, 'harness_invite'), 'utf8').trim();
+  if (!codes.includes(harnessCode))
+    writePrivate(join(SECRETS, 'invite_codes'), `${codes.concat(harnessCode).join('\n')}\n`);
   if (!existsSync(TESTERS_FILE)) writePrivate(TESTERS_FILE, '{}\n', 0o600);
+  // every tester has a stable number (t1, t2 ...) and an invite code of their own
+  const nrm = normalise(readTesters(), readInvites());
+  if (nrm.changed) {
+    writeTesters(nrm.testers);
+    writePrivate(join(SECRETS, 'invite_codes'), `${nrm.invites.join('\n')}\n`);
+  }
 }
 
 const readTesters = () => (existsSync(TESTERS_FILE) ? JSON.parse(readFileSync(TESTERS_FILE, 'utf8')) : {});
@@ -475,10 +493,25 @@ async function selfTest({ port, host, token }) {
     jwks.status === 200 && /"keys"/.test(jwks.body),
     `HTTP ${jwks.status}`,
   );
-  for (const p of ['/admin/v1/reports', '/internal/v1/matches/started', '/metrics', '/ready', '/debug/x']) {
+  for (const p of [
+    '/admin/v1/reports',
+    '/internal/v1/matches/started',
+    '/internal/v1/test-sessions',
+    '/metrics',
+    '/ready',
+    '/debug/x',
+    '/control/v1/state',
+    '/control/v1/session',
+  ]) {
     const r = await get(p, { cookie });
     check(`${p} is never public (404 even with access)`, r.status === 404, `HTTP ${r.status}`);
   }
+  const panelProbe = await get('/api/state', { cookie });
+  check(
+    "the Control Centre's API does not exist at the public address",
+    !(panelProbe.status === 200 && /"infra"/.test(panelProbe.body)),
+    `HTTP ${panelProbe.status}`,
+  );
   const mm = await get('/matchmake/create/rumble', {
     cookie,
     method: 'POST',
@@ -620,8 +653,109 @@ function appendLog(text) {
   }
 }
 
+/** What the Control Centre needs from the launcher (docs/ops/CONTROL_CENTRE.md). */
+function controlContext({
+  panelPort,
+  panelToken,
+  controlPort,
+  origin,
+  tunnel,
+  emailCheck,
+  startedAt,
+  revision,
+}) {
+  const branch = sh('git', ['-C', ROOT, 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.trim() || null;
+  const builtAt = () => {
+    try {
+      return statSync(join(DIST, 'index.html')).mtime.toISOString();
+    } catch {
+      return null;
+    }
+  };
+  return {
+    port: panelPort,
+    token: panelToken,
+    stateDir: STATE,
+    repoRoot: ROOT,
+    project: PROJECT,
+    controlUrl: `http://127.0.0.1:${controlPort}`,
+    controlToken: readFileSync(join(SECRETS, 'rumble_control_token'), 'utf8').trim(),
+    files: {
+      testers: TESTERS_FILE,
+      invites: join(SECRETS, 'invite_codes'),
+      thresholds: join(STATE, 'thresholds.json'),
+    },
+    infra: () => ({
+      running: !shuttingDown,
+      tunnelUrl: origin,
+      tunnelUp: tunnel.child ? tunnel.child.exitCode === null : true,
+      startedAt,
+      emailCheck: emailCheck ? 'cloudflare' : 'off',
+      cloudflareN: emailCheck ? (readRun()?.cloudflareN ?? []) : null,
+    }),
+    build: () => ({ commit: revision, dirty: revision.includes('+'), branch, frontendBuiltAt: builtAt() }),
+    composeBase: [...COMPOSE, '--env-file', ENV_FILE],
+    composeEnv: { BETA_STATE: STATE },
+    writeGate: (testers) => writePrivate(join(GATE_DIR, 'gate.conf'), renderGateConf(gateEntries(testers))),
+    requestStop: () => shutdown('stopped from the Control Centre'),
+    log: (m) => {
+      try {
+        writeFileSync(
+          join(STATE, 'logs/control-centre.log'),
+          `${new Date().toISOString()} ${redactEmails(m)}\n`,
+          { flag: 'a', mode: 0o600 },
+        );
+      } catch {
+        /* best effort */
+      }
+    },
+  };
+}
+
+/** From OUTSIDE (the public address): the panel and the match server's control plane must not exist there. */
+async function checkControlNotPublic(origin, simulate) {
+  const prev = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+  if (simulate) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+  try {
+    for (const p of ['/control/v1/health', '/api/state']) {
+      const r = await fetch(`${origin}${p}`, { redirect: 'manual', signal: AbortSignal.timeout(8000) }).catch(
+        () => null,
+      );
+      const body = r ? await r.text().catch(() => '') : '';
+      if (r && r.status === 200 && /"infra"|"ok"\s*:\s*true/.test(body))
+        return { ok: false, text: `${p} answers at the public address: the control plane is exposed` };
+    }
+    return {
+      ok: true,
+      text: 'the Control Centre and the control plane are not reachable at the public address',
+    };
+  } finally {
+    if (prev === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+    else process.env.NODE_TLS_REJECT_UNAUTHORIZED = prev;
+  }
+}
+
+const panelLink = (run) => `http://127.0.0.1:${run.panelPort}/?k=${run.panelToken}`;
+
+/** Opens a link in the Mac's (or Linux's) default browser; never throws. */
+function openBrowser(link) {
+  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
+  const args = process.platform === 'win32' ? ['/c', 'start', '', link] : [link];
+  try {
+    spawn(cmd, args, { stdio: 'ignore', detached: true })
+      .on('error', () => undefined)
+      .unref();
+  } catch {
+    /* the link is printed anyway */
+  }
+}
+
+/** The gate file's entries: each tester's token and stable number. */
+const gateEntries = (testers) => Object.values(testers).map((t) => ({ token: t.token, label: labelOf(t.n) }));
+
 // ---------------------------------------------------------------------------------------------------------------- start / stop
 let shuttingDown = false;
+let controlCentre = null;
 let activeTunnel = null;
 let keepAwake = null;
 
@@ -634,6 +768,24 @@ function shutdown(why, code = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
   out(`\nShutting down (${why})...`);
+  // the Control Centre files the open test's report while the match server is still up, then everything else is stopped
+  const cc = controlCentre;
+  controlCentre = null;
+  const finish = () => shutdownRest(code);
+  if (!cc) return finish();
+  const timer = setTimeout(finish, 20_000);
+  cc.stop()
+    .catch(() => undefined)
+    .finally(() => {
+      clearTimeout(timer);
+      finish();
+    });
+}
+
+let shutdownDone = false;
+function shutdownRest(code) {
+  if (shutdownDone) return;
+  shutdownDone = true;
   try {
     activeTunnel?.stop();
   } catch {
@@ -685,8 +837,17 @@ async function cmdStart(o) {
     );
   }
   const existing = readRun();
-  if (existing && pidAlive(existing.pid))
-    fail(`a test is already running (started ${existing.started}). Stop it first:  npm run beta:tunnel:stop`);
+  if (existing && pidAlive(existing.pid)) {
+    // never a second tunnel: the running one's Control Centre is shown (and opened) instead
+    out(`A test is already running (started ${existing.started}); no second tunnel is opened.`);
+    if (existing.panelPort && existing.panelToken) {
+      const link = panelLink(existing);
+      out(`Control Centre (this computer only):\n  ${link}`);
+      if (!o.noOpen) openBrowser(link);
+      return;
+    }
+    fail('Stop it first:  npm run beta:tunnel:stop');
+  }
   if (existing) cleanStale();
 
   ensureState();
@@ -714,6 +875,9 @@ async function cmdStart(o) {
   ensureFrontend(o.rebuild);
 
   const port = o.port ?? 18080;
+  const controlPort = o.controlPort ?? 18090;
+  const panelPort = o.panelPort ?? 18091;
+  const revision = gitSha();
   out('\n3. Opening the tunnel');
   // the same list that Cloudflare gets is the list of private links: one address, one link
   const mailArgs = emailCheck ? allowedMailArgs(Object.keys(testers), mailStyle) : [];
@@ -766,7 +930,7 @@ async function cmdStart(o) {
   // the address is known now: lock the edge to it and make the servers accept exactly that origin
   const origin = tunnel.url;
   writePrivate(join(GATE_DIR, 'host.conf'), renderHostConf(tunnel.host));
-  writePrivate(join(GATE_DIR, 'gate.conf'), renderGateConf(Object.values(testers).map((t) => t.token)));
+  writePrivate(join(GATE_DIR, 'gate.conf'), renderGateConf(gateEntries(testers)));
   writePrivate(
     ENV_FILE,
     renderTunnelEnv({
@@ -776,9 +940,13 @@ async function cmdStart(o) {
       distDir: DIST,
       uid: process.getuid?.() ?? 1000,
       gid: process.getgid?.() ?? 1000,
+      controlPort,
+      commit: revision.replace(/[^0-9a-f+]/g, '').slice(0, 24),
     }),
     0o600,
   );
+  const panelToken = newToken();
+  const startedAt = new Date().toISOString();
   writePrivate(
     RUN_FILE,
     JSON.stringify({
@@ -786,8 +954,13 @@ async function cmdStart(o) {
       tunnelPid: tunnel.child?.pid ?? null,
       url: origin,
       port,
-      started: new Date().toISOString(),
+      started: startedAt,
       emailCheck,
+      controlPort,
+      panelPort,
+      panelToken,
+      // the tester numbers in Cloudflare's list: it is fixed when the tunnel opens (testers added later cannot pass its email check)
+      cloudflareN: Object.values(testers).map((t) => t.n),
     }),
     0o600,
   );
@@ -849,7 +1022,33 @@ async function cmdStart(o) {
   out(`   ${publicOk.ok ? 'PASS' : publicOk.fatal ? 'FAIL' : 'NOTE'}  ${publicOk.text}`);
   if (publicOk.fatal) return shutdown('the public address is not protected', 1);
 
-  printSummary({ origin, testers, port, emailCheck });
+  out('\n6. Starting the Control Centre (this computer only)');
+  try {
+    controlCentre = await startControlCentre(
+      controlContext({
+        port,
+        panelPort,
+        panelToken,
+        controlPort,
+        origin,
+        tunnel,
+        emailCheck,
+        startedAt,
+        revision,
+      }),
+    );
+    out(`   PASS  the Control Centre answers on 127.0.0.1:${panelPort} (never through the tunnel)`);
+  } catch (e) {
+    out(`   FAIL  the Control Centre did not start: ${String(e?.message ?? e).split('\n')[0]}`);
+    return shutdown('the Control Centre did not start', 1);
+  }
+  const panelUrl = panelLink({ panelPort, panelToken });
+  // a probe through the PUBLIC address: the Control Centre and the match server's control plane must not exist there
+  const leak = await checkControlNotPublic(origin, simulate);
+  out(`   ${leak.ok ? 'PASS' : 'FAIL'}  ${leak.text}`);
+  if (!leak.ok) return shutdown('the control plane is reachable through the tunnel', 1);
+  printSummary({ origin, testers, port, emailCheck, panelUrl });
+  if (!o.noOpen) openBrowser(panelUrl);
   // stay in the foreground: the tunnel and the services live as long as this window does
   await new Promise(() => undefined);
 }
@@ -969,11 +1168,14 @@ async function checkEmailProtection(origin, simulate) {
   }
 }
 
-function printSummary({ origin, testers, port, emailCheck }) {
+function printSummary({ origin, testers, port, emailCheck, panelUrl }) {
   const rows = serviceStates() ?? [];
   out('\n' + '='.repeat(78));
   out(bold('THE TEST IS RUNNING'));
   out('='.repeat(78));
+  out(
+    `\nControl Centre (YOUR page: choose the test size, start matches, read reports; this computer only):\n  ${bold(panelUrl)}`,
+  );
   out(`\nWebsite (temporary, changes every time you start):\n  ${bold(origin)}`);
   if (emailCheck)
     out(
@@ -1163,10 +1365,7 @@ function cmdTesters(rest) {
   const run = readRun();
   const reload = () => {
     if (run && pidAlive(run.pid)) {
-      writePrivate(
-        join(GATE_DIR, 'gate.conf'),
-        renderGateConf(Object.values(readTesters()).map((x) => x.token)),
-      );
+      writePrivate(join(GATE_DIR, 'gate.conf'), renderGateConf(gateEntries(readTesters())));
       const r = compose(['exec', '-T', 'edge', 'nginx', '-s', 'reload']);
       out(
         r.status === 0
