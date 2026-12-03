@@ -12,10 +12,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error plain ESM without types
 import * as CC from '../../scripts/beta-tunnel/control-centre.mjs';
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 const { guardRequest, cookieValue, parseDockerStats, startControlCentre, harnessSummary } = CC as Record<
   string,
   any
->; // eslint-disable-line @typescript-eslint/no-explicit-any
+>;
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 const TOKEN = 'a'.repeat(32);
 const CONTROL_TOKEN = 'c'.repeat(32);

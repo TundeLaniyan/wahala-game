@@ -1283,6 +1283,19 @@ function portListening(port) {
 }
 
 // ------------------------------------------------------------------------------------------------------------------ status etc.
+/** `npm run beta:tunnel:panel`: shows (and opens) the Control Centre link of the running test. */
+function cmdPanel(o) {
+  const run = readRun();
+  if (!run || !pidAlive(run.pid) || !run.panelPort || !run.panelToken) {
+    out('No test is running. Start one with:  npm run beta:tunnel');
+    process.exitCode = 1;
+    return;
+  }
+  const link = panelLink(run);
+  out(`Control Centre (this computer only):\n  ${link}`);
+  if (!o.noOpen) openBrowser(link);
+}
+
 async function cmdStatus() {
   const run = readRun();
   if (!run || !pidAlive(run.pid)) {
@@ -1291,6 +1304,7 @@ async function cmdStatus() {
   }
   out(bold('\nWAHALA! private test: status'));
   out(`  address   ${run.url}`);
+  if (run.panelPort) out(`  Control Centre  http://127.0.0.1:${run.panelPort}/  (open the link from:  npm run beta:tunnel:panel)`);
   out(`  running since ${run.started}`);
   out(
     `  Cloudflare email check: ${run.emailCheck === false ? 'OFF (only links, invite codes and tickets protect this test)' : 'on'}\n`,
@@ -1477,10 +1491,11 @@ const command = argv._[0] ?? 'start';
 if (command === 'start') await cmdStart(argv);
 else if (command === 'stop') await cmdStop();
 else if (command === 'status') await cmdStatus();
+else if (command === 'panel') cmdPanel(argv);
 else if (command === 'testers') cmdTesters(argv._.slice(1));
 else if (command === 'invite') cmdInvite(argv._.slice(1));
 else if (command === 'logs') cmdLogs(argv._.slice(1));
 else if (command === 'check') cmdCheck();
 else
-  fail(`unknown command "${command}". Commands: start (default), stop, status, testers, invite, logs, check`);
+  fail(`unknown command "${command}". Commands: start (default), stop, status, panel, testers, invite, logs, check`);
 if (!['start'].includes(command)) process.exit(0);

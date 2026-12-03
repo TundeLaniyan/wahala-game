@@ -164,7 +164,7 @@ async function api(path, { method = 'GET', body, signal, as = 'json' } = {}) {
   }
   const res = await fetch(path, init);
   if (res.status === 401) setUnauthorized(true);
-  let data = null;
+  let data;
   try {
     data = as === 'text' ? await res.text() : await res.json();
   } catch {
@@ -290,7 +290,6 @@ const post = (path, body) => api(path, { method: 'POST', body });
 // Global state
 // ---------------------------------------------------------------------------------------------
 let state = null;
-let fetchedAt = 0;
 let presetsInfo = null; // { presets, arenas, difficulties, durations }
 let testers = { list: [], stale: false };
 let history = [];
@@ -1535,7 +1534,6 @@ async function pollOnce() {
       net.failures = 0;
       setUnauthorized(false);
       state = r.data;
-      fetchedAt = Date.now();
       const sn = Date.parse(state.now);
       if (Number.isFinite(sn)) clockSkew = sn - Date.now();
       render();

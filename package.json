@@ -36,6 +36,7 @@
     "beta:tunnel": "node scripts/beta-tunnel.mjs",
     "beta:tunnel:stop": "node scripts/beta-tunnel.mjs stop",
     "beta:tunnel:status": "node scripts/beta-tunnel.mjs status",
+    "beta:tunnel:panel": "node scripts/beta-tunnel.mjs panel",
     "beta:tunnel:testers": "node scripts/beta-tunnel.mjs testers",
     "beta:tunnel:invite": "node scripts/beta-tunnel.mjs invite",
     "beta:tunnel:logs": "node scripts/beta-tunnel.mjs logs",
