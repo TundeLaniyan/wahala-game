@@ -103,6 +103,22 @@ describe('verdicts', () => {
     expect(r.recommendedNext.preset).toBe('gameplay');
   });
 
+  it('fewer humans is INCOMPLETE even when a limit was also crossed; the measured level is kept, nothing is hidden (found by the real-stack run)', () => {
+    const r = build(
+      { humansAtStart: 2, botsAtStart: 30, belowTarget: true, peakConnectedHumans: 2 },
+      {},
+      samples({ step: 40 }),
+    );
+    expect(r.verdict).toBe('INCOMPLETE');
+    expect(r.measured).toBe('FAIL');
+    expect(
+      r.reasons.some((x: { level: string; code: string }) => x.level === 'FAIL' && x.code === 'step_time'),
+    ).toBe(true);
+    expect(R.renderMarkdown(r)).toContain('measurements alone say **FAIL**');
+    // with the intended humans present the same measurements are a FAIL
+    expect(build({}, {}, samples({ step: 40 })).verdict).toBe('FAIL');
+  });
+
   it('the humans must be connected at the same time, not one after the other', () => {
     expect(build({ peakConnectedHumans: 3 }).verdict).toBe('INCOMPLETE');
   });

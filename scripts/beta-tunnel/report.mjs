@@ -375,13 +375,22 @@ export function judge(input, th) {
       message: 'No server measurements were recorded during the match.',
     });
 
+  // what the measurements say on their own
+  const measured = reasons.some((r) => r.level === 'FAIL')
+    ? 'FAIL'
+    : reasons.some((r) => r.level === 'WARNING')
+      ? 'WARNING'
+      : 'PASS';
+  // Fewer humans than the target: the capacity that was asked for was NOT tested, whatever else happened (the founder's rule). The verdict is
+  // INCOMPLETE and every measured problem stays in the reasons and in `measured`, so nothing is hidden.
+  const belowTarget = incomplete.some((i) => i.code === 'fewer_humans' || i.code === 'not_simultaneous');
   let verdict;
-  if (reasons.some((r) => r.level === 'FAIL')) verdict = 'FAIL';
+  if (belowTarget) verdict = 'INCOMPLETE';
+  else if (measured === 'FAIL') verdict = 'FAIL';
   else if (incomplete.length) verdict = 'INCOMPLETE';
-  else if (reasons.some((r) => r.level === 'WARNING')) verdict = 'WARNING';
-  else verdict = 'PASS';
+  else verdict = measured === 'WARNING' ? 'WARNING' : 'PASS';
   for (const i of incomplete) reasons.push({ level: 'INCOMPLETE', ...i });
-  return { verdict, reasons };
+  return { verdict, measured, reasons };
 }
 
 /** Advisory only: the founder picks the next stage; nothing escalates by itself. */
@@ -474,6 +483,7 @@ export function buildReport(input, thresholds) {
     evidence,
     realHumanAcceptance: evidence === 'real' && j.verdict === 'PASS',
     verdict: j.verdict,
+    measured: j.measured,
     reasons: j.reasons,
     build: input.build ?? { commit: null, version: null },
     capacity: {
@@ -556,6 +566,11 @@ const n = (v, unit = '') => (isNum(v) ? `${v}${unit}` : 'not available');
 export function renderMarkdown(r) {
   const L = [];
   L.push(`# ${r.capacity.label}: ${r.verdict}${r.evidence === 'simulated' ? ' (SIMULATED)' : ''}`);
+  if (r.verdict === 'INCOMPLETE' && r.measured && r.measured !== 'PASS')
+    L.push(
+      '',
+      `> The measurements alone say **${r.measured}** (see the reasons), but fewer humans than the target took part, so this capacity was not tested.`,
+    );
   L.push('');
   L.push(`- Test id: \`${r.id}\`${r.final ? '' : ' (provisional: not final)'}`);
   L.push(`- Date: ${r.match.startedAt} · match ${r.match.n} · ${r.match.wallSeconds ?? '?'} s of play`);

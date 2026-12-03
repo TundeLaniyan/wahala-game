@@ -1,13 +1,13 @@
 {
-  "when": "2026-12-03T13:56:11.734Z",
-  "passed": 65,
-  "failed": 7,
+  "when": "2026-12-03T14:52:02.052Z",
+  "passed": 86,
+  "failed": 1,
   "results": [
     {
       "area": "launcher",
       "name": "one command starts the stack and the Control Centre and prints \"THE TEST IS RUNNING\"",
       "ok": true,
-      "detail": "36 s"
+      "detail": "37 s"
     },
     {
       "area": "launcher",
@@ -355,42 +355,132 @@
       "area": "browsers",
       "name": "two real browsers: join by ticket (no code typed), controlled lobby, strict start, two consecutive matches with a preset change and no restart, fewer humans = INCOMPLETE, opt-in telemetry",
       "ok": false,
-      "detail": "0 min"
+      "detail": "6 min"
     },
     {
       "area": "harness",
       "name": "connectivity: the headless run starts from the panel (2 simulated clients)",
-      "ok": false,
-      "detail": "HTTP 409 {\"error\":\"a real test session with people in it is open: close it before a simulated run\"}"
+      "ok": true,
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"connectivity\",\"startedAt\":\"2026-12-03T14:33:40.910Z\",\"message\":\"Preparing...\",\"c"
+    },
+    {
+      "area": "harness",
+      "name": "connectivity: the run finished and was filed as a SIMULATED report",
+      "ok": true,
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 200 s"
+    },
+    {
+      "area": "harness",
+      "name": "connectivity: never reported as real-human acceptance",
+      "ok": true,
+      "detail": "verdict FAIL"
+    },
+    {
+      "area": "harness",
+      "name": "connectivity: the actual humans at start are 2 and bots 30 (server-recorded)",
+      "ok": true,
+      "detail": "2+30"
     },
     {
       "area": "harness",
       "name": "gameplay: the headless run starts from the panel (4 simulated clients)",
-      "ok": false,
-      "detail": "HTTP 409 {\"error\":\"a real test session with people in it is open: close it before a simulated run\"}"
+      "ok": true,
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"gameplay\",\"startedAt\":\"2026-12-03T14:37:01.332Z\",\"message\":\"Preparing...\",\"clien"
+    },
+    {
+      "area": "harness",
+      "name": "gameplay: the run finished and was filed as a SIMULATED report",
+      "ok": true,
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 200 s"
+    },
+    {
+      "area": "harness",
+      "name": "gameplay: never reported as real-human acceptance",
+      "ok": true,
+      "detail": "verdict FAIL"
+    },
+    {
+      "area": "harness",
+      "name": "gameplay: the actual humans at start are 4 and bots 28 (server-recorded)",
+      "ok": true,
+      "detail": "4+28"
     },
     {
       "area": "harness",
       "name": "stability: the headless run starts from the panel (8 simulated clients)",
-      "ok": false,
-      "detail": "HTTP 409 {\"error\":\"a real test session with people in it is open: close it before a simulated run\"}"
+      "ok": true,
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"stability\",\"startedAt\":\"2026-12-03T14:40:21.719Z\",\"message\":\"Preparing...\",\"clie"
+    },
+    {
+      "area": "harness",
+      "name": "stability: the run finished and was filed as a SIMULATED report",
+      "ok": true,
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 202 s"
+    },
+    {
+      "area": "harness",
+      "name": "stability: never reported as real-human acceptance",
+      "ok": true,
+      "detail": "verdict WARNING"
+    },
+    {
+      "area": "harness",
+      "name": "stability: the actual humans at start are 8 and bots 24 (server-recorded)",
+      "ok": true,
+      "detail": "8+24"
     },
     {
       "area": "harness",
       "name": "performance: the headless run starts from the panel (16 simulated clients)",
-      "ok": false,
-      "detail": "HTTP 409 {\"error\":\"a real test session with people in it is open: close it before a simulated run\"}"
+      "ok": true,
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"performance\",\"startedAt\":\"2026-12-03T14:43:44.072Z\",\"message\":\"Preparing...\",\"cl"
+    },
+    {
+      "area": "harness",
+      "name": "performance: the run finished and was filed as a SIMULATED report",
+      "ok": true,
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 206 s"
+    },
+    {
+      "area": "harness",
+      "name": "performance: never reported as real-human acceptance",
+      "ok": true,
+      "detail": "verdict PASS"
+    },
+    {
+      "area": "harness",
+      "name": "performance: the actual humans at start are 16 and bots 16 (server-recorded)",
+      "ok": true,
+      "detail": "16+16"
     },
     {
       "area": "harness",
       "name": "capacity: the headless run starts from the panel (32 simulated clients)",
-      "ok": false,
-      "detail": "HTTP 409 {\"error\":\"a real test session with people in it is open: close it before a simulated run\"}"
+      "ok": true,
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"capacity\",\"startedAt\":\"2026-12-03T14:47:10.439Z\",\"message\":\"Preparing...\",\"clien"
+    },
+    {
+      "area": "harness",
+      "name": "capacity: the run finished and was filed as a SIMULATED report",
+      "ok": true,
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 275 s"
+    },
+    {
+      "area": "harness",
+      "name": "capacity: never reported as real-human acceptance",
+      "ok": true,
+      "detail": "verdict PASS"
+    },
+    {
+      "area": "harness",
+      "name": "capacity: the actual humans at start are 32 and bots 0 (server-recorded)",
+      "ok": true,
+      "detail": "32+0"
     },
     {
       "area": "leaks",
-      "name": "no tester address, private link token, invite code, panel token or control token in any of the 0 saved test files (reports, samples)",
-      "ok": false,
+      "name": "no tester address, private link token, invite code, panel token or control token in any of the 36 saved test files (reports, samples)",
+      "ok": true,
       "detail": ""
     },
     {

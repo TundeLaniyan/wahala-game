@@ -127,7 +127,7 @@ Download Markdown, JSON or CSV per test, or **history.csv** (one row per test). 
 | **PASS** | the intended humans were connected at the same time, the match completed, the room returned to the lobby and no measured limit was crossed |
 | **WARNING** | it worked, but a limit was crossed (see the reasons) |
 | **FAIL** | a hard limit was broken, the server restarted, ticks were dropped for a sustained time, the match could not run |
-| **INCOMPLETE** | fewer humans than the target were present, or the match / return to lobby did not complete. **Fewer humans than the target is always INCOMPLETE**, even if gameplay completed perfectly |
+| **INCOMPLETE** | fewer humans than the target were present, or the match / return to lobby did not complete. **Fewer humans than the target is always INCOMPLETE**, even if gameplay completed perfectly and even if a limit was also crossed (the report then adds "the measurements alone say FAIL / WARNING" and keeps every reason, so nothing is hidden) |
 
 The limits are in `ops/beta/test-thresholds.json` (tick rate below 58 Hz warns, below 50 fails; CPU 70 / 90 %; memory 800 / 1000 MB;
 step p99 12 / 16 ms; lateness 20 / 50 ms; event loop 40 / 100 ms; ping p95 250 / 600 ms; stale inputs 2 / 10 %; players' frame rate under 30 /
