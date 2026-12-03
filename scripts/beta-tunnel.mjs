@@ -53,7 +53,7 @@ import {
   versionAtLeast,
 } from './beta-tunnel/lib.mjs';
 import { startControlCentre } from './beta-tunnel/control-centre.mjs';
-import { labelOf, normalise } from './beta-tunnel/testers.mjs';
+import { addEmails, labelOf, normalise } from './beta-tunnel/testers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STATE = resolve(process.env.BETA_TUNNEL_STATE ?? join(ROOT, 'ops/beta/tunnel-state'));
@@ -182,16 +182,11 @@ const readInvites = () =>
 const readRun = () => (existsSync(RUN_FILE) ? JSON.parse(readFileSync(RUN_FILE, 'utf8')) : null);
 
 function addTesters(list) {
-  const t = readTesters();
-  const added = [];
-  for (const e of list) {
-    if (!t[e]) {
-      t[e] = { token: newToken(), added: new Date().toISOString() };
-      added.push(e);
-    }
-  }
-  writeTesters(t);
-  return added;
+  // the pure, tested rule (testers.mjs): every tester gets a number (t<n>) and an invite code of their own, also with --testers
+  const r = addEmails(readTesters(), readInvites(), list.join(' '));
+  writeTesters(r.testers);
+  writePrivate(join(SECRETS, 'invite_codes'), `${r.invites.join('\n')}\n`);
+  return r.added;
 }
 
 // -------------------------------------------------------------------------------------------------------------- prerequisites
@@ -1304,7 +1299,10 @@ async function cmdStatus() {
   }
   out(bold('\nWAHALA! private test: status'));
   out(`  address   ${run.url}`);
-  if (run.panelPort) out(`  Control Centre  http://127.0.0.1:${run.panelPort}/  (open the link from:  npm run beta:tunnel:panel)`);
+  if (run.panelPort)
+    out(
+      `  Control Centre  http://127.0.0.1:${run.panelPort}/  (open the link from:  npm run beta:tunnel:panel)`,
+    );
   out(`  running since ${run.started}`);
   out(
     `  Cloudflare email check: ${run.emailCheck === false ? 'OFF (only links, invite codes and tickets protect this test)' : 'on'}\n`,
@@ -1497,5 +1495,7 @@ else if (command === 'invite') cmdInvite(argv._.slice(1));
 else if (command === 'logs') cmdLogs(argv._.slice(1));
 else if (command === 'check') cmdCheck();
 else
-  fail(`unknown command "${command}". Commands: start (default), stop, status, panel, testers, invite, logs, check`);
+  fail(
+    `unknown command "${command}". Commands: start (default), stop, status, panel, testers, invite, logs, check`,
+  );
 if (!['start'].includes(command)) process.exit(0);

@@ -11,6 +11,8 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error plain ESM without types
 import * as CC from '../../scripts/beta-tunnel/control-centre.mjs';
+// @ts-expect-error plain ESM without types
+import * as TS from '../../scripts/beta-tunnel/testers.mjs';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const { guardRequest, cookieValue, parseDockerStats, startControlCentre, harnessSummary } = CC as Record<
@@ -351,6 +353,23 @@ describe('who may use the panel', () => {
 });
 
 describe('testers', () => {
+  it('a tester added by the launcher (--testers) has a number and an invite code at once', () => {
+    // regression: `npm run beta:tunnel -- --testers a@x` added people AFTER the numbering step, so the gate file got the label "tundefined"
+    // and the real-stack run stopped with "a tester label must look like t7"
+    const r = (
+      TS as {
+        addEmails: (...a: unknown[]) => {
+          testers: Record<string, { n: number; invite: string }>;
+          invites: string[];
+        };
+      }
+    ).addEmails({}, ['wb-first-code-1'], 'ada@example.com bayo@example.com');
+    const ns = Object.values(r.testers).map((t) => t.n);
+    expect(ns).toEqual([1, 2]);
+    const codes = Object.values(r.testers).map((t) => t.invite);
+    expect(new Set(codes).size).toBe(2);
+    for (const c of codes) expect(r.invites).toContain(c);
+  });
   it('adds many at once, gives each a number and an invite code of their own, and never lets a bad address in', async () => {
     const r = await api('/api/testers/add', {
       emails: 'ada@example.com, bayo@example.org\nnot-an-email\nada@example.com',
