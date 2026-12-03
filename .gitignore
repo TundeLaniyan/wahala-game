@@ -25,3 +25,4 @@ tools/audio/candidates/lagos_districts_v1/lite/
 
 # local private-test secrets (scripts/dev-online.mjs --platform)
 .local/
+playwright.cc.config.ts
