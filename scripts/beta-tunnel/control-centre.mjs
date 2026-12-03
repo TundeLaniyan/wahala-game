@@ -610,8 +610,10 @@ export async function startControlCentre(ctx) {
   function saveTesterData(testers, invites) {
     writeFileSync(ctx.files.testers, `${JSON.stringify(testers, null, 2)}\n`, { mode: 0o600 });
     chmodSync(ctx.files.testers, 0o600);
-    writeFileSync(ctx.files.invites, `${invites.join('\n')}\n`, { mode: 0o600 });
-    chmodSync(ctx.files.invites, 0o600);
+    // 0644 like every other secret file (the folder itself is 0700): the accounts service runs as another user and must read this file
+    // (a 0600 file made the recreated service crash-loop in the real-stack run)
+    writeFileSync(ctx.files.invites, `${invites.join('\n')}\n`, { mode: 0o644 });
+    chmodSync(ctx.files.invites, 0o644);
   }
   // numbers and per-tester codes for testers added from the command line
   {
@@ -994,6 +996,7 @@ export async function startControlCentre(ctx) {
     const b = body.value && typeof body.value === 'object' && !Array.isArray(body.value) ? body.value : {};
 
     if (path.startsWith('/api/session')) {
+      if (!cc.controlOk) await poll(); // the first sample may not have run yet: ask once, now, before refusing
       if (!cc.controlOk)
         return sendJson(res, 503, { error: 'the match server control channel is not ready' });
       const r = await sessionRoute(path, b);
@@ -1040,6 +1043,7 @@ export async function startControlCentre(ctx) {
       return undefined;
     }
     if (path === '/api/harness/run') {
+      if (!cc.controlOk) await poll(); // the first sample may not have run yet: ask once, now, before refusing
       if (!cc.controlOk)
         return sendJson(res, 503, { error: 'the match server control channel is not ready' });
       const r = await startHarness(b);

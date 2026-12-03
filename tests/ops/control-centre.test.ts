@@ -3,7 +3,7 @@
  * tester change does, the safe stop, and above all that a report never contains a tester's address, a link, an invite code, a room code
  * or a nickname.
  */
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -386,6 +386,8 @@ describe('testers', () => {
     const codes = readFileSync(join(dir, 'invites'), 'utf8').split('\n').filter(Boolean);
     expect(new Set(codes).size).toBe(codes.length);
     expect(codes.length).toBe(3); // the starter code and one each
+    // the accounts service runs as another user: the code list must stay readable by it (a 0600 file crash-looped it in the real-stack run)
+    expect(statSync(join(dir, 'invites')).mode & 0o044).toBe(0o044);
     const testers = JSON.parse(readFileSync(join(dir, 'testers.json'), 'utf8'));
     expect(new Set(Object.values(testers).map((t) => (t as { token: string }).token)).size).toBe(2);
   });
