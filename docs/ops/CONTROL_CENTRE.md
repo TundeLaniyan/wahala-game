@@ -1,10 +1,204 @@
 # Beta testing Control Centre (founder-only, on your own Mac)
 
-> Work in progress while the branch is built: the API section below is the contract between the Control Centre server
-> (`scripts/beta-tunnel/control-centre.mjs`), the panel (`scripts/beta-tunnel/panel/`) and the headless harness
-> (`ops/beta/testsession-harness.mjs`). The operating guide is added at the end of the work.
+One page on your own computer to run the progressive remote capacity tests of WAHALA!: **2, 4, 8, 16 and 32 human players** (always 32
+competitors in all, the rest server bots). You pick the size with one button, invite people, start the match, watch the server, read the
+report and move to the next size, **without editing a file, rebuilding or restarting Docker between sizes**. It sits on top of the free
+tunnel of [BETA_TUNNEL_TESTING.md](BETA_TUNNEL_TESTING.md) (Cloudflare Quick Tunnel); nothing here costs money and nothing here touches the
+public offline game on GitHub Pages.
 
-## API of the panel server (127.0.0.1 only)
+> **Honest limits.** One MacBook, one home connection, one temporary tunnel. A test measures *this setup*, not a hosted server, and says so
+> in every report. No capacity is promised: the reports show what was measured. The simulated clients (section 9) are not people and are
+> never reported as such. Whether remote people on real phones can play with 32 humans is exactly what *you* find out by running the
+> ladder; nothing in this repository claims it already passed.
+
+## 1. Start (one command)
+
+```bash
+npm run beta:tunnel
+```
+
+That is the same command as before. It now also starts the Control Centre and opens it in your browser (or prints the link:
+`npm run beta:tunnel:panel` shows it again at any time). Running it a second time while a test is up does **not** open a second tunnel: it
+re-opens the panel. `npm run beta:tunnel:status` and `npm run beta:tunnel:stop` work as before.
+
+**Double-click instead:** `Start WAHALA Test.command` in the repository folder does the same (Finder: right-click > Open the first time).
+Keep its window open while you test; closing it stops everything.
+
+First time only (about 20 minutes, all free): Docker Desktop, Node.js, `brew install cloudflared`, `npm ci`; the details and the
+"real Cloudflare" first-run checks are in [BETA_TUNNEL_TESTING.md](BETA_TUNNEL_TESTING.md) sections 1 and 9.
+
+## 2. A testing day
+
+1. **Add everybody first.** Cloudflare's email list is fixed when the tunnel opens (section 6). Add the addresses of everyone who will
+   *ever* join today (up to 32 people, one list) before `npm run beta:tunnel`: `npm run beta:tunnel -- --testers "a@x.com,b@y.org,..."`
+   (or `npm run beta:tunnel:testers -- add ...`).
+2. Run `npm run beta:tunnel`. Wait for **THE TEST IS RUNNING**; the Control Centre opens.
+3. **Invite:** in *Testers*, press **Copy invitation** next to each person and send them their own message (private link + their own invite
+   code). They open the link, pass Cloudflare's email check, type the invite code, and see **Join the test session** when you have opened a test.
+4. **Pick the capacity:** press one of the five buttons (section 3). The test room opens. Choose mode, arena, duration, difficulty if you
+   want something other than the defaults (Free-for-All, random arena, 3 minutes, Standard bots).
+5. **Wait in the lobby:** the page shows humans connected / ready of the target, who is who, and each player's opt-in numbers.
+6. **START** (section 5). Watch *Live monitoring*. Players see the normal match.
+7. When the match ends press **Return to lobby** (or **Rematch**): the same room, the same people. The report is filed on its own.
+8. Read the report (*Reports and history*). **You** decide the next step: click the next capacity button. Nothing starts or escalates by itself.
+9. Done: **Safe stop** (asks first if people are connected or a match is running).
+
+## 3. The five capacities
+
+| Button | Humans (you included) | Server bots | Competitors |
+| --- | ---: | ---: | ---: |
+| 2-Player Test (Connectivity) | 2 | 30 | 32 |
+| 4-Player Test (Gameplay) | 4 | 28 | 32 |
+| 8-Player Test (Network Stability) | 8 | 24 | 32 |
+| 16-Player Test (Performance) | 16 | 16 | 32 |
+| 32-Player Test (Full Capacity) | 32 | 0 | 32 |
+
+*Advanced: custom* takes any humans + bots with 2 to 32 competitors in all and at least one human. **The match server validates every
+combination** (unknown preset, 0 humans, more than 32, a preset altered with extra numbers, an unknown mode / arena / duration / difficulty
+are all refused with 400); the page only offers valid choices, but a hand-made request gets the same answer. Changing a capacity is allowed
+while the room is in the lobby and changes the *same* room: the people stay.
+
+Defaults and rules: duration 3 min (5 min optional), Standard bots (`difficulty` is the game's normal level), arena random (the draw is
+recorded in the report) or one of the Rumble stages, Free-for-All or Team (friendly fire optional). One test room and **one active match at a
+time** (the server refuses a second room while a test match runs, and the normal two-matches limit is untouched for everybody else).
+
+## 4. The controlled lobby
+
+A test room is not a public lobby. A player has no Start button and no rules to change; the test host (you) starts the match. The lobby
+shows them *"N of M players connected, K ready"*. The normal 30-second automatic matchmaking is **unchanged outside controlled sessions**
+(the test room never auto-starts; tested in `server/test/testSession.test.ts`). The room code is a secret of the room: players never see
+or type it (the platform hands out a signed ticket to an invited, signed-in player while a test is open), and the panel shows it only
+behind a *Reveal* control.
+
+## 5. Start rules (no silent start with fewer humans)
+
+The **strict** START needs: every intended human connected **and** every connected human ready. Otherwise the server refuses with the reason
+("waiting for 1 more human: 3 of 4 are connected", "1 connected player is not ready yet"). Two explicit overrides exist, each on its own control
+and each **recorded in the report**:
+
+* **Start with fewer humans** (a confirmation asks first): starts with whoever is connected and ready; the rest of the 32 seats are bots.
+  The report records the target, the humans actually present and the bots actually used, and the test is **INCOMPLETE for that capacity** even if
+  the match plays perfectly.
+* **even if some players are not ready**: starts although a connected player has not pressed Ready.
+
+A player who joins after the match started is refused (the room is playing); a third player beyond the target is refused at the door.
+
+## 6. Testers, invitations and Cloudflare's email list
+
+* **Add many at once** (paste commas, spaces or lines). Each person gets a private link (a token in the gate), **their own invite code**,
+  and a number (`t1`, `t2`...) that is the only name the entrance log and the status board use for them.
+* **Status per person** from the entrance log: invited, entered (used their link), signed in (their player exists), joined (asked for the
+  test's ticket), connected (a WebSocket was accepted). Connected nicknames and the ready count are in the lobby.
+* **Remove** revokes the private link and the invite code at once (the entrance reloads; the accounts service refreshes; people already
+  playing are removed with the Players table's *Remove* button).
+* **Limitation (Cloudflare):** `cloudflared --allowed-mail` takes its list when the tunnel starts. Someone added *after* the tunnel opened has a
+  working private link and invite code but **cannot pass Cloudflare's email check until the next start** (a new address). The page marks them
+  "not in Cloudflare's list" and warns you. This is why you add everyone first. Nothing bypasses authentication to avoid a restart: the
+  email check, the private link, the invite code and the signed ticket all stay on.
+* Groups of up to 32 are the same list. The platform's invite-code and per-IP rate limits apply to everybody; the harness respects them.
+
+**Never exposed:** tester emails, private links and invite codes appear only on your own loopback panel. They are not written to the report,
+the CSV, the Control Centre log, the match server log, the tunnel log or Git (`tests/ops/control-centre.test.ts` and the acceptance run scan for them).
+
+## 7. Live monitoring
+
+Updated every second; the section says *not available* where a number does not exist, and never invents one.
+
+| Group | What | Source |
+| --- | --- | --- |
+| Server | CPU % of one core, memory, container CPU/memory (`docker stats`, every 5 s), tick rate (ticks/s against 60), step time p99, timer lateness p99, event-loop delay p99, dropped ticks, rooms, matches, humans, bots | the match server's own counters through its control plane; Docker |
+| Network (the game's own traffic) | bytes out and messages in per second, inputs accepted / stale, invalid messages, drops and reconnects, bot take-overs, WebSocket upgrades and refusals at the entrance | match server counters; the entrance log |
+| Players (opt-in only) | frame rate, ping p50/p95, jitter, load time, errors, device class and browser family | a player's own tick box "share performance details" (section 11) |
+
+**Not measured:** your household internet bandwidth (the figures are the game's *application* traffic, not what your router carries) and
+anything on a player's screen. The report says so.
+
+## 8. Reports and verdicts
+
+A report is filed for **every match** (provisionally when it ends, final when the room returns to the lobby or the test closes). It holds:
+test id, date, build commit and version, capacity and preset, actual peak simultaneous humans, humans / bots at start, arena and mode,
+server CPU and memory, tick rate and duration, application traffic, latency (opt-in), disconnect / reconnect counts and success, completion
+(did the simulation finish, did the room return to the lobby), errors, known limitations, evidence kind, a recommended next stage.
+Download Markdown, JSON or CSV per test, or **history.csv** (one row per test). They are kept on your Mac in
+`ops/beta/tunnel-state/tests/<id>/` (that folder is private and git-ignored).
+
+| Verdict | Means |
+| --- | --- |
+| **PASS** | the intended humans were connected at the same time, the match completed, the room returned to the lobby and no measured limit was crossed |
+| **WARNING** | it worked, but a limit was crossed (see the reasons) |
+| **FAIL** | a hard limit was broken, the server restarted, ticks were dropped for a sustained time, the match could not run |
+| **INCOMPLETE** | fewer humans than the target were present, or the match / return to lobby did not complete. **Fewer humans than the target is always INCOMPLETE**, even if gameplay completed perfectly |
+
+The limits are in `ops/beta/test-thresholds.json` (tick rate below 58 Hz warns, below 50 fails; CPU 70 / 90 %; memory 800 / 1000 MB;
+step p99 12 / 16 ms; lateness 20 / 50 ms; event loop 40 / 100 ms; ping p95 250 / 600 ms; stale inputs 2 / 10 %; players' frame rate under 30 /
+15 fps...). They are *starting* values from the repository's monitoring rules, not proven service levels. To change them for your runs put
+a file with the same shape (any subset of keys) at `ops/beta/tunnel-state/thresholds.json`; no restart needed.
+**Only a PASS with real people is acceptance. The recommendation is advice: the next capacity is always your click.**
+
+## 9. The headless harness (simulated network clients)
+
+*Simulated test* in the panel (or `POST /api/harness/run`) opens the test as **simulated**, starts N headless clients in a Docker container
+on the stack's private network (the real platform signup with a dedicated invite code, the real ticket check, the real WebSocket protocol),
+presses Ready for all of them, starts the match, and files a report marked **SIMULATED**. It can cut one client's connection to exercise
+reconnection. It proves the *server side*: ticket validation, join limits, tick budget and CPU at that many connections. It does **not**
+prove anything about phones, browsers, screens, controls or real home networks, and it is never reported as real-human or
+physical-device acceptance: the verdict page says SIMULATED, `realHumanAcceptance` is false, and the recommendation is "repeat with real people".
+The first run builds the small driver image (`wahala-validate-driver:local`, a few minutes, once).
+
+## 10. Security model
+
+* The panel listens on **127.0.0.1 only**; it needs a cookie from the private link printed at start (a random token per run), a loopback `Host`
+  header (DNS-rebinding guard), a same-origin `Origin`, and for every POST the header `x-wahala-panel: 1` and JSON. It is never routed by the edge:
+  the acceptance run proves `/api/state`, `/control/*` and `/internal/*` do not exist at the public address, and the launcher checks it
+  before it prints anything to share.
+* The match server's control plane is a separate port that exists only when a token is set, is published on the host's loopback only,
+  needs a bearer token held in a secret file, and the edge never proxies it. Starting, changing or closing a test needs that token; no tester
+  credential opens it.
+* Players still pass **all four locks**: Cloudflare's email check, the private link, the invite code, and a platform-signed ticket for
+  the room. The control plane adds a *founder's say over one room*, never a way in.
+* The test room opens only through the control plane (a client option cannot ask for it), an invited player is not able to start, change or
+  close it, and the server enforces the capacity, the start rules and the single active match.
+
+## 11. Privacy of the optional performance details
+
+Off by default and forgotten when the player leaves the room. Ticking it sends, every ~10 s while a match plays and only into a controlled
+test room: frame rate, ping, jitter, load time, an error *count*, a coarse device class (phone / tablet / desktop) and browser family. No
+name, address, user-agent string, identifier or page content. The server validates and bounds every report and ignores it outside a test.
+Reports list players as P1, P2... with these facts only.
+
+## 12. Where things are
+
+| What | Where |
+| --- | --- |
+| Launcher | `scripts/beta-tunnel.mjs` (+ `scripts/beta-tunnel/`) |
+| Control Centre server / panel | `scripts/beta-tunnel/control-centre.mjs`, `scripts/beta-tunnel/panel/` |
+| Report and verdict model | `scripts/beta-tunnel/report.mjs`, `ops/beta/test-thresholds.json` |
+| Match server test session | `server/src/core/testSession.ts`, `testRegistry.ts`, `control.ts` |
+| Platform test-session tickets | `player-platform/src/testsessions/`, migration `0007_test_sessions.sql` |
+| Harness | `ops/beta/testsession-harness.mjs` |
+| Your data | `ops/beta/tunnel-state/` (private): `tests/`, `testers.json`, `secrets/`, `logs/` |
+
+## 13. If something goes wrong
+
+* *The panel says "match server control channel is not answering"* wait ten seconds; the services may still be starting. If it stays,
+  `npm run beta:tunnel:logs -- rumble`.
+* *"fewer humans than the target" and you did not expect it:* someone is not connected (look at Testers status and the Players table).
+* *A player cannot get in after you added them:* they were added after the tunnel opened (section 6): stop and start with the full list.
+* *The tunnel dropped:* the address changed; stop and start; testers need their new links (Copy invitation again).
+* *A match looks slow:* read the live panel and the report's reasons; compare with the simulated run for the same capacity.
+
+## 14. What existed and what is new
+
+| Existed (reused, not duplicated) | New in this work |
+| --- | --- |
+| The tunnel launcher, status, stop, testers, invites, self-test | The Control Centre, `panel` command, `.command` launcher, per-tester numbers and invite codes |
+| Cloudflare email check, gate cookie, invite codes, signed tickets, edge rate limits | Test-session ticket route (no code typed), `/control` never routed, per-tester log label |
+| The match server, lobby, metrics, guard, monitoring rules | Controlled test room, five presets with server-side validation, strict start rule, one-active-match exclusivity, consecutive matches in one room, control plane, opt-in telemetry |
+| The load driver for matches (`ops/beta/load.mjs`) and the driver image | The test-session harness (platform signup + ticket + test room) |
+| Monitoring thresholds (`ops/monitoring/rules.mjs`) | Per-test verdict thresholds, reports (Markdown / JSON / CSV), history |
+
+
+## Appendix A. API of the panel server (127.0.0.1 only)
 
 Every route needs the panel cookie (`wahala_panel`, set by opening the printed `http://127.0.0.1:<port>/?k=<token>` once) and every
 `POST` needs the header `x-wahala-panel: 1` with a JSON body. Errors are `{ "error": "text" }` with a 4xx/5xx status.
@@ -104,7 +298,7 @@ and `{ "arenas": [{ "id": "rumbleOshodi", "label": "…" }], "difficulties": ["r
 | `POST /api/harness/run` | `{ "preset": "gameplay", "mode": …, "arena": …, "durationSec": …, "difficulty": …, "dropSeconds": 0 }` | Run the headless load harness for that capacity: opens the test room as `simulated`, runs the simulated clients, starts the match when they are all ready, files the report. |
 | `POST /api/harness/cancel` | `{}` | Stop a harness run. |
 
-## Headless harness contract (`ops/beta/testsession-harness.mjs`)
+## Appendix B. Headless harness contract (`ops/beta/testsession-harness.mjs`)
 
 Runs in the driver container (`wahala-validate-driver:local`, Node 22 + the match server's SDK) on the stack's private network, with the
 `ops/` folder mounted at `/repo/ops`. Arguments: `--platform http://platform:4567 --rumble http://rumble:2567 --invite <code> --clients N
@@ -113,3 +307,18 @@ Runs in the driver container (`wahala-validate-driver:local`, Node 22 + the matc
 presses Ready, plays (random stick and occasional generator) until the results arrive, and reports. Output: one line per event, each starting
 with `HARNESS ` and a JSON object (`{ "ev": "joined"|"ready"|"results"|"dropped"|"reconnected"|"summary", … }`); the last is the `summary`.
 Simulated clients are never reported as real humans.
+
+Extra arguments: `--max-wait-sec W` (how long to wait for the founder to open the room, default 120), `--play-after-start true|false`,
+`--stagger-ms` (default 40), `--start-wait-sec` / `--results-wait-sec` / `--linger-sec` / `--signup-wait-sec`. Events: `started`, `joined`,
+`ready`, `matchStarted`, `dropped`, `reconnected`, `results`, `error`, `summary`. Exit 0 only when every client joined, readied and received
+identical results, and every planned drop was carried out and came back; otherwise 1 (the summary is still printed); 2 for bad arguments.
+The summary always says `kind: "simulated-network-clients"` and `realHumans: 0`. Nothing secret is printed: no invite code, token, ticket
+or room code (the SDK's own log lines are swallowed and counted). `--no-platform --room CODE` exists only for the match server's own
+integration test.
+
+## Appendix C. Match-server control plane (not for people; the Control Centre is its only client)
+
+A bearer-token listener on the match server's separate port 2568, created only when `RUMBLE_CONTROL_TOKEN` is set. Routes (all need
+`Authorization: Bearer <token>`, answer 401 otherwise): `GET /control/v1/state | presets | events`, `POST /control/v1/session | session/start |
+session/cancel | session/lobby | session/kick | session/close`. The token is a secret file (`secrets/rumble_control_token`) read inside the
+container; the port is published on the host's `127.0.0.1` only; the edge answers `/control` with 404.
