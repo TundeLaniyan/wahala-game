@@ -188,6 +188,30 @@ describe('verdicts', () => {
     expect(r.recommendedNext.preset).toBe('gameplay');
     expect(r.knownLimitations.join(' ')).toContain('not real-human');
   });
+
+  it('simulated clients draw no frames: their 0 fps is "not measured", never a FAIL (found by the real-stack run)', () => {
+    const members = [
+      {
+        id: 'm1',
+        telemetry: {
+          fps: 0,
+          fpsMin: 0,
+          frameP95Ms: 0,
+          loadMs: 0,
+          rttP50Ms: 10,
+          rttP95Ms: 20,
+          jitterMs: 2,
+          errors: 0,
+        },
+      },
+    ];
+    const sim = build({ evidence: 'simulated' }, { members });
+    expect(sim.reasons.map((x: { code: string }) => x.code)).not.toContain('client_fps');
+    expect(sim.clients.fps.worstMean).toBeNull();
+    // a REAL player who reports 0 frames per second is still a failure
+    const real = build({ evidence: 'real' }, { members });
+    expect(real.reasons.map((x: { code: string }) => x.code)).toContain('client_fps');
+  });
 });
 
 describe('what a report may contain', () => {

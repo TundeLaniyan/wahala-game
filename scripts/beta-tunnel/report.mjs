@@ -136,7 +136,7 @@ export function summariseTraffic(window) {
 }
 
 /** Client telemetry of the members (already summarised by the match server). Opt-in: absence is "not measured", never zero. */
-export function summariseClients(members, humansAtStart) {
+export function summariseClients(members, humansAtStart, evidence = 'real') {
   const rep = members.filter((m) => m.telemetry);
   if (!rep.length) return { reporting: 0, of: humansAtStart, available: false };
   const t = rep.map((m) => m.telemetry);
@@ -145,22 +145,27 @@ export function summariseClients(members, humansAtStart) {
     for (const x of t) o[x[key] ?? 'unknown'] = (o[x[key] ?? 'unknown'] ?? 0) + 1;
     return o;
   };
+  // simulated network clients draw no frames and load no page: their frame rate and load time are "not measured", never 0
+  const frames = evidence !== 'simulated';
   return {
     available: true,
     reporting: rep.length,
     of: humansAtStart,
     fps: {
-      mean: stat(t.map((x) => x.fps)).mean,
-      worstMean: min(t.map((x) => x.fps)),
-      worstMin: min(t.map((x) => x.fpsMin)),
+      mean: frames ? stat(t.map((x) => x.fps)).mean : null,
+      worstMean: frames ? min(t.map((x) => x.fps)) : null,
+      worstMin: frames ? min(t.map((x) => x.fpsMin)) : null,
     },
-    frameP95Ms: { worst: max(t.map((x) => x.frameP95Ms)) },
+    frameP95Ms: { worst: frames ? max(t.map((x) => x.frameP95Ms)) : null },
     rtt: {
       p50Ms: stat(t.map((x) => x.rttP50Ms)).mean,
       p95Ms: max(t.map((x) => x.rttP95Ms)),
       jitterMs: max(t.map((x) => x.jitterMs)),
     },
-    loadMs: { mean: stat(t.map((x) => x.loadMs)).mean, worst: max(t.map((x) => x.loadMs)) },
+    loadMs: {
+      mean: frames ? stat(t.map((x) => x.loadMs)).mean : null,
+      worst: frames ? max(t.map((x) => x.loadMs)) : null,
+    },
     errors: t.reduce((s, x) => s + (x.errors ?? 0), 0),
     devices: count('device'),
     browsers: count('browser'),
@@ -438,7 +443,7 @@ export function buildReport(input, thresholds) {
   const window = samples.filter((s) => s.t >= t0 - 2 && s.t <= t1 + 2);
   const server = summariseServer(window, th);
   const traffic = summariseTraffic(window);
-  const clients = summariseClients(input.members ?? [], match.humansAtStart);
+  const clients = summariseClients(input.members ?? [], match.humansAtStart, match.evidence);
   const evidence = match.evidence;
   const j = judge({ ...input, server, traffic, clients, match, session }, th);
   const unavailable = [];
