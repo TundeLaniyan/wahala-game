@@ -223,6 +223,10 @@ Read with care: the WARNING reasons are step times of 12 to 14.5 ms against a bu
 
 Report 1 (2 real browsers, Chromium software-rendered next to the server on the same few cores) was filed **FAIL**: simulation step p99 27.5 ms (limit 16) and players' ping around one second (p50 1.1 s, p95 3.1 s), most likely because the browsers' own software rendering competed with the server for the same few cores (not isolated: the run did not measure that cause). That is the plausible reading, not a proven one; it is why the real tests run on remote people's devices. It is reported as measured and was not tuned away; the second report is INCOMPLETE as designed.
 
+### The existing tunnel suite (`npm run test:beta-tunnel-e2e`) after this work
+
+Run in the same sandbox: **53 of 54 checks pass; 1 fails** ("live game sockets were accepted through the email check": the entrance counted **3** WebSocket upgrades, the check wants at least 4). The same suite on the **base commit `a53ff42`, without any of this work, gives the same result (53 of 54, 3 upgrades)**, so it is not a regression of this work: the two browsers simply opened fewer sockets in this slower sandbox than in the recorded run of 2026-11-28 (54 of 54, 8 upgrades). The check was **not loosened** and the recorded 54 / 0 result in `docs/measurements/beta-tunnel/` was left as it was. Every other area of that suite still passes (the entrance's refusals, the three locks, tickets, never-public routes, the operator commands, the two browsers' whole game with a dropped connection and a reconnection, the shutdown).
+
 ### Defects found and fixed by running the real stack
 
 * `--testers` added people after they had been numbered, so the gate file got a bad label and the launcher stopped (regression test in `tests/ops/control-centre.test.ts`).
