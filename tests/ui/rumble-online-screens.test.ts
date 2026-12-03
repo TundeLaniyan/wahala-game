@@ -210,6 +210,20 @@ const room = (over: Partial<Parameters<typeof RoomScreen>[0]> = {}) =>
   );
 const count = (s: string, re: RegExp): number => (s.match(re) ?? []).length;
 
+describe('room screen: a founder-controlled test lobby', () => {
+  it('does not render the room code at all, nor its copy buttons (found by the real-stack run: the hidden attribute lost to a display rule)', () => {
+    const out = room({
+      lobby: lobby({
+        controlled: { target: 2, botsExpected: 30, label: 'Connectivity Test', telemetry: true },
+      }),
+    });
+    expect(out).not.toContain('data-testid="ro-room-code"');
+    expect(out).not.toContain('K7M3QX');
+    expect(out).not.toContain('data-testid="ro-copy-code"');
+    expect(out).toContain('data-testid="ro-test-banner"');
+  });
+});
+
 describe('room screen: host', () => {
   const out = room();
   it('shows the big code with COPY CODE and COPY LINK, and a leave button that is always there', () => {

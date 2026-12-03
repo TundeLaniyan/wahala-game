@@ -357,32 +357,35 @@ export function RoomScreen(p: RoomProps) {
               )}
             </div>
           )}
-          <div className="ro-code-row" hidden={!!p.lobby.controlled}>
-            <div className="ro-code-block">
-              <small className="mn-kicker">{m.isPrivate ? 'Invite code' : 'Room code'}</small>
-              <b className="ro-code" data-testid="ro-room-code" aria-label={m.code.split('').join(' ')}>
-                {m.code}
-              </b>
+          {/* a founder-controlled test room's code is the host's secret: it is not rendered at all (the `hidden` attribute lost to the row's display rule) */}
+          {!p.lobby.controlled && (
+            <div className="ro-code-row">
+              <div className="ro-code-block">
+                <small className="mn-kicker">{m.isPrivate ? 'Invite code' : 'Room code'}</small>
+                <b className="ro-code" data-testid="ro-room-code" aria-label={m.code.split('').join(' ')}>
+                  {m.code}
+                </b>
+              </div>
+              <div className="ro-copy">
+                <button
+                  type="button"
+                  className="mn-btn mn-secondary small"
+                  data-testid="ro-copy-code"
+                  onClick={() => copy('code')}
+                >
+                  {copied === 'code' ? 'Copied' : 'Copy code'}
+                </button>
+                <button
+                  type="button"
+                  className="mn-btn mn-secondary small"
+                  data-testid="ro-copy-link"
+                  onClick={() => copy('link')}
+                >
+                  {copied === 'link' ? 'Copied' : 'Copy link'}
+                </button>
+              </div>
             </div>
-            <div className="ro-copy">
-              <button
-                type="button"
-                className="mn-btn mn-secondary small"
-                data-testid="ro-copy-code"
-                onClick={() => copy('code')}
-              >
-                {copied === 'code' ? 'Copied' : 'Copy code'}
-              </button>
-              <button
-                type="button"
-                className="mn-btn mn-secondary small"
-                data-testid="ro-copy-link"
-                onClick={() => copy('link')}
-              >
-                {copied === 'link' ? 'Copied' : 'Copy link'}
-              </button>
-            </div>
-          </div>
+          )}
           <span className="ro-visually-hidden" role="status" aria-live="polite" data-testid="ro-copy-live">
             {copied === 'code'
               ? 'Code copied.'

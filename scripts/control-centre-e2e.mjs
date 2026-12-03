@@ -560,6 +560,8 @@ if (ONLY.includes('browsers')) {
     pw.status === 0,
     `${Math.round((Date.now() - t1) / 60000)} min`,
   );
+  // whatever happened, the founder's test must not stay open for the next phase (a simulated run refuses while real people are in one)
+  if ((await state()).session) await api('/api/session/close', {});
 }
 
 // =================================================================================================================== 5. harness
