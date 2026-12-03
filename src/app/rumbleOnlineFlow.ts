@@ -17,7 +17,14 @@ import type {
   RumbleSessionEvents,
 } from '../net/client/types';
 import { DEFAULT_QUICK_MODE, parseBusy } from '../net/protocol';
-import type { LobbyMsg, QuickMode, ResultsMsg, SettingsMsg, SignalInMsg } from '../net/protocol';
+import type {
+  LobbyMsg,
+  QuickMode,
+  ResultsMsg,
+  SettingsMsg,
+  SignalInMsg,
+  TelemetryMsg,
+} from '../net/protocol';
 import { signalAllowed, signalLabel, signalPlace } from '../online/platform/signals';
 import type { RemoteMatchDriver, RemoteStatus } from './remoteMatch';
 import { NAME_STORAGE_KEY, codeView, initialName, nameCheck, roomCodeFromSearch } from './rumbleEntryInput';
@@ -97,6 +104,11 @@ export interface RumbleOnlineState {
   localMutes: string[];
   /** The server said this player may not send signals right now: the picker is hidden. */
   signalsBlocked: boolean;
+  /**
+   * The player ticked "share performance details with the test host" (OFF by default, forgotten when the room is left). Only a
+   * founder-controlled test session ever reads what is sent: frame rate, ping and a coarse device class, never a name or address.
+   */
+  shareTelemetry: boolean;
 }
 
 export interface FlowDeps {
@@ -153,6 +165,7 @@ const INITIAL: RumbleOnlineState = {
   signals: [],
   localMutes: [],
   signalsBlocked: false,
+  shareTelemetry: false,
 };
 
 export function createRumbleOnlineFlow(deps: FlowDeps) {
@@ -428,6 +441,17 @@ export function createRumbleOnlineFlow(deps: FlowDeps) {
     },
     setQuickMode(mode: QuickMode): void {
       set({ quickMode: mode });
+    },
+    setShareTelemetry(on: boolean): void {
+      set({ shareTelemetry: on });
+    },
+    /** One opt-in performance report (the overlay's collector calls this; it does nothing unless the player opted in). */
+    sendTelemetry(msg: TelemetryMsg): boolean {
+      const s = get();
+      if (!session || !s.shareTelemetry || !s.lobby?.controlled?.telemetry || s.status !== 'connected')
+        return false;
+      session.telemetry(msg);
+      return true;
     },
     quickPlay(): void {
       const w = who();

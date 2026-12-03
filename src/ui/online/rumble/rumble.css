@@ -940,3 +940,31 @@
     animation: none;
   }
 }
+
+/* ---- founder-controlled private test (docs/ops/CONTROL_CENTRE.md) ---- */
+.ro-test-banner {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--mn-line, rgba(255, 255, 255, 0.18));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.ro-test-banner b {
+  font-size: 1.1rem;
+}
+.ro-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 44px;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.ro-check input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  flex: none;
+}

@@ -78,6 +78,7 @@ describe('identity is in memory only (no accounts, no stored token)', () => {
       rematch: () => undefined,
       settings: () => undefined,
       sendSignal: () => undefined,
+      telemetry: () => undefined,
       leave: async () => undefined,
     };
     const deps: FlowDeps = {

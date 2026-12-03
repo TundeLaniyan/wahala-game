@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { onlineFlow, useRumbleOnline } from '../../../app/rumbleOnline';
 import type { RemoteStatus } from '../../../app/remoteMatch';
+import { TelemetryCollector, browserFamily, deviceClass } from '../../../net/client/telemetry';
 import { NetStatusChip, ReconnectBanner } from './NetStatus';
 import { resultsModel } from './models';
 import { ResultsPanel } from './ResultsPanel';
@@ -15,8 +16,49 @@ import { platformEnabled } from '../../../online/platform/enabled';
 import { PlatformMatchSignals, PlatformResultsExtra } from '../platform/connected';
 import './rumble.css';
 
+/** How often a performance report goes to the test host while the player has opted in (the server reads at most one per 4 s). */
+const TELEMETRY_EVERY_MS = 10_000;
+
+/**
+ * The opt-in performance report (docs/ops/CONTROL_CENTRE.md): runs only while an online match is on screen, the player ticked "share
+ * performance details" AND the room is a founder-controlled test that asked for it. Frame times come from the page's own animation
+ * frames, ping from the match connection; nothing else is read. Cleaned up the moment any condition stops holding.
+ */
+function useTelemetrySender(active: boolean): void {
+  useEffect(() => {
+    if (!active || typeof window === 'undefined') return;
+    const ua = navigator.userAgent;
+    const collector = new TelemetryCollector(
+      deviceClass(ua, navigator.maxTouchPoints ?? 0, Math.min(window.screen.width, window.screen.height)),
+      browserFamily(ua),
+    );
+    let raf = 0;
+    let last = 0;
+    const frame = (t: number) => {
+      if (last > 0) collector.frame(t - last);
+      last = t;
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    const ping = setInterval(() => collector.rtt(onlineFlow.driverStatus()?.rttMs ?? null), 1000);
+    const send = setInterval(() => {
+      const msg = collector.snapshot();
+      if (msg) onlineFlow.sendTelemetry(msg);
+    }, TELEMETRY_EVERY_MS);
+    const onError = () => collector.error();
+    window.addEventListener('error', onError);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearInterval(ping);
+      clearInterval(send);
+      window.removeEventListener('error', onError);
+    };
+  }, [active]);
+}
+
 export default function RumbleOnlineOverlay() {
   const s = useRumbleOnline();
+  useTelemetrySender(s.step === 'match' && s.shareTelemetry && !!s.lobby?.controlled?.telemetry);
   const [live, setLive] = useState<RemoteStatus | null>(() => onlineFlow.driverStatus());
   // the driver's own status (ping, connection) is polled while a match runs; the timer ends with the match
   useEffect(() => {

@@ -10,6 +10,7 @@ import type {
   QuickMode,
   ResultsMsg,
   SettingsMsg,
+  TelemetryMsg,
   SignalInMsg,
   WelcomeMsg,
 } from '../protocol';
@@ -77,6 +78,8 @@ export interface RumbleSession {
   settings(patch: SettingsMsg): void;
   /** Sends a preset quick signal (`SIGNAL_IDS`); the server decides who receives it (and may drop it). */
   sendSignal(id: string): void;
+  /** Opt-in beta telemetry (docs/ops/CONTROL_CENTRE.md): only a founder-controlled test session reads it; other rooms ignore it. */
+  telemetry(msg: TelemetryMsg): void;
   /** Leaves the room and closes the connection. Idempotent. */
   leave(): Promise<void>;
   /** The match driver once `matchReady` fired, null before and after the match. */

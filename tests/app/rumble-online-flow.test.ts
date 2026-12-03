@@ -32,6 +32,9 @@ class TestSession implements RumbleSession {
   settings(p: SettingsMsg) {
     this.calls.push(`settings:${JSON.stringify(p)}`);
   }
+  telemetry(msg: unknown): void {
+    this.calls.push(`telemetry:${JSON.stringify(msg).length > 0}`);
+  }
   sendSignal(id: string) {
     this.calls.push(`signal:${id}`);
   }
@@ -215,6 +218,36 @@ describe('the room and the match', () => {
     return { t, s };
   }
 
+  it('performance details are sent only when the player opted in AND the room is a controlled test that asked for them', () => {
+    const msg = {
+      fps: 60,
+      frameP95Ms: 20,
+      rttP50Ms: 30,
+      rttP95Ms: 60,
+      jitterMs: 4,
+      rttSamples: 9,
+      loadMs: 0,
+      errors: 0,
+      device: 'phone' as const,
+      browser: 'safari' as const,
+    };
+    const { t, s } = inRoom();
+    expect(t.get().shareTelemetry).toBe(false); // never on by itself
+    expect(t.actions.sendTelemetry(msg)).toBe(false);
+    t.actions.setShareTelemetry(true);
+    expect(t.actions.sendTelemetry(msg)).toBe(false); // an ordinary room has no test host to read it
+    s.events.lobby(
+      lobbyMsg({ controlled: { target: 4, botsExpected: 28, label: 'Gameplay Test', telemetry: true } }),
+    );
+    expect(t.actions.sendTelemetry(msg)).toBe(true);
+    expect(s.calls.filter((c) => c.startsWith('telemetry'))).toHaveLength(1);
+    t.actions.setShareTelemetry(false);
+    expect(t.actions.sendTelemetry(msg)).toBe(false);
+    // leaving forgets the choice
+    t.actions.setShareTelemetry(true);
+    t.actions.leaveRoom();
+    expect(t.get().shareTelemetry).toBe(false);
+  });
   it('the first lobby message shows the room, with the clock reading it arrived at', () => {
     const { t } = inRoom();
     expect(t.get().step).toBe('room');

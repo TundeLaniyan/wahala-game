@@ -98,6 +98,8 @@ export default function RumbleOnlineScreen() {
             onLeave={onlineFlow.leaveRoom}
             onDismissNotice={onlineFlow.dismissNotice}
             onRetry={onlineFlow.retry}
+            shareTelemetry={s.shareTelemetry}
+            onShareTelemetry={onlineFlow.setShareTelemetry}
           />
         );
       return null;

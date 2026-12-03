@@ -60,6 +60,8 @@ export class FakePlatform {
   /** Private beta: account creation needs one of these codes (null = open). */
   inviteCodes: string[] | null = null;
   tickets: { player: string; room: string; ticket: string }[] = [];
+  /** The founder-controlled test (null = none open). */
+  testSession: { roomCode: string; maxPlayers: number } | null = null;
   nameChanges = new Map<string, number>();
   private seq = 0;
 
@@ -381,6 +383,22 @@ export class FakePlatform {
       if (!p) return this.err(404, 'not_found', 'That party is not available.');
       if (!p.members.includes(me.id)) p.members.push(me.id);
       return this.json(200, { party: this.partyView(p.id, me.id) });
+    }
+    if (path === '/v1/test-session' && method === 'GET')
+      return this.json(200, {
+        open: this.testSession !== null,
+        maxPlayers: this.testSession?.maxPlayers ?? 0,
+      });
+    if (path === '/v1/test-session/ticket' && method === 'POST') {
+      if (!this.testSession) return this.err(404, 'not_found', 'No test is open.');
+      const ticket = this.next(`tk.${this.testSession.roomCode}`);
+      this.tickets.push({ player: me.id, room: this.testSession.roomCode, ticket });
+      return this.json(201, {
+        ticket,
+        roomCode: this.testSession.roomCode,
+        expiresAt: 'x',
+        audience: 'wahala-rumble',
+      });
     }
     if (path === '/v1/invites' && method === 'GET')
       return this.json(200, {

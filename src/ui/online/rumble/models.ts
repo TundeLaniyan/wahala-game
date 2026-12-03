@@ -309,20 +309,36 @@ export interface RoomRules {
 }
 
 /** Who may do what in the room, mirroring the server's checks (`server/src/core/Lobby.ts`); the server still decides. */
+/** The controlled test lobby in words: who is here, who is ready, what the host is waiting for (counts only). */
+export function controlledLine(lobby: LobbyMsg): string | null {
+  const c = lobby.controlled;
+  if (!c) return null;
+  const connected = lobby.members.filter((x) => x.connected).length;
+  const ready = lobby.members.filter((x) => x.ready && x.connected).length;
+  const base = `${connected} of ${c.target} players connected · ${ready} ready`;
+  if (lobby.phase !== 'lobby') return base;
+  return connected < c.target
+    ? `${base} · waiting for the others`
+    : `${base} · waiting for the test host to start`;
+}
+
 export function roomRules(lobby: LobbyMsg, conn: ConnStatus): RoomRules {
   const me = lobby.you !== null ? lobby.members[lobby.you] : undefined;
   const isHost = !!me?.isHost;
   const inLobby = lobby.phase === 'lobby';
   const live = conn === 'connected';
   const offline = conn === 'reconnecting' ? 'Reconnecting...' : 'Not connected.';
-  const showStart = lobby.private;
+  // a founder-controlled test: the TEST HOST starts the match and sets its rules (the server enforces it; the buttons just are not offered)
+  const controlled = lobby.controlled !== undefined;
+  const showStart = lobby.private && !controlled;
   let startReason: string | null = null;
   if (!showStart) startReason = 'Public rooms start by themselves.';
   else if (!live) startReason = offline;
   else if (!isHost) startReason = 'Only the host can start the match.';
   else if (!inLobby) startReason = 'The match is already starting.';
   let settingsReason: string | null = null;
-  if (!lobby.private)
+  if (controlled) settingsReason = 'The test host chooses the match.';
+  else if (!lobby.private)
     settingsReason = 'Public rooms use the same rules for everybody. Use a private room to choose.';
   else if (!isHost) settingsReason = 'Only the host can change the match.';
   else if (!live) settingsReason = offline;
@@ -336,7 +352,7 @@ export function roomRules(lobby: LobbyMsg, conn: ConnStatus): RoomRules {
     canStart: startReason === null,
     startReason: showStart ? startReason : null,
     canChangeSettings: settingsReason === null,
-    settingsReadOnly: !isHost || !lobby.private,
+    settingsReadOnly: controlled || !isHost || !lobby.private,
     settingsReason,
   };
 }

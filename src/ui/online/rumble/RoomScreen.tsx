@@ -21,6 +21,7 @@ import {
   lobbyModel,
   modeOptions,
   roomConnectionNote,
+  controlledLine,
   roomRules,
   settingsView,
   stageOptions,
@@ -47,6 +48,9 @@ export interface RoomProps {
   onLeave(): void;
   onDismissNotice(id: number): void;
   onRetry(): void;
+  /** The opt-in "share performance details" choice of a controlled test (off by default). */
+  shareTelemetry?: boolean;
+  onShareTelemetry?(on: boolean): void;
   /** Optional cards after the match settings (a platform build: the party strip and the quick signals). */
   extra?: ReactNode;
   /** Optional controls at the end of a member row, by the member's index in `lobby.members` (badge, member menu). */
@@ -247,6 +251,7 @@ export function RoomScreen(p: RoomProps) {
     statusText = 'The servers are busy: your match starts as soon as a slot is free.';
   else if (countdown !== null) statusText = `Match starts in ${countdown}`;
   else if (auto !== null) statusText = `Starts by itself in ${auto} s`;
+  else if (p.lobby.controlled && rules.inLobby) statusText = controlledLine(p.lobby) ?? m.readyLine;
   else if (rules.showStart && rules.startReason && rules.inLobby) statusText = rules.startReason;
   else statusText = `${m.readyLine}`;
 
@@ -327,7 +332,32 @@ export function RoomScreen(p: RoomProps) {
         )}
 
         <section className="ro-card ro-who-here" aria-label="Who is in the room">
-          <div className="ro-code-row">
+          {p.lobby.controlled && (
+            <div className="ro-test-banner" data-testid="ro-test-banner">
+              <small className="mn-kicker">Private test</small>
+              <b>{p.lobby.controlled.label}</b>
+              <p className="ro-sub" data-testid="ro-test-line">
+                {controlledLine(p.lobby)}
+              </p>
+              <p className="ro-sub">
+                The test host starts the match and chooses its rules. Press Ready, then wait.
+              </p>
+              {p.lobby.controlled.telemetry && p.onShareTelemetry && (
+                <label className="ro-check" data-testid="ro-telemetry">
+                  <input
+                    type="checkbox"
+                    checked={!!p.shareTelemetry}
+                    onChange={(e) => p.onShareTelemetry?.(e.target.checked)}
+                  />
+                  <span>
+                    Share performance details with the test host (frame rate and ping only; no name, no
+                    address). Off unless you tick it.
+                  </span>
+                </label>
+              )}
+            </div>
+          )}
+          <div className="ro-code-row" hidden={!!p.lobby.controlled}>
             <div className="ro-code-block">
               <small className="mn-kicker">{m.isPrivate ? 'Invite code' : 'Room code'}</small>
               <b className="ro-code" data-testid="ro-room-code" aria-label={m.code.split('').join(' ')}>

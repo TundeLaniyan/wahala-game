@@ -49,6 +49,36 @@ function useSignals() {
   };
 }
 
+/**
+ * The founder-controlled private test (docs/ops/CONTROL_CENTRE.md): shown only to a signed-in player while the test host has a test room
+ * open. One button asks the platform for a ticket and joins that room; there is no code to type and no way to make another room here.
+ */
+function TestSessionCard() {
+  const state = pf().useStore();
+  const t = state.testSession;
+  if (state.phase !== 'ready' || !t?.open) return null;
+  const busy = state.handoff !== 'idle' || state.busy === 'handoff';
+  return (
+    <section className="ro-card pf-test-card" aria-label="Private test" data-testid="pf-test-card">
+      <small className="mn-kicker">Private test</small>
+      <h3>A test session is open</h3>
+      <p className="ro-sub">
+        The test host is running a multiplayer test ({t.maxPlayers} players). Join to wait in its lobby; the
+        host starts the match.
+      </p>
+      <button
+        type="button"
+        className="mn-btn mn-primary"
+        data-testid="pf-join-test"
+        disabled={busy}
+        onClick={() => void pf().actions.joinTestSession()}
+      >
+        Join the test session
+      </button>
+    </section>
+  );
+}
+
 export function PlatformEntryScreen(props: EntryProps) {
   usePlatformVisible();
   const state = pf().useStore();
@@ -59,13 +89,16 @@ export function PlatformEntryScreen(props: EntryProps) {
       {...props}
       privateBeta={privateBeta()}
       extra={
-        <PlatformPanel
-          state={state}
-          act={pf().actions}
-          fighterName={fighterName}
-          inRoom={inRoom}
-          privateBeta={privateBeta()}
-        />
+        <>
+          <TestSessionCard />
+          <PlatformPanel
+            state={state}
+            act={pf().actions}
+            fighterName={fighterName}
+            inRoom={inRoom}
+            privateBeta={privateBeta()}
+          />
+        </>
       }
     />
   );

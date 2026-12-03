@@ -426,6 +426,41 @@ describe('reports', () => {
   });
 });
 
+describe('the founder-controlled test session', () => {
+  it('is offered only while a test is open, and joins its room with a fresh ticket (no room code is typed)', async () => {
+    const fake = new FakePlatform();
+    const { c, s, room, timers } = setup(fake);
+    await c.actions.open();
+    const hide = c.actions.show();
+    await settle();
+    expect(s().testSession).toEqual({ open: false, maxPlayers: 0 });
+    await c.actions.joinTestSession(); // nothing is open: no ticket, no room
+    expect(room.opened).toHaveLength(0);
+    fake.testSession = { roomCode: 'T3ST24', maxPlayers: 4 };
+    timers.fire(2000);
+    await settle();
+    expect(s().testSession).toEqual({ open: true, maxPlayers: 4 });
+    await c.actions.joinTestSession();
+    expect(room.opened).toHaveLength(1);
+    expect(room.opened[0]!.req).toEqual({ kind: 'join', code: 'T3ST24' });
+    expect(room.opened[0]!.ticket).toMatch(/^tk\.T3ST24-/);
+    // a retry gets a NEW ticket
+    const again = await room.opened[0]!.refetch();
+    expect(again).not.toBe(room.opened[0]!.ticket);
+    hide();
+    c.actions.close();
+  });
+  it('a test that closed in the meantime joins nothing', async () => {
+    const fake = new FakePlatform();
+    const { c, s, room } = setup(fake);
+    await c.actions.open();
+    fake.testSession = null;
+    await c.actions.joinTestSession();
+    expect(room.opened).toHaveLength(0);
+    expect(s().testSession).toEqual({ open: false, maxPlayers: 0 });
+  });
+});
+
 describe('words', () => {
   it('outages and refusals read plainly; codes are cleaned', () => {
     const e = (code: string, status: number, message = 'm', retryAfterMs: number | null = null) => ({

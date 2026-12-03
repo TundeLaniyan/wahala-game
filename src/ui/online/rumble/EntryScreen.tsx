@@ -119,63 +119,63 @@ export function EntryScreen(p: EntryProps) {
             </p>
           </section>
         ) : (
-        <section className="ro-card ro-go" aria-label="Get a room">
-          <PrimaryButton testId="ro-create" disabled={!m.canCreate} autoFocus onClick={p.onCreate}>
-            Create room
-          </PrimaryButton>
-          <p className="ro-sub">Private room with an invite code for your friends.</p>
-          <div className="ro-join">
-            <div className="ro-join-field">
-              <label htmlFor="ro-code" className="ro-label">
-                Room code
-              </label>
-              <input
-                id="ro-code"
-                className="ro-input ro-code-input"
-                data-testid="ro-code"
-                type="text"
-                inputMode="text"
-                autoComplete="off"
-                autoCapitalize="characters"
-                autoCorrect="off"
-                spellCheck={false}
-                placeholder={'X'.repeat(ROOM_CODE_LENGTH)}
-                value={m.code.text}
-                aria-describedby="ro-code-hint"
-                onChange={(e) => p.onCode(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && m.canJoin) p.onJoin();
-                  if (e.key === 'Escape') e.currentTarget.blur();
-                }}
-              />
+          <section className="ro-card ro-go" aria-label="Get a room">
+            <PrimaryButton testId="ro-create" disabled={!m.canCreate} autoFocus onClick={p.onCreate}>
+              Create room
+            </PrimaryButton>
+            <p className="ro-sub">Private room with an invite code for your friends.</p>
+            <div className="ro-join">
+              <div className="ro-join-field">
+                <label htmlFor="ro-code" className="ro-label">
+                  Room code
+                </label>
+                <input
+                  id="ro-code"
+                  className="ro-input ro-code-input"
+                  data-testid="ro-code"
+                  type="text"
+                  inputMode="text"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder={'X'.repeat(ROOM_CODE_LENGTH)}
+                  value={m.code.text}
+                  aria-describedby="ro-code-hint"
+                  onChange={(e) => p.onCode(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && m.canJoin) p.onJoin();
+                    if (e.key === 'Escape') e.currentTarget.blur();
+                  }}
+                />
+              </div>
+              <SecondaryButton testId="ro-join" disabled={!m.canJoin} onClick={p.onJoin}>
+                Join with code
+              </SecondaryButton>
             </div>
-            <SecondaryButton testId="ro-join" disabled={!m.canJoin} onClick={p.onJoin}>
-              Join with code
+            <p id="ro-code-hint" className="ro-hint" data-testid="ro-code-hint">
+              {m.code.hint ?? ' '}
+            </p>
+            <div className="mn-opts" role="group" aria-label="Quick play mode" data-testid="ro-quick-modes">
+              {QUICK_MODE_OPTIONS.map((o) => (
+                <Option
+                  key={o.id}
+                  value={o.id}
+                  current={p.quickMode}
+                  label={o.name}
+                  title={o.rule}
+                  testId={`ro-quick-mode-${o.id}`}
+                  onPick={p.onQuickMode}
+                />
+              ))}
+            </div>
+            <SecondaryButton testId="ro-quick" disabled={!m.canQuick} onClick={p.onQuick}>
+              Quick play: {p.quickMode === 'team' ? 'Team Rumble' : 'Free-for-All'}
             </SecondaryButton>
-          </div>
-          <p id="ro-code-hint" className="ro-hint" data-testid="ro-code-hint">
-            {m.code.hint ?? ' '}
-          </p>
-          <div className="mn-opts" role="group" aria-label="Quick play mode" data-testid="ro-quick-modes">
-            {QUICK_MODE_OPTIONS.map((o) => (
-              <Option
-                key={o.id}
-                value={o.id}
-                current={p.quickMode}
-                label={o.name}
-                title={o.rule}
-                testId={`ro-quick-mode-${o.id}`}
-                onPick={p.onQuickMode}
-              />
-            ))}
-          </div>
-          <SecondaryButton testId="ro-quick" disabled={!m.canQuick} onClick={p.onQuick}>
-            Quick play: {p.quickMode === 'team' ? 'Team Rumble' : 'Free-for-All'}
-          </SecondaryButton>
-          <p className="ro-sub" data-testid="ro-quick-note">
-            {quickPlayNote(p.quickMode)}
-          </p>
-        </section>
+            <p className="ro-sub" data-testid="ro-quick-note">
+              {quickPlayNote(p.quickMode)}
+            </p>
+          </section>
         )}
         {p.extra}
       </div>

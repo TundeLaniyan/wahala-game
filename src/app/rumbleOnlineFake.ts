@@ -246,6 +246,9 @@ export function createFakeSession(events: RumbleSessionEvents): RumbleSession {
       if (!lobby.members[you]?.isHost) return;
       sendLobby({ settings: { ...lobby.settings, ...patch } as RoomSettings });
     },
+    telemetry() {
+      // the fake has no server to report to
+    },
     sendSignal(id: string) {
       // the fake server relays the signal straight back (the real one filters and rate-limits it)
       const seat = lobby.phase === 'playing' ? (lobby.members[you]?.seat ?? null) : null;
