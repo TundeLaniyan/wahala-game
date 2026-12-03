@@ -584,8 +584,11 @@ class SimClient {
         browser: 'other',
       });
       if (sent) this.telemetrySent++;
+      this.later(10_000, () => this.telemetryLoop());
+      return;
     }
-    this.later(10_000, () => this.telemetryLoop());
+    // not asked yet, or this client is cut off right now: look again soon, so a slow start or a reconnect never costs a whole 10 s window
+    this.later(1_000, () => this.telemetryLoop());
   }
 
   startPlaying() {
