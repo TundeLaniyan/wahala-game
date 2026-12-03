@@ -198,6 +198,46 @@ Reports list players as P1, P2... with these facts only.
 | Monitoring thresholds (`ops/monitoring/rules.mjs`) | Per-test verdict thresholds, reports (Markdown / JSON / CSV), history |
 
 
+## 15. Acceptance results (what was run, and what it does not prove)
+
+`npm run test:control-centre-e2e` (developer command: Docker, root and Chromium; it needs neither `cloudflared` nor the internet) starts the real launcher in its test mode (a local stand-in for Cloudflare), the real Docker stack and the real Control Centre, and records everything in `docs/measurements/control-centre/` (`control-centre-e2e-results.json`, `control-centre-e2e-launcher.log`, `simulated-capacity-results.json`, the screenshots `real-*.png`).
+**87 checks, 0 failed** (guards 25, presets and server-side validation 21, testers 10, two real browsers 1, simulated harness 20, leak scan 5, safe stop 3, launcher 2). Then the browser step alone was run once more to take full-page screenshots of the panel with real data (11 checks, 0 failed).
+
+What the run proved: the panel and the control plane refuse every request without their credentials, host, origin and header, and neither exists at the public address; all five presets and the server-side refusals (unknown preset, preset with extra numbers, 0 humans, 33 or 1 competitors, unknown mode / arena / difficulty, a 7-second match); tester add / remove / invitation and the Cloudflare-list warning; **two real browsers** joining by ticket with no room code typed, the controlled lobby (no Start button, no room code), the strict start refused with `no_humans` / `not_ready`, the opt-in performance report reaching the founder only from the player who ticked the box, match 1 played and filed, **a switch to the 4-human preset with no restart**, the strict start refused with `waiting_for_humans`, an explicit start with fewer humans, match 2 played in the same room and filed as **INCOMPLETE**; no tester address, link, invite code, room code or token in any saved file; a safe stop from the panel.
+
+### Simulated capacity runs (headless network clients, NOT people, NOT phones)
+
+One run per preset on the same stack, in a Linux sandbox with software rendering and a user-space Docker storage driver. `Verdict` is the report's own verdict for a **SIMULATED** test: it never counts as real-human acceptance. The 8-human run cut one client's connection for 8 s and brought it back.
+
+| Humans + bots | Verdict | CPU mean / p95 (one core) | Memory max | Tick Hz | Dropped ticks | Step p99 max | Traffic out | Drops / reconnects | Reasons |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 + 30 | WARNING | 30.1 / 40.8 % | 175 MB | 60 (min 59) | 0 | 12 ms | 20.4 KB/s | 0 / 0 | step_time |
+| 4 + 28 | WARNING | 34.9 / 48.4 % | 177.6 MB | 60 (min 59) | 0 | 14.5 ms | 42.6 KB/s | 0 / 0 | step_time |
+| 8 + 24 | WARNING | 29.9 / 39.3 % | 191.1 MB | 60 (min 59) | 0 | 13.1 ms | 83.3 KB/s | 1 / 1 | step_time, disconnections, bot_takeover |
+| 16 + 16 | PASS | 23.7 / 32.8 % | 187.5 MB | 60 (min 59) | 0 | 10.4 ms | 152.1 KB/s | 0 / 0 | none |
+| 32 + 0 | PASS | 9.7 / 13 % | 178.8 MB | 60 (min 59) | 0 | 2.5 ms | 211.3 KB/s | 0 / 0 | none |
+
+Read with care: the WARNING reasons are step times of 12 to 14.5 ms against a budget of 16.7 ms at two to eight humans (the bots' decisions dominate there, which is why the 32-human run with no bots is the lightest); a sandbox is not a MacBook and the numbers say nothing about one. Nothing here is a statement about MacBook capacity.
+
+### The first real-browser matches in the same sandbox
+
+Report 1 (2 real browsers, Chromium software-rendered next to the server on the same few cores) was filed **FAIL**: simulation step p99 27.5 ms (limit 16) and players' ping around one second (p50 1.1 s, p95 3.1 s), most likely because the browsers' own software rendering competed with the server for the same few cores (not isolated: the run did not measure that cause). That is the plausible reading, not a proven one; it is why the real tests run on remote people's devices. It is reported as measured and was not tuned away; the second report is INCOMPLETE as designed.
+
+### Defects found and fixed by running the real stack
+
+* `--testers` added people after they had been numbered, so the gate file got a bad label and the launcher stopped (regression test in `tests/ops/control-centre.test.ts`).
+* Docker cannot publish a port of a container on an `internal` network: the control port is now reached through a tiny forwarding container (decision CC-2).
+* The panel rewrote the invite-code list with mode 0600, so the recreated accounts service could not read it and crash-looped (mode and regression assertion fixed); the platform recreate now waits for health.
+* The panel answered 503 for the first calls before its first sample: it now asks once, on demand.
+* The room code was still rendered in a controlled lobby (the `hidden` attribute lost to a display rule): it is no longer rendered at all (screen test).
+* Fewer humans than the target with a limit also crossed was reported FAIL: it is now INCOMPLETE, with the measured level kept visible (report test).
+* Simulated clients reported 0 fps, which counted as a FAIL: frame rate and load time are now "not measured" for simulated evidence (report test).
+* A CI-only flake of the harness integration test (a client that missed its first telemetry window): the harness now looks again every second.
+
+### Not tested, so not claimed
+
+Cloudflare's real network and a real `cloudflared`; **the real email login**; a Mac (the launcher is plain Node and Docker Compose, but the whole stack has only run on Linux); **any physical phone; any remote human; any real 2 / 4 / 8 / 16 / 32-person test**; mobile data or any Nigerian network. The simulated numbers are not acceptance.
+
 ## Appendix A. API of the panel server (127.0.0.1 only)
 
 Every route needs the panel cookie (`wahala_panel`, set by opening the printed `http://127.0.0.1:<port>/?k=<token>` once) and every
