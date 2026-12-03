@@ -28,6 +28,8 @@ export const MSG = {
   settings: 'settings',
   /** A preset quick signal (chat / ping / emote id from `SIGNALS`); never free text. */
   signal: 'sig',
+  /** Opt-in beta telemetry (`TelemetryMsg`): only a founder-controlled test session reads it; every other room ignores it. */
+  telemetry: 'tele',
   // server -> client
   welcome: 'welcome',
   lobby: 'lobby',
@@ -471,6 +473,21 @@ export interface LobbyMemberView {
  * Lobby state, sent to every client on each change (never carries session ids or reconnection tokens).
  * `you` is the receiving client's index in `members`, so it can tell which row is its own.
  */
+/**
+ * Present only in a founder-controlled TEST SESSION room (docs/ops/CONTROL_CENTRE.md): the host of the test, not a player, starts the
+ * match, so the lobby shows who is still awaited. Counts only; no identity beyond what `members` already shows.
+ */
+export interface ControlledLobbyView {
+  /** Humans the test is meant to have (the preset's human count, the founder included when they play). */
+  target: number;
+  /** Server bots that fill the rest when the test starts with exactly the target. */
+  botsExpected: number;
+  /** The preset's name ("Gameplay Test") or `Custom test`. */
+  label: string;
+  /** The server asks for a short, opt-in performance report from each player (`MSG.telemetry`). */
+  telemetry: boolean;
+}
+
 export interface LobbyMsg {
   code: string;
   phase: LobbyPhase;
@@ -485,6 +502,8 @@ export interface LobbyMsg {
   botsToFill: number;
   /** The countdown is over but the server is at its match capacity: the match starts as soon as a slot is free. */
   waitingForSlot?: boolean;
+  /** Set only in a controlled test session (see `ControlledLobbyView`). */
+  controlled?: ControlledLobbyView;
   you: number | null;
 }
 
@@ -613,4 +632,79 @@ export interface SignalInMsg {
   x: number | null;
   y: number | null;
   tick: number | null;
+}
+
+// ---------------------------------------------------------------- opt-in beta telemetry (controlled test sessions only)
+
+/** Device class a client reports about itself: coarse on purpose (no user agent string, no model, no address). */
+export const TELEMETRY_DEVICES = ['phone', 'tablet', 'desktop', 'other'] as const;
+export const TELEMETRY_BROWSERS = ['safari', 'chrome', 'firefox', 'edge', 'other'] as const;
+/** At most one report every this many ms is read; the client sends one about every 10 s. */
+export const TELEMETRY_MIN_INTERVAL_MS = 4000;
+
+/**
+ * Client -> server, only after the player ticked "share performance details with the test host" and only into a controlled test session.
+ * Low frequency, small and bounded: the server clamps nothing it cannot validate (a bad report is counted and dropped).
+ */
+export interface TelemetryMsg {
+  /** Average frames per second over the window, and the 95th-percentile frame time in ms. */
+  fps: number;
+  frameP95Ms: number;
+  /** Round-trip time to the match server over the window: median, 95th percentile, jitter (mean absolute difference of neighbours), samples. */
+  rttP50Ms: number;
+  rttP95Ms: number;
+  jitterMs: number;
+  rttSamples: number;
+  /** How long the match page took from the first request to the first frame, once (ms); 0 when unknown. */
+  loadMs: number;
+  /** Errors the page caught since the last report (counted, never sent). */
+  errors: number;
+  device: (typeof TELEMETRY_DEVICES)[number];
+  browser: (typeof TELEMETRY_BROWSERS)[number];
+}
+
+const finite = (v: unknown, lo: number, hi: number): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+
+export function validateTelemetry(raw: unknown): TelemetryMsg | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const keys = [
+    'fps',
+    'frameP95Ms',
+    'rttP50Ms',
+    'rttP95Ms',
+    'jitterMs',
+    'rttSamples',
+    'loadMs',
+    'errors',
+    'device',
+    'browser',
+  ];
+  if (Object.keys(o).length !== keys.length || !keys.every((k) => k in o)) return null;
+  if (
+    !finite(o.fps, 0, 1000) ||
+    !finite(o.frameP95Ms, 0, 60_000) ||
+    !finite(o.rttP50Ms, 0, 60_000) ||
+    !finite(o.rttP95Ms, 0, 60_000) ||
+    !finite(o.jitterMs, 0, 60_000) ||
+    !finite(o.rttSamples, 0, 100_000) ||
+    !finite(o.loadMs, 0, 600_000) ||
+    !finite(o.errors, 0, 100_000)
+  )
+    return null;
+  if (!(TELEMETRY_DEVICES as readonly unknown[]).includes(o.device)) return null;
+  if (!(TELEMETRY_BROWSERS as readonly unknown[]).includes(o.browser)) return null;
+  return {
+    fps: o.fps,
+    frameP95Ms: o.frameP95Ms,
+    rttP50Ms: o.rttP50Ms,
+    rttP95Ms: o.rttP95Ms,
+    jitterMs: o.jitterMs,
+    rttSamples: Math.round(o.rttSamples),
+    loadMs: o.loadMs,
+    errors: Math.round(o.errors),
+    device: o.device as TelemetryMsg['device'],
+    browser: o.browser as TelemetryMsg['browser'],
+  };
 }

@@ -14,6 +14,9 @@ import { Server, matchMaker } from '@colyseus/core';
 import { ServerError } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { MetricsRegistry } from './core/metrics';
+import { startControlServer } from './core/control';
+import type { ControlServer } from './core/control';
+import { TestRegistry } from './core/testRegistry';
 import { createOriginPolicy } from './core/origins';
 import type { OriginPolicy } from './core/origins';
 import { DEFAULT_RUNTIME, assertProductionSafe, parseGuestId } from './core/options';
@@ -63,6 +66,14 @@ export interface RumbleServerOptions {
    * (`loadPlatformConfig`). Unset = guest-only, exactly as before. A ready-made `PlatformLink` may be passed (tests).
    */
   platform?: PlatformConfig | PlatformLink;
+  /**
+   * The founder's control plane (docs/ops/CONTROL_CENTRE.md): a separate listener, started only when a token is given. `controlPort` 0
+   * picks a free port (tests); default 2568.
+   */
+  controlToken?: string;
+  controlPort?: number;
+  controlHost?: string;
+  build?: { commit: string | null; version: string | null };
   log?: (message: string) => void;
 }
 
@@ -73,6 +84,9 @@ export interface RumbleServer {
   origins: OriginPolicy;
   guard: Guard;
   platform: PlatformLink;
+  tests: TestRegistry;
+  /** The control plane, or null when no `controlToken` was given (the default: nothing listens). */
+  control: ControlServer | null;
   close(): Promise<void>;
 }
 
@@ -124,6 +138,7 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
     () => lag.read(),
   );
   const log = opts.log;
+  const tests = new TestRegistry();
   const platform =
     opts.platform instanceof PlatformLink
       ? opts.platform
@@ -298,7 +313,10 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
     },
   });
   server
-    .define('rumble', createRumbleRoomClass({ runtime, metrics, guard, platform, usedCodes: new Set(), log }))
+    .define(
+      'rumble',
+      createRumbleRoomClass({ runtime, metrics, guard, platform, usedCodes: new Set(), tests, log }),
+    )
     .filterBy(['mode']);
 
   await server.listen(opts.port ?? 2567, opts.host ?? '0.0.0.0');
@@ -313,10 +331,26 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
     httpServer.prependListener('upgrade', (req) => void normaliseForwardedHeaders(req, trusted));
   }
 
+  const control: ControlServer | null = opts.controlToken
+    ? await startControlServer({
+        token: opts.controlToken,
+        port: opts.controlPort ?? 2568,
+        ...(opts.controlHost !== undefined ? { host: opts.controlHost } : {}),
+        registry: tests,
+        guard,
+        metrics,
+        platform,
+        fast: runtime.fast,
+        ...(opts.build ? { build: opts.build } : {}),
+        ...(log ? { log } : {}),
+      })
+    : null;
+
   let closing: Promise<void> | null = null;
   const close = (): Promise<void> => {
     closing ??= (async () => {
       try {
+        await control?.close();
         await server.gracefullyShutdown(false);
       } finally {
         lag.stop();
@@ -325,7 +359,7 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
     })();
     return closing;
   };
-  return { server, port, metrics, origins, guard, platform, close };
+  return { server, port, metrics, origins, guard, platform, tests, control, close };
 }
 
 type Invoke = (

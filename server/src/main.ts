@@ -7,6 +7,7 @@
  *   RUMBLE_RECONNECT_SECONDS  default 30: the human may take back the same fighter within this window
  *   RUMBLE_DROP_POLICY        `bot` (default) | `idle`
  *   RUMBLE_METRICS_TOKEN      bearer token for GET /metrics (in production /metrics does not exist without it)
+ *   RUMBLE_CONTROL_TOKEN      enables the founder's control plane on RUMBLE_CONTROL_PORT (default 2568); unset = no such listener
  *   RUMBLE_TRUSTED_PROXIES    IPs / CIDRs of reverse proxies whose X-Forwarded-For is believed (default none)
  *   RUMBLE_MAX_ROOMS, RUMBLE_MAX_PLAYING_ROOMS, RUMBLE_CPU_BUDGET, RUMBLE_MAX_CONNECTIONS, ...  capacity and abuse limits
  *                             (server/src/core/limits.ts, docs/ONLINE_OPS_LIMITS.md)
@@ -30,6 +31,17 @@ const running = await startRumbleServer({
   runtime,
   allowedOrigins: process.env.RUMBLE_ALLOWED_ORIGINS,
   metricsToken: process.env.RUMBLE_METRICS_TOKEN,
+  // the founder's control plane: only when a token is set (docs/ops/CONTROL_CENTRE.md); a separate port the edge never proxies
+  ...(process.env.RUMBLE_CONTROL_TOKEN
+    ? {
+        controlToken: process.env.RUMBLE_CONTROL_TOKEN,
+        controlPort: Number(process.env.RUMBLE_CONTROL_PORT ?? 2568),
+        build: {
+          commit: process.env.WAHALA_COMMIT ?? null,
+          version: process.env.WAHALA_VERSION ?? null,
+        },
+      }
+    : {}),
   trustedProxies: process.env.RUMBLE_TRUSTED_PROXIES,
   handleSignals: true,
   log,

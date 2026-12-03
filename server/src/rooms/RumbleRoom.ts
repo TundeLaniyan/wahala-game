@@ -26,6 +26,7 @@ import {
 } from '../../../src/net/protocol';
 import type { NoticeMsg, PongMsg, ResultsMsg, SignalInMsg, WelcomeMsg } from '../../../src/net/protocol';
 import {
+  validateTelemetry,
   validatePlayerName,
   validateSignalMsg,
   validateEmptyMsg,
@@ -53,6 +54,16 @@ import {
 import type { RuntimeConfig } from '../core/options';
 import { RumbleMatch } from '../core/RumbleMatch';
 import { TickLoop } from '../core/TickLoop';
+import type { TestRegistry } from '../core/testRegistry';
+import { drawArena, evaluateStart } from '../core/testSession';
+import type {
+  MatchRecord,
+  SessionMemberView,
+  StartDecision,
+  StartOptions,
+  TestSession,
+  TestSessionConfig,
+} from '../core/testSession';
 
 /** More than this many invalid messages inside the window gets the client disconnected. */
 export const INVALID_LIMIT = 20;
@@ -105,7 +116,36 @@ export interface RoomDeps {
   platform?: PlatformLink;
   /** Room codes currently in use by this process (checked before the matchmaker's own lookup). */
   usedCodes: Set<string>;
+  /** The founder-controlled test session, when the control plane is enabled (docs/ops/CONTROL_CENTRE.md). */
+  tests?: TestRegistry;
   log?: (message: string) => void;
+}
+
+/** What the control plane sees of the test room: everything it needs, nothing secret about a player. */
+export interface TestRoomView {
+  id: string;
+  createdAt: string;
+  config: TestSessionConfig;
+  phase: string;
+  roomCode: string;
+  countdownMs: number | null;
+  waitingForSlot: boolean;
+  members: SessionMemberView[];
+  counts: {
+    target: number;
+    connected: number;
+    ready: number;
+    inRoom: number;
+    extra: number;
+    botsExpected: number;
+    botsIfStartedNow: number;
+    disconnected: number;
+  };
+  start: { strict: StartDecision; fewer: StartDecision };
+  running: MatchRecord | null;
+  matches: MatchRecord[];
+  telemetryRejected: number;
+  room: RoomMetricsSnapshot;
 }
 
 /** What logs and metrics call a room: the first 8 hex digits of the code's SHA-256 (the code itself is a secret). */
@@ -179,6 +219,13 @@ export class RumbleRoom extends Room {
   /** Who may receive whose preset signals, from the platform's filter (verified senders only), refreshed every 30 s. */
   private filterCache = new Map<string, { senderAllowed: boolean; recipients: Set<string> }>();
   private filterAt = -Infinity;
+  /** Set only in a founder-controlled test session. */
+  private session: TestSession | null = null;
+  private pendingStart: {
+    override: { allowFewer: boolean; allowUnready: boolean };
+    arena: string;
+    random: boolean;
+  } | null = null;
 
   /** Validates join options before a seat is reserved (and before an empty room could be created for nothing). */
   static override async onAuth(_token: string, options: unknown): Promise<unknown> {
@@ -229,6 +276,7 @@ export class RumbleRoom extends Room {
       },
       () => performance.now(),
     );
+    this.attachTestSession(options);
     this.registerMessages();
     this.housekeeping = setInterval(() => this.lobbyTick(), 50);
     deps.metrics.register(this.code, () => this.snapshot());
@@ -245,6 +293,33 @@ export class RumbleRoom extends Room {
       deps.usedCodes.delete(code);
     }
     throw new ServerError(ErrorCode.APPLICATION_ERROR, 'could not allocate a room code');
+  }
+
+  /**
+   * A room opened by the control plane is the founder's test room. Only a server-internal creation can say so (`_test` is stripped from every
+   * client's options and the call must carry no `_who`), and only for the session id the registry itself issued.
+   */
+  private attachTestSession(options: unknown): void {
+    const id = (options as { _test?: unknown } | null)?._test;
+    if (typeof id !== 'string' || !whoOf(options).internal) return;
+    const session = this.deps?.tests?.claim(id, this.code) ?? null;
+    if (!session) throw new ServerError(ErrorCode.APPLICATION_ERROR, 'no such test session');
+    this.session = session;
+    this.applyTestConfig(session.config);
+    this.deps?.guard.setExclusive(this.code);
+  }
+
+  private applyTestConfig(c: TestSessionConfig): void {
+    this.lobby.configureControlled(
+      { humans: c.humans, bots: c.bots, label: c.label, telemetry: true },
+      {
+        arenaId: c.arena === 'random' ? this.lobby.settings.arenaId : c.arena,
+        game: c.mode,
+        durationSec: c.durationSec,
+        botDifficulty: c.difficulty,
+        friendlyFire: c.friendlyFire,
+      },
+    );
   }
 
   override onJoin(client: Client, options: unknown): void {
@@ -279,6 +354,7 @@ export class RumbleRoom extends Room {
       throw new ServerError(ErrorCode.APPLICATION_ERROR, joined.message);
     }
     this.touch();
+    if (this.session) this.session.record('member_joined', this.session.memberId(client.sessionId));
     this.peers.set(client.sessionId, {
       client,
       who,
@@ -309,6 +385,7 @@ export class RumbleRoom extends Room {
     if (this.lobby.phase !== 'playing' || match.ended || !isReconnectableClose(code)) return;
     match.disconnect(peer.seat);
     this.metrics.drops++;
+    this.session?.noteDrop(client.sessionId);
     this.deps?.log?.(
       `room ${this.tag}: seat ${peer.seat} dropped (close ${code ?? 'none'}); reserved ${this.rt.reconnectSeconds}s`,
     );
@@ -339,6 +416,7 @@ export class RumbleRoom extends Room {
     if (!member) return;
     this.lobby.setBotControlled(member.sessionId, true);
     this.metrics.botTakeovers++;
+    this.session?.noteBotTakeover(member.sessionId);
     this.deps?.log?.(`room ${this.tag}: a bot plays seat ${seat} for ${member.name}`);
     if (!this.disposed) this.broadcastLobby();
   }
@@ -352,6 +430,10 @@ export class RumbleRoom extends Room {
     this.deps?.log?.(`room ${this.tag}: seat ${peer.seat ?? '-'} reconnected`);
     if (peer.seat !== null) this.match?.connect(peer.seat); // the same fighter, where it stands: nothing is reset
     this.lobby.setConnected(client.sessionId, true);
+    if (this.session) {
+      this.session.noteReconnect(client.sessionId);
+      this.session.noteConnected(this.lobby.members.filter((m) => m.connected).length);
+    }
     this.broadcastLobby();
     this.sendWelcome(peer);
     if (this.match && peer.seat !== null) this.sendKeyframe(peer);
@@ -368,6 +450,7 @@ export class RumbleRoom extends Room {
     if (peer.seat !== null && this.match && this.lobby.phase === 'playing')
       this.match.replaceWithBot(peer.seat);
     this.lobby.leave(client.sessionId);
+    this.session?.record('member_left', this.session.memberId(client.sessionId), { phase: this.lobby.phase });
     if (!this.disposed) this.broadcastLobby();
   }
 
@@ -379,6 +462,11 @@ export class RumbleRoom extends Room {
     this.housekeeping = this.lingerTimer = null;
     this.deps?.metrics.unregister(this.code);
     this.deps?.usedCodes.delete(this.code);
+    if (this.session) {
+      this.session.record('session_closed');
+      this.deps?.guard.setExclusive(null);
+      this.deps?.tests?.released(this.code);
+    }
     if (this.guardStarted) this.deps?.guard.roomDisposed(this.code);
     this.deps?.log?.(`room ${this.tag} disposed`);
   }
@@ -426,7 +514,10 @@ export class RumbleRoom extends Room {
       const ready = validateReady(raw);
       if (!ready) return this.invalid(peer);
       this.touch();
-      this.lobbyAction(peer, this.lobby.setReady(client.sessionId, ready.ready));
+      const res = this.lobby.setReady(client.sessionId, ready.ready);
+      if (res.ok && this.session)
+        this.session.record('member_ready', this.session.memberId(client.sessionId), { ready: ready.ready });
+      this.lobbyAction(peer, res);
     });
 
     this.onMessage(MSG.start, (client, raw) => {
@@ -456,6 +547,23 @@ export class RumbleRoom extends Room {
       if (!patch.ok) return this.reject(peer, 'bad_settings', patch.error);
       this.touch();
       this.lobbyAction(peer, this.lobby.updateSettings(client.sessionId, patch.value));
+    });
+
+    // opt-in beta telemetry: read only in a founder-controlled test session; anywhere else it is an unknown message like any other
+    this.onMessage(MSG.telemetry, (client, raw) => {
+      const peer = this.count(client);
+      if (!peer) return;
+      const session = this.session;
+      if (!session) {
+        this.metrics.unknownMessages++;
+        return this.invalid(peer);
+      }
+      const t = validateTelemetry(raw);
+      if (!t) {
+        session.telemetryRejected++;
+        return this.invalid(peer);
+      }
+      session.addTelemetry(client.sessionId, t, performance.now());
     });
 
     this.onMessage(MSG.signal, (client, raw) => {
@@ -628,7 +736,12 @@ export class RumbleRoom extends Room {
     const guard = this.deps?.guard;
     const idleMs = (this.deps?.runtime.limits.lobbyIdleSec ?? Infinity) * 1000;
     const phase = this.lobby.phase;
-    if ((phase === 'lobby' || phase === 'results') && performance.now() - this.lastActivityAt > idleMs) {
+    // a controlled test room lives until the founder closes it (the control plane owns its lifetime)
+    if (
+      !this.session &&
+      (phase === 'lobby' || phase === 'results') &&
+      performance.now() - this.lastActivityAt > idleMs
+    ) {
       this.deps?.log?.(`room ${this.tag}: closed after ${Math.round(idleMs / 1000)} s without activity`);
       this.closeWith('idle', 'This room was closed because nobody used it for a long time.', CLOSE.idle);
       return;
@@ -637,9 +750,24 @@ export class RumbleRoom extends Room {
     if (r.begin) {
       // the server runs only so many matches at once (CPU budget, playing rooms, event-loop health): wait for a slot
       const d = guard?.requestStart(this.code, this.lobby.botsToFill) ?? { ok: true };
+      if (!d.ok && this.session) return this.testSlotRefused(guard!, d);
       if (!d.ok) return this.waitForSlot(guard!, d);
       this.beginMatch();
     } else if (r.changed) this.broadcastLobby();
+  }
+
+  /** A controlled test could not get its slot (another match is running): back to the lobby, the founder is told and tries again. */
+  private testSlotRefused(guard: Guard, d: ReturnType<Guard['requestStart']>): void {
+    guard.cancelStart(this.code);
+    this.lobby.controlCancel();
+    this.pendingStart = null;
+    this.session?.record('start_refused', undefined, { reason: d.reason ?? 'busy' });
+    for (const p of this.peers.values())
+      this.sendTo(p, MSG.notice, {
+        code: 'test_not_started',
+        message: 'The test could not start because the server is busy. The test host will try again.',
+      } satisfies NoticeMsg);
+    this.broadcastLobby();
   }
 
   /** No free match slot: keep the countdown held, say so (at most every 10 s), and give up after `startWaitMaxSec`. */
@@ -717,6 +845,7 @@ export class RumbleRoom extends Room {
       this.deps?.log?.(`room ${this.tag}: could not build the match: ${String(e)}`);
       this.lobby.abort();
       this.deps?.guard.matchEnded(this.code);
+      this.session?.record('match_failed', undefined, { reason: 'build' });
       for (const p of this.peers.values()) {
         this.sendTo(p, MSG.notice, {
           code: 'match_failed',
@@ -727,6 +856,19 @@ export class RumbleRoom extends Room {
       return;
     }
     this.match = match;
+    if (this.session) {
+      const humans = this.lobby.members.length;
+      const start = this.pendingStart;
+      this.pendingStart = null;
+      this.session.startMatch({
+        humans,
+        bots: seats.length - humans,
+        arena: s.arenaId,
+        arenaWasRandom: start?.random ?? false,
+        override: start?.override ?? { allowFewer: false, allowUnready: false },
+        connected: this.lobby.members.filter((m) => m.connected).length,
+      });
+    }
     for (const m of this.lobby.members) {
       const peer = this.peers.get(m.sessionId);
       if (!peer || m.seat === null) continue;
@@ -781,8 +923,13 @@ export class RumbleRoom extends Room {
     this.deps?.guard.matchEnded(this.code);
     this.touch();
     this.metrics.matchesFinished++;
+    this.session?.finishMatch({
+      endTick: results.tick,
+      resultRows: results.players.length,
+      connectedAtEnd: this.lobby.members.filter((m) => m.connected).length,
+    });
     this.broadcastLobby();
-    this.lingerTimer = setTimeout(() => void this.disconnect(), RESULTS_LINGER_MS);
+    if (!this.session) this.lingerTimer = setTimeout(() => void this.disconnect(), RESULTS_LINGER_MS);
   }
 
   // ---------------------------------------------------------------- results to the platform (trusted, server-signed)
@@ -904,6 +1051,133 @@ export class RumbleRoom extends Room {
     for (const peer of this.peers.values()) {
       this.sendTo(peer, MSG.lobby, this.lobby.view(this.code, peer.client.sessionId));
     }
+  }
+
+  // ---------------------------------------------------------------- the founder's control plane (test sessions only)
+
+  /** Everything the control plane shows about the test room. */
+  testView(): TestRoomView {
+    const session = this.session;
+    if (!session) throw new Error('not a test room');
+    const roomMembers = this.lobby.members.map((m) => ({
+      sessionId: m.sessionId,
+      name: m.name,
+      ready: m.ready,
+      connected: m.connected,
+      botControlled: m.botControlled,
+      verified: m.accountId !== null,
+      seat: m.seat,
+    }));
+    const cfg = session.config;
+    const other = this.deps?.guard.otherMatchRunning(this.code) ?? false;
+    const dec = (o: StartOptions): StartDecision =>
+      evaluateStart(cfg, this.lobby.phase, roomMembers, o, other);
+    const connected = roomMembers.filter((m) => m.connected).length;
+    const v = this.lobby.view(this.code, null);
+    return {
+      id: session.id,
+      createdAt: session.createdAt,
+      config: cfg,
+      phase: this.lobby.phase,
+      roomCode: this.code,
+      countdownMs: v.countdownMs,
+      waitingForSlot: v.waitingForSlot === true,
+      members: session.members(roomMembers),
+      counts: {
+        target: cfg.humans,
+        connected,
+        ready: roomMembers.filter((m) => m.ready).length,
+        inRoom: roomMembers.length,
+        extra: Math.max(0, roomMembers.length - cfg.humans),
+        botsExpected: cfg.bots,
+        botsIfStartedNow: this.lobby.botsToFill,
+        disconnected: roomMembers.length - connected,
+      },
+      start: { strict: dec({}), fewer: dec({ allowFewer: true }) },
+      running: session.running,
+      matches: session.matches,
+      telemetryRejected: session.telemetryRejected,
+      room: this.snapshot(),
+    };
+  }
+
+  /** The founder changes the test (stage, mode, preset ...): lobby only. */
+  testConfigure(c: TestSessionConfig): { ok: true } | { ok: false; message: string } {
+    if (!this.session) return { ok: false, message: 'not a test room' };
+    if (this.lobby.phase !== 'lobby')
+      return { ok: false, message: 'The test can only be changed in the lobby.' };
+    this.session.reconfigure(c);
+    this.applyTestConfig(c);
+    this.touch();
+    this.broadcastLobby();
+    return { ok: true };
+  }
+
+  /** The founder starts the test match. Strict by default; the two overrides are explicit and recorded. */
+  testStart(o: StartOptions): StartDecision {
+    const session = this.session;
+    if (!session) throw new Error('not a test room');
+    const members = this.lobby.members.map((m) => ({ connected: m.connected, ready: m.ready }));
+    const other = this.deps?.guard.otherMatchRunning(this.code) ?? false;
+    const d = evaluateStart(session.config, this.lobby.phase, members, o, other);
+    if (!d.ok) {
+      session.record('start_refused', undefined, { reason: d.refusal ?? 'refused' });
+      return d;
+    }
+    const random = session.config.arena === 'random';
+    const arena = random ? drawArena((n) => randomInt(n)) : session.config.arena;
+    this.lobby.setArena(arena);
+    this.pendingStart = {
+      override: { allowFewer: o.allowFewer === true, allowUnready: o.allowUnready === true },
+      arena,
+      random,
+    };
+    const res = this.lobby.controlStart();
+    if (!res.ok) {
+      this.pendingStart = null;
+      return { ...d, ok: false, message: res.message };
+    }
+    session.record('countdown_started', undefined, { humans: d.humans, bots: d.bots });
+    this.touch();
+    this.broadcastLobby();
+    return d;
+  }
+
+  testCancel(): { ok: true } | { ok: false; message: string } {
+    const res = this.lobby.controlCancel();
+    if (!res.ok) return { ok: false, message: res.message };
+    this.deps?.guard.cancelStart(this.code);
+    this.pendingStart = null;
+    this.session?.record('countdown_cancelled');
+    this.broadcastLobby();
+    return { ok: true };
+  }
+
+  /** After a match: everybody back to the lobby, same room, same people, fresh ready marks. */
+  testToLobby(): { ok: true } | { ok: false; message: string } {
+    const res = this.lobby.controlToLobby();
+    if (!res.ok) return { ok: false, message: res.message };
+    this.afterRematch();
+    this.session?.returnedToLobby();
+    this.touch();
+    this.broadcastLobby();
+    return { ok: true };
+  }
+
+  /** The founder removes one player from the lobby (by the opaque id the control plane shows). */
+  testRemove(memberId: string): boolean {
+    const sid = this.session?.sessionOf(memberId);
+    const peer = sid ? this.peers.get(sid) : undefined;
+    if (!peer || !this.session) return false;
+    this.session.record('member_removed', memberId);
+    this.kick(peer, 'The test host removed you from this test.', CLOSE.idle);
+    return true;
+  }
+
+  /** Ends the test: everybody is told and disconnected, the room goes away. */
+  testClose(): void {
+    this.closeWith('test_closed', 'The test session was closed by the test host.', CLOSE.idle);
+    void this.disconnect();
   }
 
   // ---------------------------------------------------------------- metrics

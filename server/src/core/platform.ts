@@ -240,6 +240,30 @@ export class PlatformLink {
     void run.finally(() => this.pending.delete(run));
   }
 
+  /**
+   * Tells the platform which room is the open founder-controlled TEST SESSION (or that there is none any more), so invited players can ask
+   * it for a ticket for that room (`POST /v1/test-session/ticket`) without anybody typing a room code. Signed like a match report. Awaited by
+   * the control plane (the panel shows whether testers can really join); a few quick retries, then `false`. Never throws.
+   */
+  async announceTestSession(
+    body: { roomCode: string | null; open: boolean; maxPlayers: number },
+    tries = 3,
+  ): Promise<boolean> {
+    if (!this.reporting) return false;
+    for (let i = 0; i < tries; i++) {
+      try {
+        await this.post('/internal/v1/test-sessions', body, 2000);
+        return true;
+      } catch (e) {
+        const m = e instanceof Error ? e.message : String(e);
+        this.log(`platform test-session notice failed (attempt ${i + 1}): ${m}`);
+        if (/answered 4\d\d/.test(m)) return false;
+        await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+      }
+    }
+    return false;
+  }
+
   /** Test hook: resolves when every report in flight has finished. */
   async idle(): Promise<void> {
     while (this.pending.size > 0) await Promise.allSettled([...this.pending]);
