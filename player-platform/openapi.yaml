@@ -604,6 +604,33 @@ paths:
           '401': { $ref: '#/components/responses/Err' },
         }
 
+  /internal/v1/test-sessions:
+    post:
+      security: [{ service: [] }]
+      summary: 'Match server: the open founder-controlled test room changed (or there is none)'
+      description: 'Body: { roomCode: 6 letters/digits | null, open: boolean, maxPlayers: 0..32 }. roomCode null + open false = a fresh match server: no test room. Opening one room closes any other. Founder-controlled TEST SESSIONS only (docs/ops/CONTROL_CENTRE.md).'
+      responses:
+        {
+          '200': { description: Recorded },
+          '400': { $ref: '#/components/responses/Err' },
+          '401': { $ref: '#/components/responses/Err' },
+        }
+  /v1/test-session:
+    get:
+      security: [{ player: [] }]
+      summary: 'Player: is a founder-controlled test open? Never returns the room code'
+      responses: { '200': { description: '{ open, maxPlayers }' } }
+  /v1/test-session/ticket:
+    post:
+      security: [{ player: [] }]
+      summary: 'Player: a signed two-minute ticket for the open test room'
+      description: 'Only an invited, signed-in player can call it. 404 when no test is open. The match server still checks the ticket (signature, audience, room, single use) and admits only the humans the test expects.'
+      responses:
+        {
+          '201': { description: '{ ticket (EdDSA JWT), roomCode, expiresAt, audience }' },
+          '404': { $ref: '#/components/responses/Err' },
+        }
+
   /v1/comms/signals:
     get:
       summary: The preset quick-chat, ping and emote catalogue (the only things players can send)

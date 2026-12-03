@@ -42,6 +42,8 @@ import { identityRoutes } from './routes/identity';
 import { createInviteGate } from './identity/invites';
 import { internalRoutes } from './routes/internal';
 import { socialRoutes } from './routes/social';
+import { testSessionRoutes } from './routes/testsessions';
+import { TestSessionService } from './testsessions/service';
 import { createPresenceStore } from './social/presence';
 import type { PresenceStore } from './social/presence';
 import { SocialService } from './social/service';
@@ -141,6 +143,7 @@ export async function createPlatform(
     startedAt,
   });
   const matches = new MatchService({ db, clock, presence, parties });
+  const testSessions = new TestSessionService({ db, clock, identity, signer });
   // account deletion erases every module's rows in the same transaction
   identity.registerErasure((q, id, now) => parties.erase(q, id, now));
   identity.registerErasure((q, id) => social.erase(q, id));
@@ -183,9 +186,17 @@ export async function createPlatform(
   identity.registerErasure((q, id) => commerce.erase(q, id));
 
   const router = new Router();
-  router.addAll(identityRoutes(identity, providers, mockProvider, createInviteGate(config.inviteRequired, config.inviteCodes)));
+  router.addAll(
+    identityRoutes(
+      identity,
+      providers,
+      mockProvider,
+      createInviteGate(config.inviteRequired, config.inviteCodes),
+    ),
+  );
   router.addAll(socialRoutes(social, parties, matches, presence, signer));
   router.addAll(internalRoutes(matches));
+  router.addAll(testSessionRoutes(testSessions));
   router.addAll(commsRoutes(comms, reports, voice, chat));
   router.addAll(
     commerceRoutes({ catalog, commerce, providers: paymentProviders, mock: mockPayments, sandbox }),
