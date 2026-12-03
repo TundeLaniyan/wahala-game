@@ -31,8 +31,31 @@ services:
       WAHALA_COMMIT: ${WAHALA_COMMIT:-}
       WAHALA_VERSION: ${WAHALA_VERSION:-}
     secrets: !override [rumble_metrics_token, match_server_secret, rumble_control_token]
+  # The match server sits on an INTERNAL network, where Docker cannot publish a port: this small forwarder (ops/edge/nginx.control-bridge.conf)
+  # is on that network AND publishes ONE port on 127.0.0.1, forwarding /control/* to the match server's control listener. No secret here.
+  control-bridge:
+    image: ${EDGE_IMAGE:-nginx:1.28-alpine}
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ['no-new-privileges:true']
+    depends_on:
+      rumble: { condition: service_healthy }
     ports:
-      - '127.0.0.1:${CONTROL_RUMBLE_PORT:-18090}:2568'
+      - '127.0.0.1:${CONTROL_RUMBLE_PORT:-18090}:8090'
+    volumes:
+      - ../edge/nginx.control-bridge.conf:/etc/nginx/nginx.conf:ro
+    tmpfs: ['/tmp', '/var/cache/nginx']
+    networks: [app, public]
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8090/bridge-health | grep -q ok']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 64m
+    cpus: 0.25
   monitor:
     environment:
       CERT_FILE: ''

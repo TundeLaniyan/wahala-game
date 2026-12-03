@@ -552,8 +552,10 @@ const mappings = psOut.flatMap((l) =>
 );
 check(
   'security',
-  'only the entrance publishes a port, and only on 127.0.0.1; PostgreSQL, the platform and the match server publish none',
-  mappings.length === 1 && mappings[0] === `${PROJECT}-edge-1 127.0.0.1:18080->8080`,
+  'only the entrance and the Control Centre bridge publish a port, each only on 127.0.0.1; PostgreSQL, the platform and the match server publish none',
+  mappings.length === 2 &&
+    mappings.includes(`${PROJECT}-edge-1 127.0.0.1:18080->8080`) &&
+    mappings.includes(`${PROJECT}-control-bridge-1 127.0.0.1:18090->8090`),
   mappings.join(' | '),
 );
 

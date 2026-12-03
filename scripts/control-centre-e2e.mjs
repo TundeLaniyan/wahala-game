@@ -104,6 +104,20 @@ process.on('SIGINT', () => {
   cleanupHosts();
   process.exit(130);
 });
+// a crash of THIS script must not leave the stack running: ask the launcher to shut everything down (it does so on Ctrl-C) and report
+for (const ev of ['uncaughtException', 'unhandledRejection'])
+  process.on(ev, (e) => {
+    console.error(`STOPPED: ${ev}:`, e);
+    launcher.kill('SIGINT');
+    setTimeout(() => {
+      cleanupHosts();
+      process.exit(1);
+    }, 60_000).unref?.();
+    launcher.on('exit', () => {
+      cleanupHosts();
+      process.exit(1);
+    });
+  });
 const t0 = Date.now();
 while (!launcherOut.includes('THE TEST IS RUNNING') && !finished && Date.now() - t0 < 30 * 60_000)
   await sleep(1000);
@@ -260,11 +274,11 @@ if (ONLY.includes('guards')) {
     'with its own token the control plane answers on the loopback',
     (await cp('/control/v1/state', controlToken)).status === 200,
   );
-  const ports = sh('docker', ['port', `${PROJECT}-rumble-1`]).stdout;
+  const ports = sh('docker', ['port', `${PROJECT}-control-bridge-1`]).stdout;
   check(
     'guards',
-    'the control port is published on 127.0.0.1 only (not 0.0.0.0, not a LAN address)',
-    /2568\/tcp -> 127\.0\.0\.1:/.test(ports) && !/0\.0\.0\.0|::/.test(ports),
+    'the control port (through its small bridge container; the match server itself publishes nothing) is on 127.0.0.1 only (not 0.0.0.0, not a LAN address)',
+    /8090\/tcp -> 127\.0\.0\.1:/.test(ports) && !/0\.0\.0\.0|::/.test(ports),
     ports.trim(),
   );
 
@@ -373,7 +387,7 @@ if (ONLY.includes('presets')) {
     mode: 'team',
     arena: 'rumbleOshodi',
     durationSec: 300,
-    difficulty: 'hard',
+    difficulty: 'expert',
     friendlyFire: true,
   });
   check(
@@ -383,7 +397,7 @@ if (ONLY.includes('presets')) {
       team.json.session.config.mode === 'team' &&
       team.json.session.config.arena === 'rumbleOshodi' &&
       team.json.session.config.durationSec === 300 &&
-      team.json.session.config.difficulty === 'hard' &&
+      team.json.session.config.difficulty === 'expert' &&
       team.json.session.config.friendlyFire === true,
     JSON.stringify(team.json.session?.config ?? team.json),
   );

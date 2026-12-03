@@ -151,7 +151,7 @@ The first run builds the small driver image (`wahala-validate-driver:local`, a f
   header (DNS-rebinding guard), a same-origin `Origin`, and for every POST the header `x-wahala-panel: 1` and JSON. It is never routed by the edge:
   the acceptance run proves `/api/state`, `/control/*` and `/internal/*` do not exist at the public address, and the launcher checks it
   before it prints anything to share.
-* The match server's control plane is a separate port that exists only when a token is set, is published on the host's loopback only,
+* The match server's control plane is a separate port that exists only when a token is set, is reachable on the host's loopback only (through a small forwarding container, `control-bridge`, because the match server sits on an internal Docker network that cannot publish ports),
   needs a bearer token held in a secret file, and the edge never proxies it. Starting, changing or closing a test needs that token; no tester
   credential opens it.
 * Players still pass **all four locks**: Cloudflare's email check, the private link, the invite code, and a platform-signed ticket for
@@ -321,4 +321,4 @@ integration test.
 A bearer-token listener on the match server's separate port 2568, created only when `RUMBLE_CONTROL_TOKEN` is set. Routes (all need
 `Authorization: Bearer <token>`, answer 401 otherwise): `GET /control/v1/state | presets | events`, `POST /control/v1/session | session/start |
 session/cancel | session/lobby | session/kick | session/close`. The token is a secret file (`secrets/rumble_control_token`) read inside the
-container; the port is published on the host's `127.0.0.1` only; the edge answers `/control` with 404.
+container; the port is published by the `control-bridge` container on the host's `127.0.0.1` only (the match server itself publishes nothing); the edge answers `/control` with 404.
