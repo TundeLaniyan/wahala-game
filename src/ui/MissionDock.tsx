@@ -4,7 +4,7 @@ import type { MissionView } from '../sim';
 import type { RouteCue } from '../app/routeGuide';
 import { CampaignHealth } from './CampaignHealth';
 import { FieldGoal } from './FieldGoal';
-import { RAIL_GAP } from './hudRail';
+import { RAIL_GAP } from './hudRailGeometry';
 import { rootRect, rootSize } from '../platform/viewport';
 import { MissionPanel } from './MissionPanel';
 

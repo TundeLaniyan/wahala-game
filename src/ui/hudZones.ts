@@ -6,7 +6,7 @@
  *
  * The fixed Sudden Death announcement is not part of this: it keeps its own place (decision SD-B1).
  */
-import { RAIL_GAP } from './hudRail';
+import { RAIL_GAP } from './hudRailGeometry';
 
 export interface Rect {
   left: number;
