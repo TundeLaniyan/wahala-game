@@ -51,7 +51,7 @@ async function inMatch(page: Page): Promise<void> {
 }
 
 async function shot(p: Page, name: string): Promise<void> {
-  if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.png` }).catch(() => undefined);
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }).catch(() => undefined);
 }
 
 test('founder-controlled test: join by ticket, strict start, two consecutive matches with a preset change, fewer humans is INCOMPLETE', async ({

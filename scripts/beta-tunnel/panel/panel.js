@@ -38,6 +38,14 @@ const PRESET_PURPOSE = {
 const $ = (id) => document.getElementById(id);
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** A phase of the test room as a plain sentence start ("A match is playing"). */
+function phaseWords(phase) {
+  if (phase === 'countdown') return 'A match is about to start';
+  if (phase === 'playing') return 'A match is playing';
+  if (phase === 'results') return 'The results are showing';
+  return `The test is in its ${phase} phase`;
+}
+
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   if (attrs) {
@@ -575,7 +583,7 @@ function renderPick(s) {
   if (!presetsInfo) $('pick-note').textContent = 'Loading the list of tests…';
   else if (locked)
     $('pick-note').textContent =
-      `A test is ${sess.phase === 'countdown' ? 'about to start' : sess.phase}. Choose another capacity after it ends and you return to the lobby.`;
+      `${phaseWords(sess.phase)}. Choose another capacity after it ends and you return to the lobby.`;
   else if (sess)
     $('pick-note').textContent = 'Click another capacity to change this test while it is still in the lobby.';
   else
@@ -586,7 +594,7 @@ function renderPick(s) {
 
   const note = $('config-note');
   if (locked)
-    note.textContent = `Settings are locked while the test is ${sess.phase}. Return to the lobby to change them.`;
+    note.textContent = `Settings are locked while ${phaseWords(sess.phase).toLowerCase()}. Return to the lobby to change them.`;
   else if (sess) note.textContent = 'Changing a field updates the open test room straight away.';
   else note.textContent = 'These values are used when you click a capacity above to open the test room.';
 

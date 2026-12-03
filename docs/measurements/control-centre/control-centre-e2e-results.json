@@ -1,13 +1,13 @@
 {
-  "when": "2026-12-03T14:52:02.052Z",
-  "passed": 86,
-  "failed": 1,
+  "when": "2026-12-03T16:27:15.128Z",
+  "passed": 87,
+  "failed": 0,
   "results": [
     {
       "area": "launcher",
       "name": "one command starts the stack and the Control Centre and prints \"THE TEST IS RUNNING\"",
       "ok": true,
-      "detail": "37 s"
+      "detail": "85 s"
     },
     {
       "area": "launcher",
@@ -354,26 +354,26 @@
     {
       "area": "browsers",
       "name": "two real browsers: join by ticket (no code typed), controlled lobby, strict start, two consecutive matches with a preset change and no restart, fewer humans = INCOMPLETE, opt-in telemetry",
-      "ok": false,
-      "detail": "6 min"
+      "ok": true,
+      "detail": "7 min"
     },
     {
       "area": "harness",
       "name": "connectivity: the headless run starts from the panel (2 simulated clients)",
       "ok": true,
-      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"connectivity\",\"startedAt\":\"2026-12-03T14:33:40.910Z\",\"message\":\"Preparing...\",\"c"
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"connectivity\",\"startedAt\":\"2026-12-03T16:08:43.025Z\",\"message\":\"Preparing...\",\"c"
     },
     {
       "area": "harness",
       "name": "connectivity: the run finished and was filed as a SIMULATED report",
       "ok": true,
-      "detail": "done Finished. The report is in the history (marked SIMULATED).; 200 s"
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 214 s"
     },
     {
       "area": "harness",
       "name": "connectivity: never reported as real-human acceptance",
       "ok": true,
-      "detail": "verdict FAIL"
+      "detail": "verdict WARNING"
     },
     {
       "area": "harness",
@@ -385,7 +385,7 @@
       "area": "harness",
       "name": "gameplay: the headless run starts from the panel (4 simulated clients)",
       "ok": true,
-      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"gameplay\",\"startedAt\":\"2026-12-03T14:37:01.332Z\",\"message\":\"Preparing...\",\"clien"
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"gameplay\",\"startedAt\":\"2026-12-03T16:12:17.444Z\",\"message\":\"Preparing...\",\"clien"
     },
     {
       "area": "harness",
@@ -397,7 +397,7 @@
       "area": "harness",
       "name": "gameplay: never reported as real-human acceptance",
       "ok": true,
-      "detail": "verdict FAIL"
+      "detail": "verdict WARNING"
     },
     {
       "area": "harness",
@@ -409,13 +409,13 @@
       "area": "harness",
       "name": "stability: the headless run starts from the panel (8 simulated clients)",
       "ok": true,
-      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"stability\",\"startedAt\":\"2026-12-03T14:40:21.719Z\",\"message\":\"Preparing...\",\"clie"
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"stability\",\"startedAt\":\"2026-12-03T16:15:37.812Z\",\"message\":\"Preparing...\",\"clie"
     },
     {
       "area": "harness",
       "name": "stability: the run finished and was filed as a SIMULATED report",
       "ok": true,
-      "detail": "done Finished. The report is in the history (marked SIMULATED).; 202 s"
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 200 s"
     },
     {
       "area": "harness",
@@ -433,13 +433,13 @@
       "area": "harness",
       "name": "performance: the headless run starts from the panel (16 simulated clients)",
       "ok": true,
-      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"performance\",\"startedAt\":\"2026-12-03T14:43:44.072Z\",\"message\":\"Preparing...\",\"cl"
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"performance\",\"startedAt\":\"2026-12-03T16:18:58.168Z\",\"message\":\"Preparing...\",\"cl"
     },
     {
       "area": "harness",
       "name": "performance: the run finished and was filed as a SIMULATED report",
       "ok": true,
-      "detail": "done Finished. The report is in the history (marked SIMULATED).; 206 s"
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 204 s"
     },
     {
       "area": "harness",
@@ -457,13 +457,13 @@
       "area": "harness",
       "name": "capacity: the headless run starts from the panel (32 simulated clients)",
       "ok": true,
-      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"capacity\",\"startedAt\":\"2026-12-03T14:47:10.439Z\",\"message\":\"Preparing...\",\"clien"
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"capacity\",\"startedAt\":\"2026-12-03T16:22:22.563Z\",\"message\":\"Preparing...\",\"clien"
     },
     {
       "area": "harness",
       "name": "capacity: the run finished and was filed as a SIMULATED report",
       "ok": true,
-      "detail": "done Finished. The report is in the history (marked SIMULATED).; 275 s"
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 276 s"
     },
     {
       "area": "harness",
