@@ -175,6 +175,11 @@ export class Guard {
   private readonly ipFail: KeyedBuckets;
   private readonly ipUpgrade: KeyedBuckets;
   readonly refused: Record<string, number> = {};
+  /**
+   * A founder-controlled test session's room (docs/ops/CONTROL_CENTRE.md): while it counts down or plays, no OTHER room is given a
+   * match slot ("one active test match"). `null` = no controlled test, nothing changes for anybody.
+   */
+  private exclusiveRoom: string | null = null;
 
   constructor(
     readonly cfg: LimitsConfig,
@@ -374,6 +379,12 @@ export class Guard {
    */
   requestStart(roomId: string, bots: number): StartDecision {
     if (this.playing.has(roomId)) return { ok: true };
+    const retry = Math.ceil(this.cfg.busyRetrySec / 2);
+    // a controlled test match is the only one allowed to run while it is on (supervised: one active test match)
+    if (this.exclusiveRoom !== null && roomId !== this.exclusiveRoom && this.playing.has(this.exclusiveRoom))
+      return { ok: false, reason: 'test_in_progress', retryAfterSec: retry };
+    if (this.exclusiveRoom === roomId && this.otherMatchRunning(roomId))
+      return { ok: false, reason: 'another_match_running', retryAfterSec: retry };
     const t = this.now();
     if (!this.waiting.has(roomId)) this.waiting.set(roomId, t);
     const queue = [...this.waiting.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id);
@@ -391,6 +402,17 @@ export class Guard {
     this.waiting.delete(roomId);
     this.playing.set(roomId, { cost });
     return { ok: true };
+  }
+
+  /** Reserves the match slots for one controlled test room (or releases them with `null`). */
+  setExclusive(roomId: string | null): void {
+    this.exclusiveRoom = roomId;
+  }
+
+  /** Whether a match other than `roomId`'s is running on this process right now. */
+  otherMatchRunning(roomId: string): boolean {
+    for (const id of this.playing.keys()) if (id !== roomId) return true;
+    return false;
   }
 
   /** How long this room has been waiting for a slot, in seconds (0 when it is not waiting). */

@@ -1,0 +1,70 @@
+# WAHALA! founder-laptop TUNNEL: an override of compose.yml (docs/ops/BETA_TUNNEL_TESTING.md). Never call this by hand: the launcher
+# (`npm run beta:tunnel`, scripts/beta-tunnel.mjs) writes the secrets and the settings and runs
+#   docker compose -p wahala-tunnel -f ops/beta/compose.yml -f ops/beta/compose.tunnel.yml --env-file <tunnel state>/tunnel.env ...
+#
+# What changes compared with the server stack, and nothing else:
+#   * the edge is the TUNNEL edge (ops/edge/nginx.tunnel.conf): plain HTTP, published on 127.0.0.1 ONLY (not 0.0.0.0, not 80/443);
+#     it also serves the game page; two generated files (the tunnel's host, the testers' access tokens) are mounted read-only;
+#   * the monitor does not look for a TLS certificate (Cloudflare holds it).
+# Unchanged: PostgreSQL, the match server and the platform have no published port; secrets are files; the match server REQUIRES a platform
+# ticket; accounts need an invite code; at most 2 matches play at once; /admin /internal /metrics are never routed.
+#
+# `!override` needs Docker Compose 2.24 or newer (the launcher checks).
+services:
+  edge:
+    ports: !override
+      - '127.0.0.1:${TUNNEL_PORT:-18080}:8080'
+    volumes: !override
+      - ../edge/nginx.tunnel.conf:/etc/nginx/nginx.conf:ro
+      - ${BETA_STATE}/tunnel:/etc/edge/tunnel:ro
+      - ../edge/tunnel-denied.html:/etc/edge/denied/tunnel-denied.html:ro
+      - ${GAME_DIST}:/srv/game:ro
+  # The founder's control plane of the match server (docs/ops/CONTROL_CENTRE.md): a bearer-token listener on a SEPARATE port (2568) that the
+  # edge never proxies, published on the host's 127.0.0.1 only. The token is a secret file read inside the container.
+  rumble:
+    entrypoint: !override
+      - sh
+      - -c
+      - 'export RUMBLE_METRICS_TOKEN="$$(cat /run/secrets/rumble_metrics_token)" PLATFORM_MATCH_SERVER_SECRET="$$(cat /run/secrets/match_server_secret)" RUMBLE_CONTROL_TOKEN="$$(cat /run/secrets/rumble_control_token)"; exec node rumble-server.mjs'
+    environment:
+      RUMBLE_CONTROL_PORT: '2568'
+      WAHALA_COMMIT: ${WAHALA_COMMIT:-}
+      WAHALA_VERSION: ${WAHALA_VERSION:-}
+    secrets: !override [rumble_metrics_token, match_server_secret, rumble_control_token]
+  # The match server sits on an INTERNAL network, where Docker cannot publish a port: this small forwarder (ops/edge/nginx.control-bridge.conf)
+  # is on that network AND publishes ONE port on 127.0.0.1, forwarding /control/* to the match server's control listener. No secret here.
+  control-bridge:
+    image: ${EDGE_IMAGE:-nginx:1.28-alpine}
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ['no-new-privileges:true']
+    depends_on:
+      rumble: { condition: service_healthy }
+    ports:
+      - '127.0.0.1:${CONTROL_RUMBLE_PORT:-18090}:8090'
+    volumes:
+      - ../edge/nginx.control-bridge.conf:/etc/nginx/nginx.conf:ro
+    tmpfs: ['/tmp', '/var/cache/nginx']
+    networks: [app, public]
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8090/bridge-health | grep -q ok']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 64m
+    cpus: 0.25
+  monitor:
+    environment:
+      CERT_FILE: ''
+    volumes: !override
+      - ./monitor.mjs:/opt/beta/monitor.mjs:ro
+      - ../monitoring/rules.mjs:/opt/monitoring/rules.mjs:ro
+      - ../monitoring/platform-rules.mjs:/opt/monitoring/platform-rules.mjs:ro
+      - ${BETA_STATE}/backups:/backups:ro
+
+secrets:
+  rumble_control_token:
+    file: ${BETA_STATE}/secrets/rumble_control_token

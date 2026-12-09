@@ -1,0 +1,356 @@
+{
+  "ws": {
+    "A": {
+      "opened": 4,
+      "closed": 3,
+      "events": [
+        "35s open",
+        "95s close",
+        "96s open",
+        "400s close",
+        "401s open",
+        "416s close",
+        "416s open"
+      ]
+    },
+    "B": {
+      "opened": 4,
+      "closed": 3,
+      "events": [
+        "36s open",
+        "95s close",
+        "111s open",
+        "146s close",
+        "158s open",
+        "408s close",
+        "421s open"
+      ]
+    }
+  },
+  "rtt": [
+    {
+      "who": "A",
+      "when": "match-1-start",
+      "chipMs": null,
+      "healthMs": 426
+    },
+    {
+      "who": "B",
+      "when": "match-1-start",
+      "chipMs": null,
+      "healthMs": 548
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 105,
+      "healthMs": 79
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 11
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 238
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 669,
+      "healthMs": 3389
+    },
+    {
+      "who": "B",
+      "when": "after-reconnect",
+      "chipMs": null,
+      "healthMs": 138
+    },
+    {
+      "who": "A",
+      "when": "after-B-reconnect",
+      "chipMs": 100,
+      "healthMs": 132
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 1430
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 505
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 170,
+      "healthMs": 148
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 412
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 148,
+      "healthMs": 109
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 404,
+      "healthMs": 2718
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 377,
+      "healthMs": 220
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 521
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 493,
+      "healthMs": 319
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 354,
+      "healthMs": 4234
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 142,
+      "healthMs": 75
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 401,
+      "healthMs": 235
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 173,
+      "healthMs": 83
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 367,
+      "healthMs": 35
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 254,
+      "healthMs": 28
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 1603
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 475,
+      "healthMs": 1401
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 462
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 7
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 6
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 1175
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 504
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 6930
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 92
+    },
+    {
+      "who": "A",
+      "when": "match-2-team-start",
+      "chipMs": null,
+      "healthMs": 843
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 49
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 3720
+    },
+    {
+      "who": "B",
+      "when": "match-2-team-start",
+      "chipMs": null,
+      "healthMs": 327
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 302,
+      "healthMs": 37
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 3003,
+      "healthMs": 2820
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 504,
+      "healthMs": 48
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 425,
+      "healthMs": 144
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 301,
+      "healthMs": 113
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 444,
+      "healthMs": 3657
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 208,
+      "healthMs": 149
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 568,
+      "healthMs": 3391
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 3744,
+      "healthMs": 37
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 384,
+      "healthMs": 78
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": 550,
+      "healthMs": 437
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": 295,
+      "healthMs": 254
+    },
+    {
+      "who": "A",
+      "when": "end",
+      "chipMs": null,
+      "healthMs": 60
+    },
+    {
+      "who": "A",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 8
+    },
+    {
+      "who": "B",
+      "when": "during",
+      "chipMs": null,
+      "healthMs": 97
+    },
+    {
+      "who": "B",
+      "when": "end",
+      "chipMs": null,
+      "healthMs": 89
+    }
+  ],
+  "bytes": {
+    "A": {
+      "first": 3947214,
+      "total": 19502879,
+      "requests": 377
+    },
+    "B": {
+      "first": 4065255,
+      "total": 23331181,
+      "requests": 377
+    }
+  }
+}

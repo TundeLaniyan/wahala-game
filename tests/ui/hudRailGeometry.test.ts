@@ -6,7 +6,7 @@ import {
   boardRightEdgeAt,
   railBox,
   railBoxRight,
-} from '../../src/ui/hudRail';
+} from '../../src/ui/hudRailGeometry';
 
 /** Board corners measured in Chromium (renderer.boardScreenCorners) for the phone and desktop layouts. */
 const BOARDS = {

@@ -31,6 +31,7 @@ import {
   roomCodeFromSearch,
   roomConnectionNote,
   roomRules,
+  controlledLine,
   seatBar,
   settingsView,
   stageOptions,
@@ -243,6 +244,41 @@ describe('lobbyModel', () => {
       lobby({ members: [member('<img src=x onerror=alert(1)>', { isHost: true })], you: 0 }),
     );
     expect(v.rows[0]!.name).toBe('<img src=x onerror=alert(1)>');
+  });
+});
+
+describe('a controlled test lobby', () => {
+  const controlled = { target: 4, botsExpected: 28, label: 'Gameplay Test', telemetry: true };
+  it('has no Start and read-only settings for anybody, host flag or not, and says the test host decides', () => {
+    for (const you of [0, 1]) {
+      const r = roomRules(lobby({ controlled, you }), 'connected');
+      expect(r.showStart).toBe(false);
+      expect(r.canStart).toBe(false);
+      expect(r.canChangeSettings).toBe(false);
+      expect(r.settingsReadOnly).toBe(true);
+      expect(r.settingsReason).toBe('The test host chooses the match.');
+      expect(r.canReady).toBe(true);
+    }
+  });
+  it('counts only connected and ready people against the target', () => {
+    expect(controlledLine(lobby())).toBeNull();
+    expect(controlledLine(lobby({ controlled }))).toBe(
+      '3 of 4 players connected · 1 ready · waiting for the others',
+    );
+    const four = lobby({
+      controlled,
+      members: [
+        member('A'),
+        member('B', { ready: true }),
+        member('C', { ready: true }),
+        member('D', { connected: false }),
+      ],
+    });
+    expect(controlledLine(four)).toBe('3 of 4 players connected · 2 ready · waiting for the others');
+    const full = lobby({ controlled: { ...controlled, target: 2 } });
+    expect(controlledLine(full)).toBe(
+      '3 of 2 players connected · 1 ready · waiting for the test host to start',
+    );
   });
 });
 

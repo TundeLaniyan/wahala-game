@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "about": "Measurable limits the Control Centre uses to turn one test's measurements into PASS / WARNING / FAIL. Defaults are the monitoring rules of ops/monitoring/rules.mjs (themselves taken from docs/CITY_RUMBLE_ONLINE.md section 7 and docs/ops/CAPACITY.md: tick budget 16.7 ms at 60 Hz, one process = one core). They are STARTING values for supervised tests, not proven service levels: change them for your own runs by putting a file with the same shape (any subset of keys) at ops/beta/tunnel-state/thresholds.json. A metric the test could not measure is listed as unavailable and never guessed.",
+  "server": {
+    "cpuWarnPercent": 70,
+    "cpuFailPercent": 90,
+    "rssWarnMb": 800,
+    "rssFailMb": 1000,
+    "stepP99WarnMs": 12,
+    "stepP99FailMs": 16,
+    "latenessP99WarnMs": 20,
+    "latenessP99FailMs": 50,
+    "loopP99WarnMs": 40,
+    "loopP99FailMs": 100,
+    "tickHzWarn": 58,
+    "tickHzFail": 50,
+    "droppedTicksWarn": 1,
+    "droppedTicksFail": 60,
+    "sustainedOverloadSeconds": 5
+  },
+  "network": {
+    "rttP95WarnMs": 250,
+    "rttP95FailMs": 600,
+    "jitterWarnMs": 60,
+    "staleInputRatioWarn": 0.02,
+    "staleInputRatioFail": 0.1,
+    "reconnectSuccessFailBelow": 0.5
+  },
+  "client": {
+    "fpsWarnBelow": 30,
+    "fpsFailBelow": 15,
+    "errorsWarnAtLeast": 1
+  }
+}

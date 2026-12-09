@@ -1,0 +1,529 @@
+{
+  "when": "2026-12-03T16:27:15.128Z",
+  "passed": 87,
+  "failed": 0,
+  "results": [
+    {
+      "area": "launcher",
+      "name": "one command starts the stack and the Control Centre and prints \"THE TEST IS RUNNING\"",
+      "ok": true,
+      "detail": "85 s"
+    },
+    {
+      "area": "launcher",
+      "name": "it announces the Control Centre on the loopback and proves it is not public",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "the panel API without the panel cookie is refused (401)",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "area": "guards",
+      "name": "a wrong panel cookie is refused (401)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "a POST without the panel header is refused (403)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "guards",
+      "name": "a request from another origin is refused (403)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "guards",
+      "name": "a request with another Host header is refused (421, DNS-rebinding guard)",
+      "ok": true,
+      "detail": "HTTP 421"
+    },
+    {
+      "area": "guards",
+      "name": "a wrong entry link sets no cookie",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "the printed entry link sets an HttpOnly SameSite=Strict cookie",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "the panel page is served to the cookie holder",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "/panel-check.mjs is not served by the panel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "/mock-server.mjs is not served by the panel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "/../../package.json is not served by the panel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "/package.json is not served by the panel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "the match server control plane refuses a request without its token (401)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "... and one with a wrong token (401)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "a tester-side secret (the metrics token) does not open it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "with its own token the control plane answers on the loopback",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "the control port (through its small bridge container; the match server itself publishes nothing) is on 127.0.0.1 only (not 0.0.0.0, not a LAN address)",
+      "ok": true,
+      "detail": "8090/tcp -> 127.0.0.1:18090"
+    },
+    {
+      "area": "guards",
+      "name": "/control/v1/state does not exist at the public address (even with access)",
+      "ok": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "area": "guards",
+      "name": "/control/v1/health does not exist at the public address (even with access)",
+      "ok": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "area": "guards",
+      "name": "/api/state does not exist at the public address (even with access)",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "guards",
+      "name": "/api/session does not exist at the public address (even with access)",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "guards",
+      "name": "/api/testers does not exist at the public address (even with access)",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "guards",
+      "name": "/internal/v1/test-sessions does not exist at the public address (even with access)",
+      "ok": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "area": "guards",
+      "name": "without a private link the public address gives the refusal page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "guards",
+      "name": "the state shows the tunnel up, the build, the services and no open test",
+      "ok": true,
+      "detail": "backup:running control-bridge:running db:running edge:running monitor:running platform:running rumble:running"
+    },
+    {
+      "area": "presets",
+      "name": "the panel lists exactly the five presets with their numbers",
+      "ok": true,
+      "detail": "[\"2+30\",\"4+28\",\"8+24\",\"16+16\",\"32+0\"]"
+    },
+    {
+      "area": "presets",
+      "name": "arenas, difficulties and durations come from the game data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "presets",
+      "name": "connectivity: 2 humans + 30 bots, 32 competitors, defaults 3 min / Standard",
+      "ok": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "area": "presets",
+      "name": "gameplay: 4 humans + 28 bots, 32 competitors, defaults 3 min / Standard",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "presets",
+      "name": "stability: 8 humans + 24 bots, 32 competitors, defaults 3 min / Standard",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "presets",
+      "name": "performance: 16 humans + 16 bots, 32 competitors, defaults 3 min / Standard",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "presets",
+      "name": "capacity: 32 humans + 0 bots, 32 competitors, defaults 3 min / Standard",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "presets",
+      "name": "the SERVER refuses an unknown preset (400, nothing changes)",
+      "ok": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "area": "presets",
+      "name": "the SERVER refuses a preset altered by extra numbers (400, nothing changes)",
+      "ok": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "area": "presets",
+      "name": "the SERVER refuses 0 humans (400, nothing changes)",
+      "ok": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "area": "presets",
+      "name": "the SERVER refuses 33 competitors (400, nothing changes)",
+      "ok": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "area": "presets",
+      "name": "the SERVER refuses 1 competitor (400, nothing changes)",
+      "ok": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "area": "presets",
+      "name": "the SERVER refuses a made-up mode (400, nothing changes)",
+      "ok": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "area": "presets",
+      "name": "the SERVER refuses a made-up arena (400, nothing changes)",
+      "ok": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "area": "presets",
+      "name": "the SERVER refuses a 7-second match (400, nothing changes)",
+      "ok": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "area": "presets",
+      "name": "the SERVER refuses a made-up difficulty (400, nothing changes)",
+      "ok": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "area": "presets",
+      "name": "a valid custom combination (6 humans + 20 bots) is accepted and labelled custom",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "presets",
+      "name": "mode, arena, duration, difficulty and friendly fire are set on the server",
+      "ok": true,
+      "detail": "{\"preset\":\"connectivity\",\"label\":\"Connectivity Test\",\"humans\":2,\"bots\":30,\"mode\":\"team\",\"arena\":\"rumbleOshodi\",\"durationSec\":300,\"difficulty\":\"expert\",\"friendlyFire\":true,\"evidence\":\"real\"}"
+    },
+    {
+      "area": "presets",
+      "name": "one session at a time: every change above edited the same room (one id)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "presets",
+      "name": "the strict start with nobody connected is refused with a reason (409, no_humans)",
+      "ok": true,
+      "detail": "Nobody is in the test lobby yet."
+    },
+    {
+      "area": "presets",
+      "name": "the founder can close the test; the state then shows none",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "testers",
+      "name": "several emails are added at once; bad and duplicate inputs are reported, not added",
+      "ok": true,
+      "detail": "{\"added\":2,\"bad\":[\"not-an-email\"],\"steps\":[{\"step\":\"entrance reloaded\",\"ok\":true},{\"step\":\"accounts service refreshed\",\"ok\":true}]}"
+    },
+    {
+      "area": "testers",
+      "name": "the entrance reloaded and the accounts service refreshed without a restart",
+      "ok": true,
+      "detail": "[{\"step\":\"entrance reloaded\",\"ok\":true},{\"step\":\"accounts service refreshed\",\"ok\":true}]"
+    },
+    {
+      "area": "testers",
+      "name": "a tester added after the tunnel opened is flagged as NOT in Cloudflare's list (restart limitation shown)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "testers",
+      "name": "the founder is warned about the stale Cloudflare list",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "testers",
+      "name": "an invitation has a private link on the tunnel address, their own invite code and ready-to-send text",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "testers",
+      "name": "the new tester's private link works at once (gate reloaded)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "testers",
+      "name": "removing a tester revokes their private link at once",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "testers",
+      "name": "... the removed link is now refused (403)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "testers",
+      "name": "... and their invite code no longer makes an account",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "testers",
+      "name": "the list is back to the three original testers",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "browsers",
+      "name": "two real browsers: join by ticket (no code typed), controlled lobby, strict start, two consecutive matches with a preset change and no restart, fewer humans = INCOMPLETE, opt-in telemetry",
+      "ok": true,
+      "detail": "7 min"
+    },
+    {
+      "area": "harness",
+      "name": "connectivity: the headless run starts from the panel (2 simulated clients)",
+      "ok": true,
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"connectivity\",\"startedAt\":\"2026-12-03T16:08:43.025Z\",\"message\":\"Preparing...\",\"c"
+    },
+    {
+      "area": "harness",
+      "name": "connectivity: the run finished and was filed as a SIMULATED report",
+      "ok": true,
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 214 s"
+    },
+    {
+      "area": "harness",
+      "name": "connectivity: never reported as real-human acceptance",
+      "ok": true,
+      "detail": "verdict WARNING"
+    },
+    {
+      "area": "harness",
+      "name": "connectivity: the actual humans at start are 2 and bots 30 (server-recorded)",
+      "ok": true,
+      "detail": "2+30"
+    },
+    {
+      "area": "harness",
+      "name": "gameplay: the headless run starts from the panel (4 simulated clients)",
+      "ok": true,
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"gameplay\",\"startedAt\":\"2026-12-03T16:12:17.444Z\",\"message\":\"Preparing...\",\"clien"
+    },
+    {
+      "area": "harness",
+      "name": "gameplay: the run finished and was filed as a SIMULATED report",
+      "ok": true,
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 200 s"
+    },
+    {
+      "area": "harness",
+      "name": "gameplay: never reported as real-human acceptance",
+      "ok": true,
+      "detail": "verdict WARNING"
+    },
+    {
+      "area": "harness",
+      "name": "gameplay: the actual humans at start are 4 and bots 28 (server-recorded)",
+      "ok": true,
+      "detail": "4+28"
+    },
+    {
+      "area": "harness",
+      "name": "stability: the headless run starts from the panel (8 simulated clients)",
+      "ok": true,
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"stability\",\"startedAt\":\"2026-12-03T16:15:37.812Z\",\"message\":\"Preparing...\",\"clie"
+    },
+    {
+      "area": "harness",
+      "name": "stability: the run finished and was filed as a SIMULATED report",
+      "ok": true,
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 200 s"
+    },
+    {
+      "area": "harness",
+      "name": "stability: never reported as real-human acceptance",
+      "ok": true,
+      "detail": "verdict WARNING"
+    },
+    {
+      "area": "harness",
+      "name": "stability: the actual humans at start are 8 and bots 24 (server-recorded)",
+      "ok": true,
+      "detail": "8+24"
+    },
+    {
+      "area": "harness",
+      "name": "performance: the headless run starts from the panel (16 simulated clients)",
+      "ok": true,
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"performance\",\"startedAt\":\"2026-12-03T16:18:58.168Z\",\"message\":\"Preparing...\",\"cl"
+    },
+    {
+      "area": "harness",
+      "name": "performance: the run finished and was filed as a SIMULATED report",
+      "ok": true,
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 204 s"
+    },
+    {
+      "area": "harness",
+      "name": "performance: never reported as real-human acceptance",
+      "ok": true,
+      "detail": "verdict PASS"
+    },
+    {
+      "area": "harness",
+      "name": "performance: the actual humans at start are 16 and bots 16 (server-recorded)",
+      "ok": true,
+      "detail": "16+16"
+    },
+    {
+      "area": "harness",
+      "name": "capacity: the headless run starts from the panel (32 simulated clients)",
+      "ok": true,
+      "detail": "HTTP 202 {\"harness\":{\"state\":\"running\",\"preset\":\"capacity\",\"startedAt\":\"2026-12-03T16:22:22.563Z\",\"message\":\"Preparing...\",\"clien"
+    },
+    {
+      "area": "harness",
+      "name": "capacity: the run finished and was filed as a SIMULATED report",
+      "ok": true,
+      "detail": "done Finished. The report is in the history (marked SIMULATED).; 276 s"
+    },
+    {
+      "area": "harness",
+      "name": "capacity: never reported as real-human acceptance",
+      "ok": true,
+      "detail": "verdict PASS"
+    },
+    {
+      "area": "harness",
+      "name": "capacity: the actual humans at start are 32 and bots 0 (server-recorded)",
+      "ok": true,
+      "detail": "32+0"
+    },
+    {
+      "area": "leaks",
+      "name": "no tester address, private link token, invite code, panel token or control token in any of the 36 saved test files (reports, samples)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "leaks",
+      "name": "the history CSV holds none either",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "leaks",
+      "name": "the Control Centre's own log holds no address, link or code",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "leaks",
+      "name": "the match server's log holds no control token, tester address or invite code",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "leaks",
+      "name": "the control token is not in `docker inspect` of the match server (a secret file, not an environment variable)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "stop",
+      "name": "the panel stops everything (idle: no confirmation needed beyond the request)",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "stop",
+      "name": "the launcher exited and removed the services",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "stop",
+      "name": "the panel port is closed",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

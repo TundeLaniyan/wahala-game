@@ -1,0 +1,414 @@
+{
+  "kind": "simulated-network-clients",
+  "note": "Headless clients on a software sandbox, NOT phones and NOT people. Never real-human or physical-device acceptance.",
+  "results": [
+    {
+      "preset": "connectivity",
+      "humans": 2,
+      "bots": 30,
+      "verdict": "WARNING",
+      "evidence": "simulated",
+      "realHumanAcceptance": false,
+      "humansAtStart": 2,
+      "botsAtStart": 30,
+      "peakHumans": 2,
+      "cpuMean": 30.1,
+      "cpuP95": 40.8,
+      "rssMaxMb": 175,
+      "tickHzMean": 60,
+      "tickHzMin": 59,
+      "droppedTicks": 0,
+      "stepP99MaxMs": 12,
+      "outKBps": 20.4,
+      "drops": 0,
+      "reconnects": 0,
+      "completed": true,
+      "returnedToLobby": true,
+      "docker": {
+        "rumble": {
+          "cpuPercent": {
+            "mean": 33.8,
+            "p95": 49.6,
+            "max": 53.5
+          },
+          "memMb": {
+            "mean": 124.8,
+            "p95": 125.8,
+            "max": 125.8
+          },
+          "memLimitMb": 1024
+        },
+        "platform": {
+          "cpuPercent": {
+            "mean": 1.4,
+            "p95": 9.8,
+            "max": 11.4
+          },
+          "memMb": {
+            "mean": 23.3,
+            "p95": 23.6,
+            "max": 23.6
+          },
+          "memLimitMb": 384
+        },
+        "db": {
+          "cpuPercent": {
+            "mean": 1.7,
+            "p95": 5.7,
+            "max": 6.1
+          },
+          "memMb": {
+            "mean": 40.2,
+            "p95": 41.3,
+            "max": 42.3
+          },
+          "memLimitMb": 768
+        },
+        "edge": {
+          "cpuPercent": {
+            "mean": 0.8,
+            "p95": 2.6,
+            "max": 2.9
+          },
+          "memMb": {
+            "mean": 8.3,
+            "p95": 8.5,
+            "max": 8.6
+          },
+          "memLimitMb": 128
+        }
+      },
+      "harness": null,
+      "reasons": [
+        "WARNING step_time"
+      ],
+      "wallSeconds": 183
+    },
+    {
+      "preset": "gameplay",
+      "humans": 4,
+      "bots": 28,
+      "verdict": "WARNING",
+      "evidence": "simulated",
+      "realHumanAcceptance": false,
+      "humansAtStart": 4,
+      "botsAtStart": 28,
+      "peakHumans": 4,
+      "cpuMean": 34.9,
+      "cpuP95": 48.4,
+      "rssMaxMb": 177.6,
+      "tickHzMean": 60,
+      "tickHzMin": 59,
+      "droppedTicks": 0,
+      "stepP99MaxMs": 14.5,
+      "outKBps": 42.6,
+      "drops": 0,
+      "reconnects": 0,
+      "completed": true,
+      "returnedToLobby": true,
+      "docker": {
+        "rumble": {
+          "cpuPercent": {
+            "mean": 34.3,
+            "p95": 49.1,
+            "max": 50.5
+          },
+          "memMb": {
+            "mean": 127.1,
+            "p95": 128.5,
+            "max": 129.8
+          },
+          "memLimitMb": 1024
+        },
+        "platform": {
+          "cpuPercent": {
+            "mean": 0.4,
+            "p95": 0.5,
+            "max": 4.3
+          },
+          "memMb": {
+            "mean": 23.5,
+            "p95": 23.6,
+            "max": 29
+          },
+          "memLimitMb": 384
+        },
+        "db": {
+          "cpuPercent": {
+            "mean": 0.1,
+            "p95": 0.2,
+            "max": 4.5
+          },
+          "memMb": {
+            "mean": 40.2,
+            "p95": 40.5,
+            "max": 40.5
+          },
+          "memLimitMb": 768
+        },
+        "edge": {
+          "cpuPercent": {
+            "mean": 0.3,
+            "p95": 2.7,
+            "max": 2.9
+          },
+          "memMb": {
+            "mean": 8.3,
+            "p95": 8.6,
+            "max": 8.8
+          },
+          "memLimitMb": 128
+        }
+      },
+      "harness": null,
+      "reasons": [
+        "WARNING step_time"
+      ],
+      "wallSeconds": 183
+    },
+    {
+      "preset": "stability",
+      "humans": 8,
+      "bots": 24,
+      "verdict": "WARNING",
+      "evidence": "simulated",
+      "realHumanAcceptance": false,
+      "humansAtStart": 8,
+      "botsAtStart": 24,
+      "peakHumans": 8,
+      "cpuMean": 29.9,
+      "cpuP95": 39.3,
+      "rssMaxMb": 191.1,
+      "tickHzMean": 60,
+      "tickHzMin": 59,
+      "droppedTicks": 0,
+      "stepP99MaxMs": 13.1,
+      "outKBps": 83.3,
+      "drops": 1,
+      "reconnects": 1,
+      "completed": true,
+      "returnedToLobby": true,
+      "docker": {
+        "rumble": {
+          "cpuPercent": {
+            "mean": 30.5,
+            "p95": 41.3,
+            "max": 43
+          },
+          "memMb": {
+            "mean": 141.5,
+            "p95": 142,
+            "max": 142.2
+          },
+          "memLimitMb": 1024
+        },
+        "platform": {
+          "cpuPercent": {
+            "mean": 0.2,
+            "p95": 0.3,
+            "max": 0.3
+          },
+          "memMb": {
+            "mean": 23.8,
+            "p95": 24,
+            "max": 24.1
+          },
+          "memLimitMb": 384
+        },
+        "db": {
+          "cpuPercent": {
+            "mean": 1,
+            "p95": 5,
+            "max": 5.1
+          },
+          "memMb": {
+            "mean": 40.3,
+            "p95": 40.5,
+            "max": 43.2
+          },
+          "memLimitMb": 768
+        },
+        "edge": {
+          "cpuPercent": {
+            "mean": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "memMb": {
+            "mean": 8.1,
+            "p95": 8.4,
+            "max": 8.5
+          },
+          "memLimitMb": 128
+        }
+      },
+      "harness": null,
+      "reasons": [
+        "WARNING step_time",
+        "WARNING disconnections",
+        "WARNING bot_takeover"
+      ],
+      "wallSeconds": 183
+    },
+    {
+      "preset": "performance",
+      "humans": 16,
+      "bots": 16,
+      "verdict": "PASS",
+      "evidence": "simulated",
+      "realHumanAcceptance": false,
+      "humansAtStart": 16,
+      "botsAtStart": 16,
+      "peakHumans": 16,
+      "cpuMean": 23.7,
+      "cpuP95": 32.8,
+      "rssMaxMb": 187.5,
+      "tickHzMean": 60,
+      "tickHzMin": 59,
+      "droppedTicks": 0,
+      "stepP99MaxMs": 10.4,
+      "outKBps": 152.1,
+      "drops": 0,
+      "reconnects": 0,
+      "completed": true,
+      "returnedToLobby": true,
+      "docker": {
+        "rumble": {
+          "cpuPercent": {
+            "mean": 24.5,
+            "p95": 41.9,
+            "max": 42.9
+          },
+          "memMb": {
+            "mean": 136.4,
+            "p95": 138.2,
+            "max": 138.2
+          },
+          "memLimitMb": 1024
+        },
+        "platform": {
+          "cpuPercent": {
+            "mean": 1.9,
+            "p95": 11.7,
+            "max": 11.7
+          },
+          "memMb": {
+            "mean": 24.7,
+            "p95": 25.1,
+            "max": 26.2
+          },
+          "memLimitMb": 384
+        },
+        "db": {
+          "cpuPercent": {
+            "mean": 1.8,
+            "p95": 5.9,
+            "max": 6.2
+          },
+          "memMb": {
+            "mean": 40.7,
+            "p95": 42.1,
+            "max": 42.6
+          },
+          "memLimitMb": 768
+        },
+        "edge": {
+          "cpuPercent": {
+            "mean": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "memMb": {
+            "mean": 8.2,
+            "p95": 8.5,
+            "max": 8.5
+          },
+          "memLimitMb": 128
+        }
+      },
+      "harness": null,
+      "reasons": [],
+      "wallSeconds": 183
+    },
+    {
+      "preset": "capacity",
+      "humans": 32,
+      "bots": 0,
+      "verdict": "PASS",
+      "evidence": "simulated",
+      "realHumanAcceptance": false,
+      "humansAtStart": 32,
+      "botsAtStart": 0,
+      "peakHumans": 32,
+      "cpuMean": 9.7,
+      "cpuP95": 13,
+      "rssMaxMb": 178.8,
+      "tickHzMean": 60,
+      "tickHzMin": 59,
+      "droppedTicks": 0,
+      "stepP99MaxMs": 2.5,
+      "outKBps": 211.3,
+      "drops": 0,
+      "reconnects": 0,
+      "completed": true,
+      "returnedToLobby": true,
+      "docker": {
+        "rumble": {
+          "cpuPercent": {
+            "mean": 10.1,
+            "p95": 16.2,
+            "max": 18
+          },
+          "memMb": {
+            "mean": 127.7,
+            "p95": 129.1,
+            "max": 129.3
+          },
+          "memLimitMb": 1024
+        },
+        "platform": {
+          "cpuPercent": {
+            "mean": 0.3,
+            "p95": 0.3,
+            "max": 0.3
+          },
+          "memMb": {
+            "mean": 25.5,
+            "p95": 25.7,
+            "max": 25.8
+          },
+          "memLimitMb": 384
+        },
+        "db": {
+          "cpuPercent": {
+            "mean": 0.8,
+            "p95": 4.3,
+            "max": 6.3
+          },
+          "memMb": {
+            "mean": 40.4,
+            "p95": 40.7,
+            "max": 40.8
+          },
+          "memLimitMb": 768
+        },
+        "edge": {
+          "cpuPercent": {
+            "mean": 0.4,
+            "p95": 2.1,
+            "max": 2.6
+          },
+          "memMb": {
+            "mean": 8.2,
+            "p95": 8.5,
+            "max": 8.5
+          },
+          "memLimitMb": 128
+        }
+      },
+      "harness": null,
+      "reasons": [],
+      "wallSeconds": 206
+    }
+  ]
+}

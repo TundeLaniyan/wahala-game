@@ -9,7 +9,7 @@
  * What a client may send is exactly: input (`in`), `ping`, `resync`, `ready`, `start` / `rematch` / `settings` (host
  * only). Anything else is counted and ignored; a client that sends too many invalid messages is disconnected.
  */
-import { createHash, randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import { CloseCode, ErrorCode, Room, ServerError, matchMaker } from '@colyseus/core';
 import type { Client } from '@colyseus/core';
@@ -19,12 +19,16 @@ import {
   MATCH_SEATS,
   MAX_HUMANS,
   MSG,
+  SIGNAL_DEFS,
   encodeBusy,
   gameQuickMode,
   parseQuickMode,
 } from '../../../src/net/protocol';
-import type { NoticeMsg, PongMsg, ResultsMsg, WelcomeMsg } from '../../../src/net/protocol';
+import type { NoticeMsg, PongMsg, ResultsMsg, SignalInMsg, WelcomeMsg } from '../../../src/net/protocol';
 import {
+  validateTelemetry,
+  validatePlayerName,
+  validateSignalMsg,
   validateEmptyMsg,
   validateInput,
   validatePing,
@@ -35,6 +39,8 @@ import { BusyError } from '../core/guard';
 import type { Guard, Who } from '../core/guard';
 import { Lobby } from '../core/Lobby';
 import type { LobbyResult } from '../core/Lobby';
+import type { PlatformLink } from '../core/platform';
+import type { Verified } from '../core/platform';
 import { RoomMetrics } from '../core/metrics';
 import type { MetricsRegistry, RoomMetricsSnapshot } from '../core/metrics';
 import {
@@ -48,6 +54,16 @@ import {
 import type { RuntimeConfig } from '../core/options';
 import { RumbleMatch } from '../core/RumbleMatch';
 import { TickLoop } from '../core/TickLoop';
+import type { TestRegistry } from '../core/testRegistry';
+import { drawArena, evaluateStart } from '../core/testSession';
+import type {
+  MatchRecord,
+  SessionMemberView,
+  StartDecision,
+  StartOptions,
+  TestSession,
+  TestSessionConfig,
+} from '../core/testSession';
 
 /** More than this many invalid messages inside the window gets the client disconnected. */
 export const INVALID_LIMIT = 20;
@@ -67,6 +83,11 @@ export const FLOOD_WINDOW_MS = 5000;
 /** A finished match keeps its room this long waiting for a rematch. */
 const RESULTS_LINGER_MS = 10 * 60 * 1000;
 const CODE_ATTEMPTS = 64;
+/** Preset signals: a burst of this many, then one per `SIGNAL_REFILL_MS` (excess is dropped, never punished). */
+export const SIGNAL_BURST = 4;
+export const SIGNAL_REFILL_MS = 1000;
+/** How long the platform's answer about who may hear whom is trusted before it is asked again. */
+export const FILTER_REFRESH_MS = 30_000;
 
 interface Peer {
   client: Client;
@@ -78,6 +99,9 @@ interface Peer {
   invalidAt: number[];
   lastResyncAt: number;
   kicked: boolean;
+  /** Preset-signal rate limit (token bucket). */
+  signalTokens: number;
+  signalAt: number;
   /** Sustained-rate flood detection: messages since `floodSince`. */
   floodCount: number;
   floodSince: number;
@@ -88,9 +112,40 @@ export interface RoomDeps {
   metrics: MetricsRegistry;
   /** Admission control of this process (capacity, budget, per-client limits). */
   guard: Guard;
+  /** The optional link to the player platform (tickets are verified before the room sees a join; results are reported from here). */
+  platform?: PlatformLink;
   /** Room codes currently in use by this process (checked before the matchmaker's own lookup). */
   usedCodes: Set<string>;
+  /** The founder-controlled test session, when the control plane is enabled (docs/ops/CONTROL_CENTRE.md). */
+  tests?: TestRegistry;
   log?: (message: string) => void;
+}
+
+/** What the control plane sees of the test room: everything it needs, nothing secret about a player. */
+export interface TestRoomView {
+  id: string;
+  createdAt: string;
+  config: TestSessionConfig;
+  phase: string;
+  roomCode: string;
+  countdownMs: number | null;
+  waitingForSlot: boolean;
+  members: SessionMemberView[];
+  counts: {
+    target: number;
+    connected: number;
+    ready: number;
+    inRoom: number;
+    extra: number;
+    botsExpected: number;
+    botsIfStartedNow: number;
+    disconnected: number;
+  };
+  start: { strict: StartDecision; fewer: StartDecision };
+  running: MatchRecord | null;
+  matches: MatchRecord[];
+  telemetryRejected: number;
+  room: RoomMetricsSnapshot;
 }
 
 /** What logs and metrics call a room: the first 8 hex digits of the code's SHA-256 (the code itself is a secret). */
@@ -104,6 +159,16 @@ export function whoOf(options: unknown): Who {
   const w = o._who;
   if (!w || typeof w.ip !== 'string') return { ip: 'internal', gid: null, internal: true };
   return { ip: w.ip, gid: parseGuestId(w.gid) };
+}
+
+/**
+ * A seat admitted with a verified ticket shows the PLATFORM nickname whatever name the client typed (identity is separate from the
+ * editable display name), so that is the name the join options are validated with. Guests: unchanged.
+ */
+export function withVerifiedName(options: unknown): unknown {
+  const o = typeof options === 'object' && options !== null ? (options as Record<string, unknown>) : null;
+  const acct = o?._acct as { name?: unknown } | undefined;
+  return o && acct && typeof acct.name === 'string' ? { ...o, name: acct.name } : options;
 }
 
 /** A guard refusal becomes the error the client's SDK throws (HTTP 503 / 429, the message carries code + retry time). */
@@ -148,10 +213,23 @@ export class RumbleRoom extends Room {
   private lastActivityAt = performance.now();
   private slotNoticeAt = -Infinity;
   private guardStarted = false;
+  /** Makes a platform match id unique per ROOM instance (room codes are reused over time; the platform's first report wins). */
+  private readonly nonce = randomBytes(4).toString('hex');
+  private matchStartedAt = '';
+  /** Who may receive whose preset signals, from the platform's filter (verified senders only), refreshed every 30 s. */
+  private filterCache = new Map<string, { senderAllowed: boolean; recipients: Set<string> }>();
+  private filterAt = -Infinity;
+  /** Set only in a founder-controlled test session. */
+  private session: TestSession | null = null;
+  private pendingStart: {
+    override: { allowFewer: boolean; allowUnready: boolean };
+    arena: string;
+    random: boolean;
+  } | null = null;
 
   /** Validates join options before a seat is reserved (and before an empty room could be created for nothing). */
   static override async onAuth(_token: string, options: unknown): Promise<unknown> {
-    const parsed = parseJoinOptions(options);
+    const parsed = parseJoinOptions(withVerifiedName(options));
     if (!parsed.ok) throw new ServerError(ErrorCode.APPLICATION_ERROR, parsed.error);
     return parsed.value;
   }
@@ -198,6 +276,7 @@ export class RumbleRoom extends Room {
       },
       () => performance.now(),
     );
+    this.attachTestSession(options);
     this.registerMessages();
     this.housekeeping = setInterval(() => this.lobbyTick(), 50);
     deps.metrics.register(this.code, () => this.snapshot());
@@ -216,8 +295,37 @@ export class RumbleRoom extends Room {
     throw new ServerError(ErrorCode.APPLICATION_ERROR, 'could not allocate a room code');
   }
 
+  /**
+   * A room opened by the control plane is the founder's test room. Only a server-internal creation can say so (`_test` is stripped from every
+   * client's options and the call must carry no `_who`), and only for the session id the registry itself issued.
+   */
+  private attachTestSession(options: unknown): void {
+    const id = (options as { _test?: unknown } | null)?._test;
+    if (typeof id !== 'string' || !whoOf(options).internal) return;
+    const session = this.deps?.tests?.claim(id, this.code) ?? null;
+    if (!session) throw new ServerError(ErrorCode.APPLICATION_ERROR, 'no such test session');
+    this.session = session;
+    // the room outlives its players (everybody may leave and come back): only the founder's `close` ends a test room
+    this.autoDispose = false;
+    this.applyTestConfig(session.config);
+    this.deps?.guard.setExclusive(this.code);
+  }
+
+  private applyTestConfig(c: TestSessionConfig): void {
+    this.lobby.configureControlled(
+      { humans: c.humans, bots: c.bots, label: c.label, telemetry: true },
+      {
+        arenaId: c.arena === 'random' ? this.lobby.settings.arenaId : c.arena,
+        game: c.mode,
+        durationSec: c.durationSec,
+        botDifficulty: c.difficulty,
+        friendlyFire: c.friendlyFire,
+      },
+    );
+  }
+
   override onJoin(client: Client, options: unknown): void {
-    const parsed = parseJoinOptions(options);
+    const parsed = parseJoinOptions(withVerifiedName(options));
     if (!parsed.ok) throw new ServerError(ErrorCode.APPLICATION_ERROR, parsed.error);
     // a public room only takes players who asked for ITS mode (the matchmaker already filters; this is the backstop)
     const wanted = parseQuickMode((options as { mode?: unknown } | null)?.mode);
@@ -229,12 +337,26 @@ export class RumbleRoom extends Room {
     } catch (e) {
       throw toServerError(e);
     }
-    const joined = this.lobby.join(client.sessionId, parsed.value);
+    // `_acct` is stamped by the matchmaking wrapper after it verified a ticket (clients cannot send `_` options): the seat then
+    // belongs to that platform player and shows the platform nickname; no ticket = a guest with the name they typed
+    const acct = ((options as { _acct?: Verified } | null)?._acct ?? null) as Verified | null;
+    const name = acct ? validatePlayerName(acct.name) : parsed.value.name;
+    if (name === null) {
+      this.deps?.guard.connectionClosed(who);
+      throw new ServerError(ErrorCode.APPLICATION_ERROR, 'invalid ticket');
+    }
+    const joined = this.lobby.join(client.sessionId, {
+      name,
+      characterId: parsed.value.characterId,
+      accountId: acct?.sub ?? null,
+      restricted: acct?.restricted ?? false,
+    });
     if (!joined.ok) {
       this.deps?.guard.connectionClosed(who);
       throw new ServerError(ErrorCode.APPLICATION_ERROR, joined.message);
     }
     this.touch();
+    if (this.session) this.session.record('member_joined', this.session.memberId(client.sessionId));
     this.peers.set(client.sessionId, {
       client,
       who,
@@ -247,6 +369,8 @@ export class RumbleRoom extends Room {
       floodSince: performance.now(),
       lastResyncAt: -Infinity,
       kicked: false,
+      signalTokens: SIGNAL_BURST,
+      signalAt: performance.now(),
     });
     this.sendWelcome(this.peers.get(client.sessionId)!);
     this.broadcastLobby();
@@ -263,6 +387,7 @@ export class RumbleRoom extends Room {
     if (this.lobby.phase !== 'playing' || match.ended || !isReconnectableClose(code)) return;
     match.disconnect(peer.seat);
     this.metrics.drops++;
+    this.session?.noteDrop(client.sessionId);
     this.deps?.log?.(
       `room ${this.tag}: seat ${peer.seat} dropped (close ${code ?? 'none'}); reserved ${this.rt.reconnectSeconds}s`,
     );
@@ -293,6 +418,7 @@ export class RumbleRoom extends Room {
     if (!member) return;
     this.lobby.setBotControlled(member.sessionId, true);
     this.metrics.botTakeovers++;
+    this.session?.noteBotTakeover(member.sessionId);
     this.deps?.log?.(`room ${this.tag}: a bot plays seat ${seat} for ${member.name}`);
     if (!this.disposed) this.broadcastLobby();
   }
@@ -306,6 +432,10 @@ export class RumbleRoom extends Room {
     this.deps?.log?.(`room ${this.tag}: seat ${peer.seat ?? '-'} reconnected`);
     if (peer.seat !== null) this.match?.connect(peer.seat); // the same fighter, where it stands: nothing is reset
     this.lobby.setConnected(client.sessionId, true);
+    if (this.session) {
+      this.session.noteReconnect(client.sessionId);
+      this.session.noteConnected(this.lobby.members.filter((m) => m.connected).length);
+    }
     this.broadcastLobby();
     this.sendWelcome(peer);
     if (this.match && peer.seat !== null) this.sendKeyframe(peer);
@@ -322,6 +452,7 @@ export class RumbleRoom extends Room {
     if (peer.seat !== null && this.match && this.lobby.phase === 'playing')
       this.match.replaceWithBot(peer.seat);
     this.lobby.leave(client.sessionId);
+    this.session?.record('member_left', this.session.memberId(client.sessionId), { phase: this.lobby.phase });
     if (!this.disposed) this.broadcastLobby();
   }
 
@@ -333,6 +464,11 @@ export class RumbleRoom extends Room {
     this.housekeeping = this.lingerTimer = null;
     this.deps?.metrics.unregister(this.code);
     this.deps?.usedCodes.delete(this.code);
+    if (this.session) {
+      this.session.record('session_closed');
+      this.deps?.guard.setExclusive(null);
+      this.deps?.tests?.released(this.code);
+    }
     if (this.guardStarted) this.deps?.guard.roomDisposed(this.code);
     this.deps?.log?.(`room ${this.tag} disposed`);
   }
@@ -380,7 +516,10 @@ export class RumbleRoom extends Room {
       const ready = validateReady(raw);
       if (!ready) return this.invalid(peer);
       this.touch();
-      this.lobbyAction(peer, this.lobby.setReady(client.sessionId, ready.ready));
+      const res = this.lobby.setReady(client.sessionId, ready.ready);
+      if (res.ok && this.session)
+        this.session.record('member_ready', this.session.memberId(client.sessionId), { ready: ready.ready });
+      this.lobbyAction(peer, res);
     });
 
     this.onMessage(MSG.start, (client, raw) => {
@@ -412,6 +551,31 @@ export class RumbleRoom extends Room {
       this.lobbyAction(peer, this.lobby.updateSettings(client.sessionId, patch.value));
     });
 
+    // opt-in beta telemetry: read only in a founder-controlled test session; anywhere else it is an unknown message like any other
+    this.onMessage(MSG.telemetry, (client, raw) => {
+      const peer = this.count(client);
+      if (!peer) return;
+      const session = this.session;
+      if (!session) {
+        this.metrics.unknownMessages++;
+        return this.invalid(peer);
+      }
+      const t = validateTelemetry(raw);
+      if (!t) {
+        session.telemetryRejected++;
+        return this.invalid(peer);
+      }
+      session.addTelemetry(client.sessionId, t, performance.now());
+    });
+
+    this.onMessage(MSG.signal, (client, raw) => {
+      const peer = this.count(client);
+      if (!peer) return;
+      const msg = validateSignalMsg(raw);
+      if (!msg) return this.invalid(peer);
+      void this.relaySignal(peer, msg.id);
+    });
+
     // Anything else (unknown type, a position, a kill, a team, a seed ...) has no handler: counted and ignored.
     this.onMessage('*', (client) => {
       const peer = this.count(client);
@@ -419,6 +583,92 @@ export class RumbleRoom extends Room {
       this.metrics.unknownMessages++;
       this.invalid(peer);
     });
+  }
+
+  // ---------------------------------------------------------------- preset signals (decision MP-SIG)
+
+  /**
+   * Relays one preset signal. What a signal may be and who hears it: `SIGNAL_DEFS` (lobby while waiting; during a match to
+   * everybody, or to teammates only for team signals, never in Free-for-All). The sender's tile for a ping is attached HERE. A
+   * per-seat token bucket drops the excess silently. For a verified sender the platform's filter (mutes, blocks, restrictions)
+   * decides which verified recipients hear it; if the platform cannot answer, presets are delivered (they cannot carry content).
+   */
+  private async relaySignal(peer: Peer, id: string): Promise<void> {
+    const member = this.lobby.find(peer.client.sessionId);
+    const def = SIGNAL_DEFS.find((d) => d.id === id);
+    if (!member || !def) return;
+    const playing = this.lobby.phase === 'playing' && this.match !== null && peer.seat !== null;
+    const team = this.lobby.settings.game === 'team';
+    const toAll = playing ? def.where.includes('match') : def.where.includes('lobby');
+    const toTeam = playing && team && def.where.includes('team');
+    if (!toAll && !toTeam)
+      return this.reject(peer, 'signal_not_allowed', 'That signal is not available right now.');
+    // refill, then spend one token
+    const now = performance.now();
+    peer.signalTokens = Math.min(SIGNAL_BURST, peer.signalTokens + (now - peer.signalAt) / SIGNAL_REFILL_MS);
+    peer.signalAt = now;
+    if (peer.signalTokens < 1) {
+      this.metrics.signalsLimited++;
+      return;
+    }
+    peer.signalTokens -= 1;
+    this.touch();
+    const state = this.match?.state ?? null;
+    const me = playing && state && peer.seat !== null ? state.players[peer.seat] : undefined;
+    const out: SignalInMsg = {
+      id,
+      seat: playing ? peer.seat : null,
+      name: member.name,
+      x: def.kind === 'ping' && me ? me.x : null,
+      y: def.kind === 'ping' && me ? me.y : null,
+      tick: playing && state ? state.tick : null,
+    };
+    const filter = member.accountId ? await this.filterFor(member.accountId) : null;
+    if (filter && !filter.senderAllowed)
+      return this.reject(peer, 'signal_restricted', 'You cannot send signals right now.');
+    for (const other of this.peers.values()) {
+      if (other === peer || other.kicked) continue;
+      const m = this.lobby.find(other.client.sessionId);
+      if (!m || !m.connected) continue;
+      if (
+        !toAll &&
+        !(
+          toTeam &&
+          me &&
+          state &&
+          peer.seat !== null &&
+          other.seat !== null &&
+          state.players[other.seat]?.team === me.team
+        )
+      )
+        continue;
+      if (filter && m.accountId && !filter.recipients.has(m.accountId)) {
+        this.metrics.signalsFiltered++;
+        continue;
+      }
+      this.sendTo(other, MSG.signalIn, out);
+      this.metrics.signalsRelayed++;
+    }
+  }
+
+  /** The platform's answer for one verified sender (fresh for `FILTER_REFRESH_MS`); null = unknown (not configured / outage). */
+  private async filterFor(
+    senderId: string,
+  ): Promise<{ senderAllowed: boolean; recipients: Set<string> } | null> {
+    const platform = this.deps?.platform;
+    if (!platform?.reporting) return null;
+    const cached = this.filterCache.get(senderId);
+    if (cached && performance.now() - this.filterAt < FILTER_REFRESH_MS) return cached;
+    const ids = this.lobby.members
+      .map((m) => m.accountId)
+      .filter((x): x is string => x !== null && x !== senderId);
+    const fresh = await platform.filter(senderId, ids);
+    if (fresh) {
+      this.filterCache.set(senderId, fresh);
+      this.filterAt = performance.now();
+      return fresh;
+    }
+    return cached ?? null; // an outage keeps the last answer, or delivers presets when there never was one
   }
 
   private count(client: Client): Peer | undefined {
@@ -488,7 +738,12 @@ export class RumbleRoom extends Room {
     const guard = this.deps?.guard;
     const idleMs = (this.deps?.runtime.limits.lobbyIdleSec ?? Infinity) * 1000;
     const phase = this.lobby.phase;
-    if ((phase === 'lobby' || phase === 'results') && performance.now() - this.lastActivityAt > idleMs) {
+    // a controlled test room lives until the founder closes it (the control plane owns its lifetime)
+    if (
+      !this.session &&
+      (phase === 'lobby' || phase === 'results') &&
+      performance.now() - this.lastActivityAt > idleMs
+    ) {
       this.deps?.log?.(`room ${this.tag}: closed after ${Math.round(idleMs / 1000)} s without activity`);
       this.closeWith('idle', 'This room was closed because nobody used it for a long time.', CLOSE.idle);
       return;
@@ -497,9 +752,24 @@ export class RumbleRoom extends Room {
     if (r.begin) {
       // the server runs only so many matches at once (CPU budget, playing rooms, event-loop health): wait for a slot
       const d = guard?.requestStart(this.code, this.lobby.botsToFill) ?? { ok: true };
+      if (!d.ok && this.session) return this.testSlotRefused(guard!, d);
       if (!d.ok) return this.waitForSlot(guard!, d);
       this.beginMatch();
     } else if (r.changed) this.broadcastLobby();
+  }
+
+  /** A controlled test could not get its slot (another match is running): back to the lobby, the founder is told and tries again. */
+  private testSlotRefused(guard: Guard, d: ReturnType<Guard['requestStart']>): void {
+    guard.cancelStart(this.code);
+    this.lobby.controlCancel();
+    this.pendingStart = null;
+    this.session?.record('start_refused', undefined, { reason: d.reason ?? 'busy' });
+    for (const p of this.peers.values())
+      this.sendTo(p, MSG.notice, {
+        code: 'test_not_started',
+        message: 'The test could not start because the server is busy. The test host will try again.',
+      } satisfies NoticeMsg);
+    this.broadcastLobby();
   }
 
   /** No free match slot: keep the countdown held, say so (at most every 10 s), and give up after `startWaitMaxSec`. */
@@ -577,6 +847,7 @@ export class RumbleRoom extends Room {
       this.deps?.log?.(`room ${this.tag}: could not build the match: ${String(e)}`);
       this.lobby.abort();
       this.deps?.guard.matchEnded(this.code);
+      this.session?.record('match_failed', undefined, { reason: 'build' });
       for (const p of this.peers.values()) {
         this.sendTo(p, MSG.notice, {
           code: 'match_failed',
@@ -587,6 +858,19 @@ export class RumbleRoom extends Room {
       return;
     }
     this.match = match;
+    if (this.session) {
+      const humans = this.lobby.members.length;
+      const start = this.pendingStart;
+      this.pendingStart = null;
+      this.session.startMatch({
+        humans,
+        bots: seats.length - humans,
+        arena: s.arenaId,
+        arenaWasRandom: start?.random ?? false,
+        override: start?.override ?? { allowFewer: false, allowUnready: false },
+        connected: this.lobby.members.filter((m) => m.connected).length,
+      });
+    }
     for (const m of this.lobby.members) {
       const peer = this.peers.get(m.sessionId);
       if (!peer || m.seat === null) continue;
@@ -595,6 +879,10 @@ export class RumbleRoom extends Room {
     }
     void this.lock();
     this.metrics.matchesStarted++;
+    this.filterCache.clear(); // a new match asks the platform afresh who may hear whom
+    this.filterAt = -Infinity;
+    this.matchStartedAt = new Date().toISOString();
+    this.reportToPlatform('started', match);
     this.broadcastLobby();
     for (const peer of this.peers.values()) {
       this.sendWelcome(peer);
@@ -631,13 +919,76 @@ export class RumbleRoom extends Room {
     if (last) this.sendFrames(last);
     const results = match.results();
     this.lastResults = results;
+    this.reportToPlatform('finished', match, results);
     for (const peer of this.peers.values()) this.sendTo(peer, MSG.results, results);
     this.lobby.endMatch();
     this.deps?.guard.matchEnded(this.code);
     this.touch();
     this.metrics.matchesFinished++;
+    this.session?.finishMatch({
+      endTick: results.tick,
+      resultRows: results.players.length,
+      connectedAtEnd: this.lobby.members.filter((m) => m.connected).length,
+    });
     this.broadcastLobby();
-    this.lingerTimer = setTimeout(() => void this.disconnect(), RESULTS_LINGER_MS);
+    if (!this.session) this.lingerTimer = setTimeout(() => void this.disconnect(), RESULTS_LINGER_MS);
+  }
+
+  // ---------------------------------------------------------------- results to the platform (trusted, server-signed)
+
+  /**
+   * Reports the match to the player platform, only when at least one seat belongs to a VERIFIED player (a guest-only match is not
+   * reported: there is nobody to record it for). Built entirely from the server's own state; a client cannot influence it. Fire and
+   * forget: `PlatformLink.report` never throws and never waits for the platform.
+   */
+  private reportToPlatform(kind: 'started' | 'finished', match: RumbleMatch, results?: ResultsMsg): void {
+    const platform = this.deps?.platform;
+    if (!platform?.reporting || !this.lobby.members.some((m) => m.accountId !== null)) return;
+    try {
+      const s = this.lobby.settings;
+      const participants = match.state.players.map((p, seat) => {
+        const member = this.lobby.members.find((m) => m.seat === seat);
+        return {
+          seat,
+          ...(member?.accountId ? { playerId: member.accountId } : {}),
+          name: p.name,
+          isBot: !member,
+          ...(p.team >= 0 ? { team: p.team } : {}),
+        };
+      });
+      const common = {
+        matchId: `${match.descriptor.matchId}:${this.nonce}`,
+        game: s.game,
+        arenaId: s.arenaId,
+        ...(this.lobby.isPrivate ? { roomCode: this.code } : {}),
+        seats: MATCH_SEATS,
+        startedAt: this.matchStartedAt || new Date().toISOString(),
+        participants,
+      };
+      if (kind === 'started' || !results) return platform.report('started', common);
+      const num = (v: unknown): number | undefined =>
+        typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+      platform.report('finished', {
+        ...common,
+        endedAt: new Date().toISOString(),
+        durationSec: Math.min(7200, Math.max(0, Math.round(results.tick / 60))),
+        results: results.players.map((r) => ({
+          seat: r.seat,
+          ...(num(r.placement) !== undefined ? { placement: num(r.placement) } : {}),
+          ...(num(r.kills) !== undefined ? { kills: num(r.kills) } : {}),
+          ...(num(r.deaths) !== undefined ? { deaths: num(r.deaths) } : {}),
+          ...(num(r.assists) !== undefined ? { assists: num(r.assists) } : {}),
+          ...(num(r.botKills) !== undefined ? { botKills: num(r.botKills) } : {}),
+          ...(num(r.botDeaths) !== undefined ? { botDeaths: num(r.botDeaths) } : {}),
+          ...(num(r.botAssists) !== undefined ? { botAssists: num(r.botAssists) } : {}),
+          ...(typeof r.controlledByBotAtEnd === 'boolean'
+            ? { controlledByBotAtEnd: r.controlledByBotAtEnd }
+            : {}),
+        })),
+      });
+    } catch (e) {
+      this.deps?.log?.(`room ${this.tag}: could not report to the platform: ${String(e)}`); // never affects the match
+    }
   }
 
   // ---------------------------------------------------------------- messages out
@@ -704,6 +1055,133 @@ export class RumbleRoom extends Room {
     }
   }
 
+  // ---------------------------------------------------------------- the founder's control plane (test sessions only)
+
+  /** Everything the control plane shows about the test room. */
+  testView(): TestRoomView {
+    const session = this.session;
+    if (!session) throw new Error('not a test room');
+    const roomMembers = this.lobby.members.map((m) => ({
+      sessionId: m.sessionId,
+      name: m.name,
+      ready: m.ready,
+      connected: m.connected,
+      botControlled: m.botControlled,
+      verified: m.accountId !== null,
+      seat: m.seat,
+    }));
+    const cfg = session.config;
+    const other = this.deps?.guard.otherMatchRunning(this.code) ?? false;
+    const dec = (o: StartOptions): StartDecision =>
+      evaluateStart(cfg, this.lobby.phase, roomMembers, o, other);
+    const connected = roomMembers.filter((m) => m.connected).length;
+    const v = this.lobby.view(this.code, null);
+    return {
+      id: session.id,
+      createdAt: session.createdAt,
+      config: cfg,
+      phase: this.lobby.phase,
+      roomCode: this.code,
+      countdownMs: v.countdownMs,
+      waitingForSlot: v.waitingForSlot === true,
+      members: session.members(roomMembers),
+      counts: {
+        target: cfg.humans,
+        connected,
+        ready: roomMembers.filter((m) => m.ready).length,
+        inRoom: roomMembers.length,
+        extra: Math.max(0, roomMembers.length - cfg.humans),
+        botsExpected: cfg.bots,
+        botsIfStartedNow: this.lobby.botsToFill,
+        disconnected: roomMembers.length - connected,
+      },
+      start: { strict: dec({}), fewer: dec({ allowFewer: true }) },
+      running: session.running,
+      matches: session.matches,
+      telemetryRejected: session.telemetryRejected,
+      room: this.snapshot(),
+    };
+  }
+
+  /** The founder changes the test (stage, mode, preset ...): lobby only. */
+  testConfigure(c: TestSessionConfig): { ok: true } | { ok: false; message: string } {
+    if (!this.session) return { ok: false, message: 'not a test room' };
+    if (this.lobby.phase !== 'lobby')
+      return { ok: false, message: 'The test can only be changed in the lobby.' };
+    this.session.reconfigure(c);
+    this.applyTestConfig(c);
+    this.touch();
+    this.broadcastLobby();
+    return { ok: true };
+  }
+
+  /** The founder starts the test match. Strict by default; the two overrides are explicit and recorded. */
+  testStart(o: StartOptions): StartDecision {
+    const session = this.session;
+    if (!session) throw new Error('not a test room');
+    const members = this.lobby.members.map((m) => ({ connected: m.connected, ready: m.ready }));
+    const other = this.deps?.guard.otherMatchRunning(this.code) ?? false;
+    const d = evaluateStart(session.config, this.lobby.phase, members, o, other);
+    if (!d.ok) {
+      session.record('start_refused', undefined, { reason: d.refusal ?? 'refused' });
+      return d;
+    }
+    const random = session.config.arena === 'random';
+    const arena = random ? drawArena((n) => randomInt(n)) : session.config.arena;
+    this.lobby.setArena(arena);
+    this.pendingStart = {
+      override: { allowFewer: o.allowFewer === true, allowUnready: o.allowUnready === true },
+      arena,
+      random,
+    };
+    const res = this.lobby.controlStart();
+    if (!res.ok) {
+      this.pendingStart = null;
+      return { ...d, ok: false, message: res.message };
+    }
+    session.record('countdown_started', undefined, { humans: d.humans, bots: d.bots });
+    this.touch();
+    this.broadcastLobby();
+    return d;
+  }
+
+  testCancel(): { ok: true } | { ok: false; message: string } {
+    const res = this.lobby.controlCancel();
+    if (!res.ok) return { ok: false, message: res.message };
+    this.deps?.guard.cancelStart(this.code);
+    this.pendingStart = null;
+    this.session?.record('countdown_cancelled');
+    this.broadcastLobby();
+    return { ok: true };
+  }
+
+  /** After a match: everybody back to the lobby, same room, same people, fresh ready marks. */
+  testToLobby(): { ok: true } | { ok: false; message: string } {
+    const res = this.lobby.controlToLobby();
+    if (!res.ok) return { ok: false, message: res.message };
+    this.afterRematch();
+    this.session?.returnedToLobby();
+    this.touch();
+    this.broadcastLobby();
+    return { ok: true };
+  }
+
+  /** The founder removes one player from the lobby (by the opaque id the control plane shows). */
+  testRemove(memberId: string): boolean {
+    const sid = this.session?.sessionOf(memberId);
+    const peer = sid ? this.peers.get(sid) : undefined;
+    if (!peer || !this.session) return false;
+    this.session.record('member_removed', memberId);
+    this.kick(peer, 'The test host removed you from this test.', CLOSE.idle);
+    return true;
+  }
+
+  /** Ends the test: everybody is told and disconnected, the room goes away. */
+  testClose(): void {
+    this.closeWith('test_closed', 'The test session was closed by the test host.', CLOSE.idle);
+    void this.disconnect();
+  }
+
   // ---------------------------------------------------------------- metrics
 
   private snapshot(): RoomMetricsSnapshot {
@@ -735,6 +1213,9 @@ export class RumbleRoom extends Room {
         messagesIn: m.messagesIn,
         invalidMessages: m.invalidMessages,
         unknownMessages: m.unknownMessages,
+        signalsRelayed: m.signalsRelayed,
+        signalsLimited: m.signalsLimited,
+        signalsFiltered: m.signalsFiltered,
         rejectedActions: m.rejectedActions,
         resyncsServed: m.resyncsServed,
         resyncsLimited: m.resyncsLimited,

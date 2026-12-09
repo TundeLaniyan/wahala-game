@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <title>WAHALA! Control Centre</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the controls</a>
+
+    <div id="banners">
+      <div id="auth-banner" class="banner bad" role="alert" hidden>
+        <strong>Not signed in.</strong>
+        Open the Control Centre from the address printed by the launcher.
+      </div>
+      <div id="conn-banner" class="banner bad" role="alert" hidden>
+        <strong>Control Centre not reachable</strong> &mdash; is <code>npm run beta:tunnel</code> still
+        running?
+        <span class="muted">The data below is the last data received and is greyed out.</span>
+      </div>
+    </div>
+
+    <header class="topbar" aria-label="Infrastructure status">
+      <div class="topbar-row">
+        <div class="topbar-title">
+          <h1>WAHALA! Control Centre</h1>
+          <span class="muted">Founder-only beta test console</span>
+        </div>
+        <button type="button" id="stop-btn" class="btn danger">Safe stop</button>
+      </div>
+
+      <ul class="pills" aria-label="Infrastructure">
+        <li class="pill" id="pill-tunnel" data-s="unknown">
+          <span class="pill-icon" aria-hidden="true">?</span><span class="pill-text">Tunnel</span>
+        </li>
+        <li class="pill" id="pill-match" data-s="unknown">
+          <span class="pill-icon" aria-hidden="true">?</span><span class="pill-text">Match server</span>
+        </li>
+        <li class="pill" id="pill-platform" data-s="unknown">
+          <span class="pill-icon" aria-hidden="true">?</span><span class="pill-text">Accounts</span>
+        </li>
+        <li class="pill" id="pill-db" data-s="unknown">
+          <span class="pill-icon" aria-hidden="true">?</span><span class="pill-text">Database</span>
+        </li>
+        <li class="pill" id="pill-email" data-s="unknown">
+          <span class="pill-icon" aria-hidden="true">?</span
+          ><span class="pill-text">Cloudflare email check</span>
+        </li>
+      </ul>
+
+      <dl class="meta">
+        <div class="meta-item meta-addr">
+          <dt>Public address</dt>
+          <dd>
+            <code id="tunnel-url">not available</code>
+            <button type="button" id="copy-url" class="btn small" disabled>Copy</button>
+          </dd>
+        </div>
+        <div class="meta-item">
+          <dt>Game version</dt>
+          <dd>
+            <code id="build-commit">not available</code>
+            <span id="build-branch" class="muted"></span>
+            <span id="build-dirty" class="tag warn" hidden>dirty: uncommitted changes</span>
+          </dd>
+        </div>
+        <div class="meta-item">
+          <dt>Up for</dt>
+          <dd class="num" id="uptime">not available</dd>
+        </div>
+      </dl>
+    </header>
+
+    <main id="main">
+      <div id="warnings" class="callout warn" hidden aria-live="polite">
+        <h2 class="callout-title"><span aria-hidden="true">&#9888;</span> Needs your attention</h2>
+        <ul id="warnings-list"></ul>
+      </div>
+
+      <!-- 3. Pick the test -->
+      <details class="card" id="sec-pick" open>
+        <summary><h2>Pick the test</h2></summary>
+        <div class="card-body">
+          <p class="hint" id="pick-note">Choose how many real people you are testing with.</p>
+          <div id="presets" class="presets" role="group" aria-label="Test capacity"></div>
+
+          <form id="config-form" class="config" autocomplete="off" novalidate>
+            <h3>Match configuration</h3>
+            <p class="hint" id="config-note"></p>
+            <div class="config-grid">
+              <fieldset>
+                <legend>Mode</legend>
+                <label class="choice"
+                  ><input type="radio" name="mode" value="deathmatch" checked /> Free-for-All</label
+                >
+                <label class="choice"><input type="radio" name="mode" value="team" /> Team Rumble</label>
+                <label class="choice sub"
+                  ><input type="checkbox" id="friendly-fire" />
+                  <span>Friendly fire <span class="muted">(Team only)</span></span></label
+                >
+              </fieldset>
+
+              <div class="field">
+                <label for="arena">Arena</label>
+                <select id="arena">
+                  <option value="random">Random</option>
+                </select>
+              </div>
+
+              <fieldset>
+                <legend>Duration</legend>
+                <label class="choice"
+                  ><input type="radio" name="duration" value="180" checked /> 3 min
+                  <span class="muted">(default)</span></label
+                >
+                <label class="choice"><input type="radio" name="duration" value="300" /> 5 min</label>
+              </fieldset>
+
+              <div class="field">
+                <label for="difficulty">Bot difficulty</label>
+                <select id="difficulty">
+                  <option value="standard">Standard (normal)</option>
+                </select>
+              </div>
+
+              <fieldset class="wide">
+                <legend>Evidence</legend>
+                <label class="choice"
+                  ><input type="radio" name="evidence" value="real" checked /> Real people
+                  <span class="muted">(default)</span></label
+                >
+                <label class="choice"
+                  ><input type="radio" name="evidence" value="simulated" /> Simulated clients &mdash; load
+                  harness</label
+                >
+                <p class="hint tight">A test filed as SIMULATED never counts as real-human acceptance.</p>
+              </fieldset>
+            </div>
+
+            <details class="advanced" id="advanced">
+              <summary>Advanced: custom humans / bots</summary>
+              <div class="advanced-body">
+                <div class="field narrow">
+                  <label for="custom-humans">Humans (1&ndash;32)</label>
+                  <input id="custom-humans" type="number" inputmode="numeric" min="1" max="32" value="6" />
+                </div>
+                <div class="field narrow">
+                  <label for="custom-bots">Bots (0&ndash;31)</label>
+                  <input id="custom-bots" type="number" inputmode="numeric" min="0" max="31" value="20" />
+                </div>
+                <button type="button" id="custom-apply" class="btn">Apply custom test</button>
+                <p id="custom-msg" class="hint tight" role="status" aria-live="polite"></p>
+              </div>
+            </details>
+          </form>
+        </div>
+      </details>
+
+      <!-- 4. Test lobby -->
+      <details class="card" id="sec-lobby" open>
+        <summary><h2>Test lobby</h2></summary>
+        <div class="card-body">
+          <p id="lobby-empty" class="empty">
+            No test room is open. Pick a test above to open it; nobody can join until you do.
+          </p>
+
+          <div id="lobby-live" hidden>
+            <div class="lobby-head">
+              <div class="stats" id="lobby-stats" aria-label="Counts">
+                <div class="stat">
+                  <div class="stat-label">Humans connected</div>
+                  <div class="stat-value num" id="stat-connected">0 / 0</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">Ready</div>
+                  <div class="stat-value num" id="stat-ready">0 / 0</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">Bots</div>
+                  <div class="stat-value num" id="stat-bots">0</div>
+                  <div class="stat-sub num" id="stat-bots-now"></div>
+                </div>
+                <div class="stat stat-phase">
+                  <div class="stat-label">Phase</div>
+                  <div><span id="phase-badge" class="badge" data-k="lobby">Lobby</span></div>
+                  <div class="stat-sub" id="phase-sub"></div>
+                </div>
+              </div>
+              <div
+                id="meter"
+                class="meter"
+                role="progressbar"
+                aria-label="Humans connected and ready"
+                aria-valuemin="0"
+                aria-valuemax="1"
+                aria-valuenow="0"
+              >
+                <span class="meter-conn" id="meter-conn"></span>
+                <span class="meter-ready" id="meter-ready"></span>
+              </div>
+              <p class="legend-line">
+                <span class="swatch s-ready" aria-hidden="true"></span> ready
+                <span class="swatch s-conn" aria-hidden="true"></span> connected, not ready
+                <span class="swatch s-empty" aria-hidden="true"></span> still to join
+              </p>
+            </div>
+
+            <div class="roomcode">
+              <button type="button" id="room-reveal" class="btn small" aria-expanded="false">
+                Reveal room code
+              </button>
+              <span id="room-code-wrap" hidden>
+                <code id="room-code" class="roomcode-value"></code>
+                <button type="button" id="room-copy" class="btn small">Copy</button>
+              </span>
+              <span class="muted"
+                >The room code is a secret of this test: share it only with the people you invited.</span
+              >
+            </div>
+
+            <div class="actions">
+              <div class="action-row">
+                <button type="button" id="start-btn" class="btn primary big" disabled>START</button>
+                <span id="start-msg" class="start-msg"></span>
+              </div>
+              <div class="action-row">
+                <button type="button" id="fewer-btn" class="btn big" disabled>
+                  Start with fewer humans (recorded as incomplete)
+                </button>
+                <span id="fewer-msg" class="start-msg muted"></span>
+              </div>
+              <label class="choice"
+                ><input type="checkbox" id="allow-unready" /> even if some players are not ready</label
+              >
+              <div class="action-row wrap">
+                <button type="button" id="cancel-btn" class="btn" hidden>Cancel countdown</button>
+                <button type="button" id="back-btn" class="btn" hidden>Return to lobby</button>
+                <button type="button" id="rematch-btn" class="btn" hidden>Rematch with same settings</button>
+                <button type="button" id="close-btn" class="btn danger">Close test</button>
+              </div>
+              <p class="hint tight">
+                Next capacity: after a match, Return to lobby, then click another capacity button above.
+                Nothing starts or escalates by itself.
+              </p>
+            </div>
+
+            <h3>Players</h3>
+            <div class="table-wrap">
+              <table class="stack" id="members-table">
+                <caption class="sr-only">
+                  Players in the test room
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Player</th>
+                    <th scope="col">Ready</th>
+                    <th scope="col">Connection</th>
+                    <th scope="col">Drops / reconnects</th>
+                    <th scope="col">Device</th>
+                    <th scope="col">FPS</th>
+                    <th scope="col">Ping (RTT)</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="members-body"></tbody>
+              </table>
+            </div>
+            <p id="members-empty" class="empty" hidden>Nobody has joined yet.</p>
+
+            <div id="matches-wrap" hidden>
+              <h3>Matches in this test</h3>
+              <div class="table-wrap">
+                <table class="stack" id="matches-table">
+                  <caption class="sr-only">
+                    Match records
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Match</th>
+                      <th scope="col">Humans (start / target)</th>
+                      <th scope="col">Bots</th>
+                      <th scope="col">Target</th>
+                      <th scope="col">Completed</th>
+                      <th scope="col">Drops</th>
+                      <th scope="col">Peak humans</th>
+                    </tr>
+                  </thead>
+                  <tbody id="matches-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 5. Live monitoring -->
+      <details class="card" id="sec-monitor" open>
+        <summary><h2>Live monitoring</h2></summary>
+        <div class="card-body">
+          <p class="hint">
+            Last 3 minutes, one sample per second. Shaded bands are matches in play. Traffic shown is the
+            game's own application traffic, not your household internet use.
+          </p>
+          <div id="spark-grid" class="spark-grid"></div>
+
+          <h3>Containers</h3>
+          <div class="table-wrap">
+            <table class="stack" id="docker-table">
+              <caption class="sr-only">
+                Docker containers
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Service</th>
+                  <th scope="col">State</th>
+                  <th scope="col">CPU</th>
+                  <th scope="col">Memory</th>
+                </tr>
+              </thead>
+              <tbody id="docker-body"></tbody>
+            </table>
+          </div>
+          <p class="hint tight" id="docker-note"></p>
+        </div>
+      </details>
+
+      <!-- 6. Testers -->
+      <details class="card" id="sec-testers" open>
+        <summary><h2>Testers</h2></summary>
+        <div class="card-body">
+          <div id="restart-callout" class="callout warn" hidden>
+            <p>
+              <span aria-hidden="true">&#9888;</span> Cloudflare's email list is fixed when the tunnel opens.
+              These people can't get in until you stop and start again (new address, new links). Add everyone
+              for the whole campaign before you start.
+            </p>
+          </div>
+
+          <form id="add-form" class="add-form">
+            <label for="add-emails">Paste email addresses (commas, spaces or new lines)</label>
+            <textarea id="add-emails" rows="3" spellcheck="false" autocomplete="off"></textarea>
+            <div class="action-row">
+              <button type="submit" class="btn primary" id="add-btn">Add</button>
+              <span id="add-result" class="muted" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+          <div id="add-lists" class="add-lists"></div>
+
+          <div class="tester-toolbar">
+            <div class="field narrow wide-ish">
+              <label for="tester-filter">Filter testers</label>
+              <input id="tester-filter" type="search" autocomplete="off" spellcheck="false" />
+            </div>
+            <p id="tester-summary" class="summary num" aria-live="polite"></p>
+          </div>
+
+          <div class="table-wrap">
+            <table class="stack" id="testers-table">
+              <caption class="sr-only">
+                Testers
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Progress</th>
+                  <th scope="col">Last seen</th>
+                  <th scope="col">On Cloudflare list</th>
+                  <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="testers-body"></tbody>
+            </table>
+          </div>
+          <p id="testers-empty" class="empty" hidden></p>
+          <p class="hint tight">
+            Emails and invitation links are shown only on this page and are never saved by it.
+          </p>
+        </div>
+      </details>
+
+      <!-- 7. Reports & history -->
+      <details class="card" id="sec-history" open>
+        <summary><h2>Reports &amp; history</h2></summary>
+        <div class="card-body">
+          <p class="hint">
+            <strong>SIMULATED results never count as real-human acceptance.</strong> They show what the server
+            does under load; only a test with real people on real phones can pass that gate.
+          </p>
+          <ul class="legend" aria-label="Verdicts">
+            <li><span class="verdict" data-v="PASS">&#10003; PASS</span> every measured limit was met</li>
+            <li>
+              <span class="verdict" data-v="WARNING">&#9888; WARNING</span> a limit was crossed; look at the
+              report
+            </li>
+            <li>
+              <span class="verdict" data-v="FAIL">&#10005; FAIL</span> a limit was broken or the match failed
+            </li>
+            <li>
+              <span class="verdict" data-v="INCOMPLETE">&#9675; INCOMPLETE</span> fewer humans than planned,
+              or cut short
+            </li>
+          </ul>
+          <p class="download-line">
+            <a id="history-csv" href="/api/tests/history.csv" download>Download history.csv</a>
+            <span class="muted">(every test, one row each)</span>
+          </p>
+          <div class="table-wrap">
+            <table class="stack" id="history-table">
+              <caption class="sr-only">
+                Test history, newest first
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Capacity</th>
+                  <th scope="col">Evidence</th>
+                  <th scope="col">Verdict</th>
+                  <th scope="col">Humans (actual / target)</th>
+                  <th scope="col">Peak</th>
+                  <th scope="col">CPU p95</th>
+                  <th scope="col">Min tick</th>
+                  <th scope="col">RTT p95</th>
+                  <th scope="col">Report</th>
+                </tr>
+              </thead>
+              <tbody id="history-body"></tbody>
+            </table>
+          </div>
+          <p id="history-empty" class="empty" hidden>No test has been filed yet.</p>
+
+          <div id="report-view" class="report" hidden>
+            <div class="report-head">
+              <h3 id="report-title">Report</h3>
+              <button type="button" id="report-close" class="btn small">Close report</button>
+            </div>
+            <pre id="report-pre" tabindex="0"></pre>
+          </div>
+        </div>
+      </details>
+
+      <!-- 8. Harness -->
+      <details class="card" id="sec-harness" open>
+        <summary><h2>Simulated test (headless harness)</h2></summary>
+        <div class="card-body">
+          <p class="hint">
+            Runs computer-made network clients against the real server to measure load. These are simulated
+            clients, not people: the report is filed as SIMULATED.
+          </p>
+          <div class="harness-row">
+            <div class="field narrow wide-ish">
+              <label for="harness-preset">Capacity</label>
+              <select id="harness-preset"></select>
+            </div>
+            <div class="field narrow">
+              <label for="harness-drop">Simulated drop (s, 0 = none)</label>
+              <input id="harness-drop" type="number" inputmode="numeric" min="0" max="120" value="0" />
+            </div>
+            <button type="button" id="harness-run" class="btn primary">Run simulated test</button>
+            <button type="button" id="harness-cancel" class="btn" disabled>Cancel</button>
+          </div>
+          <p id="harness-status" class="harness-status" role="status" aria-live="polite">Idle.</p>
+        </div>
+      </details>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <div id="confirm-body" class="dialog-body"></div>
+        <div class="dialog-actions">
+          <button type="submit" value="cancel" id="confirm-cancel" class="btn">Cancel</button>
+          <button type="submit" value="ok" id="confirm-ok" class="btn primary">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="copy-dialog" aria-labelledby="copy-title">
+      <form method="dialog">
+        <h2 id="copy-title">Copy this text</h2>
+        <p class="hint">
+          Your browser would not copy it for you. It is selected: press Ctrl+C (or &#8984;C).
+        </p>
+        <textarea id="copy-text" rows="8" readonly spellcheck="false"></textarea>
+        <div class="dialog-actions">
+          <button type="submit" class="btn primary" value="close">Done</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

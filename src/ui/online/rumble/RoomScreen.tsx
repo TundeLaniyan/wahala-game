@@ -5,6 +5,7 @@
  * and LEAVE ROOM always. Presentational: the connected screen supplies props; the server decides every rule shown here.
  */
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { CHARACTERS, DIFFICULTIES } from '../../../sim';
 import type { CharacterId, Difficulty } from '../../../sim';
 import type { ConnStatus } from '../../../net/client/types';
@@ -20,6 +21,7 @@ import {
   lobbyModel,
   modeOptions,
   roomConnectionNote,
+  controlledLine,
   roomRules,
   settingsView,
   stageOptions,
@@ -46,6 +48,15 @@ export interface RoomProps {
   onLeave(): void;
   onDismissNotice(id: number): void;
   onRetry(): void;
+  /** The opt-in "share performance details" choice of a controlled test (off by default). */
+  shareTelemetry?: boolean;
+  onShareTelemetry?(on: boolean): void;
+  /** Optional cards after the match settings (a platform build: the party strip and the quick signals). */
+  extra?: ReactNode;
+  /** Optional controls at the end of a member row, by the member's index in `lobby.members` (badge, member menu). */
+  memberExtra?: (index: number) => ReactNode;
+  /** Optional dialog layer (a platform build: the member menu). */
+  overlay?: ReactNode;
 }
 
 const fighterName = (id: string): string => CHARACTERS[id as CharacterId]?.name ?? id;
@@ -240,6 +251,7 @@ export function RoomScreen(p: RoomProps) {
     statusText = 'The servers are busy: your match starts as soon as a slot is free.';
   else if (countdown !== null) statusText = `Match starts in ${countdown}`;
   else if (auto !== null) statusText = `Starts by itself in ${auto} s`;
+  else if (p.lobby.controlled && rules.inLobby) statusText = controlledLine(p.lobby) ?? m.readyLine;
   else if (rules.showStart && rules.startReason && rules.inLobby) statusText = rules.startReason;
   else statusText = `${m.readyLine}`;
 
@@ -320,32 +332,60 @@ export function RoomScreen(p: RoomProps) {
         )}
 
         <section className="ro-card ro-who-here" aria-label="Who is in the room">
-          <div className="ro-code-row">
-            <div className="ro-code-block">
-              <small className="mn-kicker">{m.isPrivate ? 'Invite code' : 'Room code'}</small>
-              <b className="ro-code" data-testid="ro-room-code" aria-label={m.code.split('').join(' ')}>
-                {m.code}
-              </b>
+          {p.lobby.controlled && (
+            <div className="ro-test-banner" data-testid="ro-test-banner">
+              <small className="mn-kicker">Private test</small>
+              <b>{p.lobby.controlled.label}</b>
+              <p className="ro-sub" data-testid="ro-test-line">
+                {controlledLine(p.lobby)}
+              </p>
+              <p className="ro-sub">
+                The test host starts the match and chooses its rules. Press Ready, then wait.
+              </p>
+              {p.lobby.controlled.telemetry && p.onShareTelemetry && (
+                <label className="ro-check" data-testid="ro-telemetry">
+                  <input
+                    type="checkbox"
+                    checked={!!p.shareTelemetry}
+                    onChange={(e) => p.onShareTelemetry?.(e.target.checked)}
+                  />
+                  <span>
+                    Share performance details with the test host (frame rate and ping only; no name, no
+                    address). Off unless you tick it.
+                  </span>
+                </label>
+              )}
             </div>
-            <div className="ro-copy">
-              <button
-                type="button"
-                className="mn-btn mn-secondary small"
-                data-testid="ro-copy-code"
-                onClick={() => copy('code')}
-              >
-                {copied === 'code' ? 'Copied' : 'Copy code'}
-              </button>
-              <button
-                type="button"
-                className="mn-btn mn-secondary small"
-                data-testid="ro-copy-link"
-                onClick={() => copy('link')}
-              >
-                {copied === 'link' ? 'Copied' : 'Copy link'}
-              </button>
+          )}
+          {/* a founder-controlled test room's code is the host's secret: it is not rendered at all (the `hidden` attribute lost to the row's display rule) */}
+          {!p.lobby.controlled && (
+            <div className="ro-code-row">
+              <div className="ro-code-block">
+                <small className="mn-kicker">{m.isPrivate ? 'Invite code' : 'Room code'}</small>
+                <b className="ro-code" data-testid="ro-room-code" aria-label={m.code.split('').join(' ')}>
+                  {m.code}
+                </b>
+              </div>
+              <div className="ro-copy">
+                <button
+                  type="button"
+                  className="mn-btn mn-secondary small"
+                  data-testid="ro-copy-code"
+                  onClick={() => copy('code')}
+                >
+                  {copied === 'code' ? 'Copied' : 'Copy code'}
+                </button>
+                <button
+                  type="button"
+                  className="mn-btn mn-secondary small"
+                  data-testid="ro-copy-link"
+                  onClick={() => copy('link')}
+                >
+                  {copied === 'link' ? 'Copied' : 'Copy link'}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
           <span className="ro-visually-hidden" role="status" aria-live="polite" data-testid="ro-copy-live">
             {copied === 'code'
               ? 'Code copied.'
@@ -369,7 +409,7 @@ export function RoomScreen(p: RoomProps) {
           )}
 
           <ul className="ro-members" data-testid="ro-members" aria-label="Players in the room">
-            {m.rows.map((r) => (
+            {m.rows.map((r, i) => (
               <li
                 key={r.key}
                 className="ro-member"
@@ -394,6 +434,7 @@ export function RoomScreen(p: RoomProps) {
                     </Tag>
                   ))}
                 </span>
+                {p.memberExtra?.(i)}
               </li>
             ))}
           </ul>
@@ -414,6 +455,7 @@ export function RoomScreen(p: RoomProps) {
             </p>
           )}
         </section>
+        {p.extra}
       </div>
 
       <span className="ro-visually-hidden" role="status" aria-live="polite" data-testid="ro-live">
@@ -471,6 +513,7 @@ export function RoomScreen(p: RoomProps) {
           </div>
         </div>
       )}
+      {p.overlay}
     </ScreenFrame>
   );
 }
