@@ -23,6 +23,7 @@
  *
  * Flags (start): --port N (local edge port, default 18080), --rebuild (rebuild images and the page), --testers a@x,b@y (adds them first),
  * --tunnel-protocol quic|http2 (cloudflared's transport; http2 if QUIC/UDP is blocked), --cloudflared-arg ARG (extra argument, repeatable),
+ * --hide-credentials (the Terminal prints no private links, invite codes or Control Centre key: for screen sharing; the double-click launcher uses it),
  * --keep-awake=false (macOS: do not hold the laptop awake), --without-cloudflare-email-check (NOT recommended: only our own locks remain).
  * Test-only: --simulate-tunnel HOST (a local TLS stand-in for Cloudflare), --simulate-email-check enforce|broken, env BETA_TUNNEL_CLOUDFLARED (the program to run).
  */
@@ -37,12 +38,14 @@ import {
   allowedMailArgs,
   allowedMailSupport,
   buildCloudflaredArgs,
+  credentialLines,
   extractTunnelUrl,
   isInviteCode,
   newInviteCode,
   newProbePath,
   newToken,
   parseEmails,
+  panelLineUrl,
   parseVersion,
   redactEmails,
   renderGateConf,
@@ -98,6 +101,7 @@ function parseArgs(argv) {
     else if (a === '--control-port') o.controlPort = Number(argv[++i]);
     else if (a === '--panel-port') o.panelPort = Number(argv[++i]);
     else if (a === '--no-open') o.noOpen = true;
+    else if (a === '--hide-credentials') o.hideCredentials = true;
     else if (a === '--rebuild') o.rebuild = true;
     else if (a === '--reset-data') o.resetData = true;
     else if (a === '--testers') o.testers = argv[++i];
@@ -837,7 +841,7 @@ async function cmdStart(o) {
     out(`A test is already running (started ${existing.started}); no second tunnel is opened.`);
     if (existing.panelPort && existing.panelToken) {
       const link = panelLink(existing);
-      out(`Control Centre (this computer only):\n  ${link}`);
+      out(`Control Centre (this computer only):\n  ${panelLineUrl(link, o.hideCredentials)}`);
       if (!o.noOpen) openBrowser(link);
       return;
     }
@@ -1042,7 +1046,7 @@ async function cmdStart(o) {
   const leak = await checkControlNotPublic(origin, simulate);
   out(`   ${leak.ok ? 'PASS' : 'FAIL'}  ${leak.text}`);
   if (!leak.ok) return shutdown('the control plane is reachable through the tunnel', 1);
-  printSummary({ origin, testers, port, emailCheck, panelUrl });
+  printSummary({ origin, testers, port, emailCheck, panelUrl, hide: !!o.hideCredentials });
   if (!o.noOpen) openBrowser(panelUrl);
   // stay in the foreground: the tunnel and the services live as long as this window does
   await new Promise(() => undefined);
@@ -1163,14 +1167,15 @@ async function checkEmailProtection(origin, simulate) {
   }
 }
 
-function printSummary({ origin, testers, port, emailCheck, panelUrl }) {
+function printSummary({ origin, testers, port, emailCheck, panelUrl, hide = false }) {
   const rows = serviceStates() ?? [];
   out('\n' + '='.repeat(78));
   out(bold('THE TEST IS RUNNING'));
   out('='.repeat(78));
   out(
-    `\nControl Centre (YOUR page: choose the test size, start matches, read reports; this computer only):\n  ${bold(panelUrl)}`,
+    `\nControl Centre (YOUR page: choose the test size, start matches, read reports; this computer only):\n  ${bold(panelLineUrl(panelUrl, hide))}`,
   );
+  if (hide) out('  (it opens by itself; to see its private link again, in a second Terminal window:  npm run beta:tunnel:panel)');
   out(`\nWebsite (temporary, changes every time you start):\n  ${bold(origin)}`);
   if (emailCheck)
     out(
@@ -1180,12 +1185,7 @@ function printSummary({ origin, testers, port, emailCheck, panelUrl }) {
     out(
       '\n!! Cloudflare email check: OFF (you chose --without-cloudflare-email-check). Only the links, invite codes and tickets protect this test.',
     );
-  out('\nSend each tester THEIR OWN link (it opens the door; do not share it):');
-  for (const [email, t] of Object.entries(testers)) out(`  ${email}\n    ${testerLink(origin, t.token)}`);
-  const invites = readInvites();
-  out('\nAnd ONE WAHALA! invite code each (typed in the game, after opening the link):');
-  for (const c of invites) out(`  ${c}`);
-  out('  Make more:  npm run beta:tunnel:invite -- new     (give one code to one person)');
+  for (const line of credentialLines({ origin, testers, invites: readInvites(), hide })) out(line);
   out('\nHealth:');
   for (const r of rows) out(`  ${r.service.padEnd(9)} ${r.state}${r.health ? ` (${r.health})` : ''}`);
   out(`  entrance   127.0.0.1:${port} (this computer only; the tunnel is the only way in)`);

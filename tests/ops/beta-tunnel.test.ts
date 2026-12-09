@@ -11,6 +11,7 @@ import {
   allowedMailArgs,
   allowedMailSupport,
   buildCloudflaredArgs,
+  credentialLines,
   extractTunnelUrl,
   helpMentionsAllowedMail,
   isInviteCode,
@@ -19,6 +20,7 @@ import {
   newInviteCode,
   newProbePath,
   newToken,
+  panelLineUrl,
   parseEmails,
   parseVersion,
   redactEmails,
@@ -304,5 +306,34 @@ describe('the launcher command `check` (no Docker, no network)', () => {
     const r = run(join(dir, 'does-not-exist'));
     expect(r.code).toBe(1);
     expect(r.text).toMatch(/not installed/);
+  });
+});
+
+describe('what the Terminal prints about credentials (docs/ops/MAC_FIRST_TEST.md)', () => {
+  const origin = 'https://a-b-c.trycloudflare.com';
+  const token = 'a1'.repeat(16);
+  const testers = { 'ada@example.com': { id: 't1', token }, 'bayo@example.org': { id: 't2', token: 'b2'.repeat(16) } };
+  const invites = ['wb-0123456789abcdef', 'wb-fedcba9876543210'];
+  const panel = 'http://127.0.0.1:18091/?k=' + 'c3'.repeat(16);
+
+  it('by default prints every private link, email and invite code (unchanged behaviour)', () => {
+    const text = credentialLines({ origin, testers, invites, hide: false }).join('\n');
+    expect(text).toContain('Send each tester THEIR OWN link');
+    expect(text).toContain(`ada@example.com\n    ${testerLink(origin, token)}`);
+    expect(text).toContain('  wb-0123456789abcdef');
+    expect(text).toContain('  wb-fedcba9876543210');
+    expect(text).toContain('npm run beta:tunnel:invite -- new');
+    expect(panelLineUrl(panel, false)).toBe(panel);
+  });
+
+  it('with --hide-credentials prints no email, private link, invite code or Control Centre key', () => {
+    const text = credentialLines({ origin, testers, invites, hide: true }).join('\n');
+    expect(text).toContain('Testers on the list: 2');
+    expect(text).toContain('Copy invitation');
+    for (const secret of ['ada@example.com', 'bayo@example.org', token, 'b2'.repeat(16), '__enter', 'wb-0123456789abcdef', 'wb-fedcba9876543210', 'k='])
+      expect(text).not.toContain(secret);
+    const shown = panelLineUrl(panel, true);
+    expect(shown).toBe('http://127.0.0.1:18091/');
+    expect(shown).not.toContain('c3'.repeat(16));
   });
 });

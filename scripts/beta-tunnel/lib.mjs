@@ -141,6 +141,30 @@ export function renderTunnelEnv({
 /** The private link for one tester: opens the gate, then redirects to the game. */
 export const testerLink = (url, token) => `${url}/__enter?k=${token}`;
 
+/**
+ * The Terminal lines that carry credentials in the "THE TEST IS RUNNING" summary (docs/ops/MAC_FIRST_TEST.md). Default: every tester's private
+ * link and every invite code, exactly as before. With `hide` (--hide-credentials, which the double-click launcher uses): counts only, no
+ * email, no private link, no invite code, so a screen share, a screenshot or a pasted Terminal never carries a way in. The Control Centre's
+ * "Copy invitation" is the way to send an invitation either way.
+ */
+export function credentialLines({ origin, testers, invites, hide }) {
+  const entries = Object.entries(testers);
+  if (hide)
+    return [
+      `\nTesters on the list: ${entries.length}. Their private links and invite codes are NOT printed in this window (--hide-credentials).`,
+      '  Send each person their own invitation from the Control Centre: Testers > "Copy invitation".',
+    ];
+  const lines = ['\nSend each tester THEIR OWN link (it opens the door; do not share it):'];
+  for (const [email, t] of entries) lines.push(`  ${email}\n    ${testerLink(origin, t.token)}`);
+  lines.push('\nAnd ONE WAHALA! invite code each (typed in the game, after opening the link):');
+  for (const c of invites) lines.push(`  ${c}`);
+  lines.push('  Make more:  npm run beta:tunnel:invite -- new     (give one code to one person)');
+  return lines;
+}
+
+/** The Control Centre address for the Terminal: with `hide`, without its private key (`?k=...`); the browser is opened with the full link. */
+export const panelLineUrl = (panelUrl, hide) => (hide ? String(panelUrl).replace(/\?k=[^\s]*/, '') : panelUrl);
+
 /** `2.24.0`, `v2.29.1-desktop.1`, `Docker Compose version v5.6.1` -> [major, minor, patch] or null. */
 export function parseVersion(text) {
   const m = /(\d+)\.(\d+)(?:\.(\d+))?/.exec(String(text ?? ''));
