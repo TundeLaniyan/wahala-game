@@ -1,0 +1,287 @@
+{
+  "schema": 1,
+  "id": "20261209-143824-connectivity-m1",
+  "generatedAt": "2026-12-09T14:41:29.305Z",
+  "final": true,
+  "evidence": "simulated",
+  "realHumanAcceptance": false,
+  "verdict": "FAIL",
+  "measured": "FAIL",
+  "reasons": [
+    {
+      "level": "FAIL",
+      "code": "tick_rate",
+      "message": "The tick rate fell to 46 Hz (limit 50)."
+    },
+    {
+      "level": "FAIL",
+      "code": "step_time",
+      "message": "Simulation step time (p99) reached 50.9 ms (fail at 16 ms)."
+    },
+    {
+      "level": "WARNING",
+      "code": "step_time",
+      "message": "Simulation step time (p99) reached 50.9 ms (warning at 12 ms)."
+    },
+    {
+      "level": "FAIL",
+      "code": "timer_lateness",
+      "message": "Tick timer lateness (p99) reached 56.7 ms (fail at 50 ms)."
+    },
+    {
+      "level": "WARNING",
+      "code": "timer_lateness",
+      "message": "Tick timer lateness (p99) reached 56.7 ms (warning at 20 ms)."
+    },
+    {
+      "level": "WARNING",
+      "code": "event_loop",
+      "message": "Event-loop delay (p99) reached 70.1 ms (warning at 40 ms)."
+    },
+    {
+      "level": "WARNING",
+      "code": "dropped_ticks",
+      "message": "4 simulation tick(s) were dropped."
+    }
+  ],
+  "build": {
+    "commit": "c1e515d9",
+    "dirty": false,
+    "branch": "claude/wahala-mac-first-test-v1",
+    "frontendBuiltAt": "2026-12-09T14:37:05.164Z"
+  },
+  "capacity": {
+    "preset": "connectivity",
+    "label": "Connectivity Test",
+    "targetHumans": 2,
+    "targetBots": 30,
+    "totalSeats": 32
+  },
+  "actual": {
+    "humansAtStart": 2,
+    "botsAtStart": 30,
+    "peakSimultaneousHumans": 2,
+    "connectedAtEnd": 2,
+    "belowTarget": false,
+    "startedWithOverride": {
+      "allowFewer": false,
+      "allowUnready": false
+    }
+  },
+  "match": {
+    "n": 1,
+    "startedAt": "2026-12-09T14:38:24.553Z",
+    "endedAt": "2026-12-09T14:41:27.224Z",
+    "wallSeconds": 183,
+    "simulatedSeconds": 182.5,
+    "mode": "deathmatch",
+    "arena": "rumbleLekki",
+    "arenaWasRandom": true,
+    "configuredDurationSec": 180,
+    "difficulty": "standard",
+    "completed": true,
+    "resultRows": 32,
+    "returnedToLobby": true,
+    "failure": null
+  },
+  "server": {
+    "samples": 182,
+    "cpuPercent": {
+      "mean": 38.8,
+      "p95": 55.7,
+      "max": 87.1
+    },
+    "rssMb": {
+      "mean": 156.7,
+      "p95": 160.8,
+      "max": 160.8
+    },
+    "stepP99Ms": {
+      "mean": 16.1,
+      "p95": 26.7,
+      "max": 50.9
+    },
+    "latenessP99Ms": {
+      "mean": 7.1,
+      "p95": 23.3,
+      "max": 56.7
+    },
+    "loopP99Ms": {
+      "mean": 10.2,
+      "p95": 20.2,
+      "max": 70.1
+    },
+    "tick": {
+      "targetHz": 60,
+      "meanHz": 60,
+      "minHz": 46,
+      "secondsBelowWarn": 1,
+      "longestBelowWarnSec": 1,
+      "droppedTicks": 4
+    },
+    "restartDetected": false
+  },
+  "docker": {
+    "rumble": {
+      "cpuPercent": {
+        "mean": 38.7,
+        "p95": 56.2,
+        "max": 71.5
+      },
+      "memMb": {
+        "mean": 107.4,
+        "p95": 111.8,
+        "max": 118.2
+      },
+      "memLimitMb": 1024
+    },
+    "platform": {
+      "cpuPercent": {
+        "mean": 0.3,
+        "p95": 0.5,
+        "max": 0.5
+      },
+      "memMb": {
+        "mean": 19.9,
+        "p95": 20.6,
+        "max": 20.8
+      },
+      "memLimitMb": 384
+    },
+    "db": {
+      "cpuPercent": {
+        "mean": 1.1,
+        "p95": 7.1,
+        "max": 7.2
+      },
+      "memMb": {
+        "mean": 22.4,
+        "p95": 24.4,
+        "max": 24.4
+      },
+      "memLimitMb": 768
+    },
+    "edge": {
+      "cpuPercent": {
+        "mean": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "memMb": {
+        "mean": 7.9,
+        "p95": 8.2,
+        "max": 8.2
+      },
+      "memLimitMb": 128
+    }
+  },
+  "network": {
+    "traffic": {
+      "available": true,
+      "seconds": 181,
+      "outKBps": 20.3,
+      "outMbit": 0.17,
+      "inMsgsPerSec": 22.2,
+      "inputsAccepted": 3612,
+      "inputsStale": 0,
+      "staleRatio": 0,
+      "invalidMessages": 0,
+      "kicks": 0
+    },
+    "disconnections": {
+      "drops": 0,
+      "reconnects": 0,
+      "reconnectSuccess": null,
+      "botTakeovers": 0
+    },
+    "clientMeasured": {
+      "rtt": {
+        "p50Ms": 0.7,
+        "p95Ms": 32.5,
+        "jitterMs": 1.3
+      }
+    }
+  },
+  "clients": {
+    "available": true,
+    "reporting": 2,
+    "of": 2,
+    "fps": {
+      "mean": null,
+      "worstMean": null,
+      "worstMin": null
+    },
+    "frameP95Ms": {
+      "worst": null
+    },
+    "rtt": {
+      "p50Ms": 0.7,
+      "p95Ms": 32.5,
+      "jitterMs": 1.3
+    },
+    "loadMs": {
+      "mean": null,
+      "worst": null
+    },
+    "errors": 0,
+    "devices": {
+      "other": 2
+    },
+    "browsers": {
+      "other": 2
+    }
+  },
+  "errors": {
+    "matchServerFailures": 0,
+    "containerRestarts": 0,
+    "edgeServerErrors": 0,
+    "edgeRefused": 0
+  },
+  "harness": null,
+  "unavailable": [
+    "Your household internet bandwidth is not measured: the traffic shown is the game's own application traffic from the match server.",
+    "The server cannot see a phone's screen: responsiveness is judged from the server-side input counters and the optional telemetry."
+  ],
+  "knownLimitations": [
+    "SIMULATED: the humans were headless network clients written for load testing, not people on phones. This is not real-human or physical-device acceptance.",
+    "One laptop, one home connection, one Cloudflare quick tunnel: this measures this setup, not a hosted server."
+  ],
+  "recommendedNext": {
+    "preset": "connectivity",
+    "reason": "Simulated clients cannot clear a real-human stage. Repeat this stage with real people before moving up."
+  },
+  "thresholds": {
+    "version": 1,
+    "about": "Measurable limits the Control Centre uses to turn one test's measurements into PASS / WARNING / FAIL. Defaults are the monitoring rules of ops/monitoring/rules.mjs (themselves taken from docs/CITY_RUMBLE_ONLINE.md section 7 and docs/ops/CAPACITY.md: tick budget 16.7 ms at 60 Hz, one process = one core). They are STARTING values for supervised tests, not proven service levels: change them for your own runs by putting a file with the same shape (any subset of keys) at ops/beta/tunnel-state/thresholds.json. A metric the test could not measure is listed as unavailable and never guessed.",
+    "server": {
+      "cpuWarnPercent": 70,
+      "cpuFailPercent": 90,
+      "rssWarnMb": 800,
+      "rssFailMb": 1000,
+      "stepP99WarnMs": 12,
+      "stepP99FailMs": 16,
+      "latenessP99WarnMs": 20,
+      "latenessP99FailMs": 50,
+      "loopP99WarnMs": 40,
+      "loopP99FailMs": 100,
+      "tickHzWarn": 58,
+      "tickHzFail": 50,
+      "droppedTicksWarn": 1,
+      "droppedTicksFail": 60,
+      "sustainedOverloadSeconds": 5
+    },
+    "network": {
+      "rttP95WarnMs": 250,
+      "rttP95FailMs": 600,
+      "jitterWarnMs": 60,
+      "staleInputRatioWarn": 0.02,
+      "staleInputRatioFail": 0.1,
+      "reconnectSuccessFailBelow": 0.5
+    },
+    "client": {
+      "fpsWarnBelow": 30,
+      "fpsFailBelow": 15,
+      "errorsWarnAtLeast": 1
+    }
+  }
+}

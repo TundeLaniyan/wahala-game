@@ -14,6 +14,8 @@ You host the game on **your own laptop** and invited players anywhere in Nigeria
 
 ## 1. What you need on the Mac (once, about 20 minutes)
 
+> For the first two-person test with the Control Centre use [MAC_FIRST_TEST.md](MAC_FIRST_TEST.md): it names the branch to check out (`claude/wahala-mac-first-test-v1`; the `git checkout` line below is from the earlier tunnel-only work).
+
 | Install | How | Check it worked |
 | --- | --- | --- |
 | **Docker Desktop** (free for personal use and small teams) | download from docker.com, open it, wait until it says "running" | `docker --version` |

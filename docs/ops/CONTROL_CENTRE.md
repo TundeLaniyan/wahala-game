@@ -11,6 +11,8 @@ public offline game on GitHub Pages.
 > never reported as such. Whether remote people on real phones can play with 32 humans is exactly what *you* find out by running the
 > ladder; nothing in this repository claims it already passed.
 
+> **First real test on a Mac (two humans + 30 bots): follow [MAC_FIRST_TEST.md](MAC_FIRST_TEST.md)**, a one-page procedure with the exact steps, the stop procedure and the known risks.
+
 ## 1. Start (one command)
 
 ```bash
