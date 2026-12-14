@@ -75,13 +75,15 @@ const enemiesAlive = (s: GameState): { id: number; kind: string }[] =>
   s.players.filter((p) => p.id > 0 && p.alive).map((p) => ({ id: p.id, kind: p.enemyKind ?? '' }));
 
 describe('the registry', () => {
-  it('has the five tests requiring review in the founder’s order and the fifteen completed ones, unique ids, one-line objectives', () => {
+  it('has the five tests requiring review in the founder’s order (then the two Generator Arsenal tests) and the fifteen completed ones, unique ids, one-line objectives', () => {
     expect(entriesOf('review').map((e) => e.id)).toEqual([
       'suddenDeath',
       'identifyPlayer',
       'teamBlastFfOff',
       'teamBlastFfOn',
       'teamBlastOverlap',
+      'arsenalClassic',
+      'arsenalRumble',
     ]);
     expect(entriesOf('completed').map((e) => e.id)).toEqual([
       'cityRumble',
@@ -100,7 +102,7 @@ describe('the registry', () => {
       'pursuit',
       'flashlight',
     ]);
-    expect(LAB_ENTRIES).toHaveLength(20);
+    expect(LAB_ENTRIES).toHaveLength(22);
     expect(new Set(LAB_ENTRIES.map((e) => e.id)).size).toBe(LAB_ENTRIES.length);
     for (const e of LAB_ENTRIES) {
       expect(e.title.length).toBeGreaterThan(2);

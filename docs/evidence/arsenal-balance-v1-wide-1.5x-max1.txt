@@ -1,0 +1,28 @@
+
+A. Mixed 4-seat lobbies (2 x standard + quick-fuse + wide-area), all 9 standard arenas x 40 matches, standard bots
+standard   seats  720  win  26.3% [23.2%..29.6%] (fair 25.0%)  own-blast deaths  13.5%  gens/seat 14.4  kills/seat 0.65  survive 31s   (two seats per match)
+quickFuse  seats  360  win  23.3% [19.3%..28.0%] (fair 25.0%)  own-blast deaths  19.4%  gens/seat 14.7  kills/seat 0.72  survive 27s
+wideArea   seats  360  win  20.6% [16.7%..25.0%] (fair 25.0%)  own-blast deaths   7.8%  gens/seat 7.9  kills/seat 0.41  survive 32s
+
+A2. Per arena win share (fair = 25 % per seat; standard has two seats)  | corridor index
+danfoBusPark           standard/seat  27.5%  quick  27.5%  wide  15.0%   corridor 66.2%
+balogunMarket          standard/seat  23.8%  quick  17.5%  wide  27.5%   corridor 67.2%
+lekkiRoadworks         standard/seat  27.5%  quick  27.5%  wide  15.0%   corridor 66.2%
+oshodiInterchange      standard/seat  27.5%  quick  17.5%  wide  22.5%   corridor 58.8%
+ajegunleBackstreets    standard/seat  23.8%  quick  27.5%  wide  20.0%   corridor 67.2%
+lagoonJetty            standard/seat  25.0%  quick  27.5%  wide  20.0%   corridor 53.8%
+surulerePowerYard      standard/seat  31.3%  quick  17.5%  wide  17.5%   corridor 66.2%
+yabaAfterDark          standard/seat  25.0%  quick  30.0%  wide  20.0%   corridor 51.5%
+thirdMainland          standard/seat  25.0%  quick  17.5%  wide  27.5%   corridor 46.7%
+
+B. Duels (2 seats, sides alternate): decisive win share of the first named
+standard v quickFuse   matches 180  draws 1  first wins 89 / second wins 90  first share of decided 49.7% [42.5%..57.0%]
+standard v wideArea    matches 180  draws 6  first wins 115 / second wins 59  first share of decided 66.1% [58.8%..72.7%]
+quickFuse v wideArea   matches 180  draws 5  first wins 94 / second wins 81  first share of decided 53.7% [46.3%..60.9%]
+
+D. City Rumble rumbleLagosIsland, 8 fighters, 12 matches, rotating kinds (fair = equal kills and deaths)
+standard   seats 32  kills/seat 7.00  deaths/seat 5.25  K/D 1.33
+quickFuse  seats 32  kills/seat 5.63  deaths/seat 5.44  K/D 1.03
+wideArea   seats 32  kills/seat 2.44  deaths/seat 4.75  K/D 0.51
+
+(116 s)

@@ -3,7 +3,7 @@
  * generator I am about to place, can a rival escape it, how big is a rival's safe region, and
  * the "distance to the enemy" field that keeps bots progressing instead of camping.
  */
-import { DIRS, DIR_VEC, Tile, squareFootprint } from '../sim';
+import { DIRS, DIR_VEC, Tile, arsenalFuseTicks, arsenalRange, arsenalSpecOf, squareFootprint } from '../sim';
 import type { Dir, Observation, Player } from '../sim';
 import { blastReach, isRadial, radialTiles } from './blast';
 import { overBudget, spend } from './context';
@@ -37,13 +37,18 @@ export function searchSlots(c: Ctx, horizonTicks: number, step: number, cap = LA
 export function myRange(c: Ctx): number {
   const { me, obs } = c.world;
   const weak = me.curse?.kind === 'weakFire' && obs.tick < me.curse.until;
-  return weak ? Math.min(me.range, obs.config.generator.weakFireRange) : me.range;
+  return arsenalRange(
+    arsenalSpecOf(me),
+    weak ? Math.min(me.range, obs.config.generator.weakFireRange) : me.range,
+    obs.config.generator,
+  );
 }
 
 /** Tick at which a generator placed by me on `placeTick` would explode (remote ones use their failsafe). */
 export function explodeTickFor(c: Ctx, placeTick: number): number {
   const cfg = c.world.obs.config.generator;
-  return placeTick + (c.world.me.remote ? cfg.remoteFailsafeTicks : cfg.fuseTicks) - 1;
+  const fuse = arsenalFuseTicks(arsenalSpecOf(c.world.me), cfg); // an arsenal seat's own fuse (the baseline without one)
+  return placeTick + (c.world.me.remote ? cfg.remoteFailsafeTicks : fuse) - 1;
 }
 
 /** Square Blast radius a player's next generator would have (0 = plain plus). */
@@ -307,7 +312,8 @@ export function blastGeometry(
     if (gi < 0) continue;
     out.chainRivals += rivalsInBlast(c, obs.generators[gi]!);
     // friendly fire: a teammate caught by the chain counts against the placement like one in the blast
-    if (world.friendlyFire) out.rivals -= FRIEND_IN_BLAST * rivalsInBlast(c, obs.generators[gi]!, world.friendAt);
+    if (world.friendlyFire)
+      out.rivals -= FRIEND_IN_BLAST * rivalsInBlast(c, obs.generators[gi]!, world.friendAt);
   }
 }
 
@@ -358,7 +364,8 @@ function radialGeometry(
   }
   for (const gi of chained) {
     out.chainRivals += rivalsInBlast(c, obs.generators[gi]!);
-    if (world.friendlyFire) out.rivals -= FRIEND_IN_BLAST * rivalsInBlast(c, obs.generators[gi]!, world.friendAt);
+    if (world.friendlyFire)
+      out.rivals -= FRIEND_IN_BLAST * rivalsInBlast(c, obs.generators[gi]!, world.friendAt);
   }
 }
 
@@ -500,7 +507,6 @@ export function escapeSurvivesSealing(
   const { obs } = world;
   const w = world.board.width;
   const dist = rivalDist.length >= world.board.size ? rivalDist : new Int16Array(world.board.size);
-  const fuse = obs.config.generator.fuseTicks;
   const lastPass = esc.times.length > 0 ? esc.times[esc.times.length - 1]! : obs.tick;
   for (const r of world.near) {
     let active = 0;
@@ -520,10 +526,12 @@ export function escapeSurvivesSealing(
       const iPass = esc.times[i - 1]!;
       if (arrives > iPass + 6) continue; // I am through before he can get there
       const remote = r.remote;
+      const rSpec = arsenalSpecOf(r); // a rival's own configuration (the baseline for every ordinary seat)
+      const fuse = arsenalFuseTicks(rSpec, obs.config.generator);
       const hypo: HypoGen = {
         x: q % w,
         y: Math.floor(q / w),
-        range: r.range,
+        range: arsenalRange(rSpec, r.range, obs.config.generator),
         pierce: false,
         square: squareRadius(obs, r),
         explodeAt: remote ? arrives : arrives + fuse - 1,
@@ -558,7 +566,6 @@ export function vulnerableAt(c: Ctx, tile: number, a0: number, a1: number, step:
   const { world, profile } = c;
   const { obs } = world;
   const w = world.board.width;
-  const fuse = obs.config.generator.fuseTicks;
   const radial = isRadial(obs);
   for (const r of world.near) {
     // a rival further away than its blast reaches cannot catch me (the cross always used 7)
@@ -568,10 +575,12 @@ export function vulnerableAt(c: Ctx, tile: number, a0: number, a1: number, step:
     for (const g of obs.generators) if (g.ownerId === r.id && g.mode !== 'disabled') active++;
     if (active >= r.capacity || r.carrying !== null || r.entryUntil !== null) continue;
     const at = Math.max(obs.tick + 1, readyTick(obs, r));
+    const rSpec = arsenalSpecOf(r);
+    const fuse = arsenalFuseTicks(rSpec, obs.config.generator);
     const hypo: HypoGen = {
       x: r.x,
       y: r.y,
-      range: r.range,
+      range: arsenalRange(rSpec, r.range, obs.config.generator),
       pierce: r.hotFuel,
       square: squareRadius(obs, r),
       explodeAt: r.remote ? at : at + fuse - 1,

@@ -119,3 +119,7 @@ asks for landscape, but the pause menu shows above the rotate notice (which has 
 - **Choose How to Play**: two cards, CITY RUMBLE (flagship, first, widest) and JUNCTION BLAST (the grid mode, formerly Classic Blast). Each opens Match Setup for that game only; Back returns here. City Rumble setup: Free-for-All, Team Deathmatch, Last Player Standing, arena, fighters, bots, length. Junction Blast setup: grid arenas, players (2-4), bots, crowd throws; no City Rumble choice.
 - **Quick Start** draws once, at the tap (`rollQuickPlan(seed)`): stage 1 of 7, Free-for-All or Team Deathmatch 50 / 50, 24 (30 %) or 32 (70 %) fighters, Standard bots, 3 minutes. The loading screen names the draw. Saved match setup, fighter, audio, graphics, controls and accessibility are untouched (SX11). `?seed=N` repeats a draw; `?debug&quickplan=<stage>:<mode>:<n>` forces one (tests only).
 - Test ids kept for stability: `home-rumble`, `home-classic` (Junction Blast), `classic-setup`; new: `home-quick`, `match-loading-quick`.
+
+## Fighter & Loadout (Career & Arsenal Stage A, branch `claude/wahala-career-arsenal-v1`)
+
+The Fighter screen is now **Fighter & Loadout**: four saved slots above the fighter card, a name field, Save / Copy / Reset / Undo, the generator (Standard only unless the link has `?arsenal`), the fighter's melee and a "Standard look" note. Same six-screen language, no new gameplay button, no page scroll at 844x390, 667x375 or 915x412 (`e2e/menu.spec.ts`, `e2e/loadout.spec.ts`). Details: `docs/CAREER_ARSENAL_STAGE_A.md`.

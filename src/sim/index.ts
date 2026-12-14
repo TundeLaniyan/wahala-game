@@ -210,6 +210,17 @@ export {
   setCombatLabLevel,
 } from './systems/combatLab';
 export type { CombatLabStats } from './types';
+// the experimental generator arsenal (local-only comparison tool, docs/CAREER_ARSENAL_STAGE_A.md)
+export {
+  ARSENAL,
+  ARSENAL_KINDS,
+  arsenalFuseTicks,
+  arsenalRange,
+  arsenalSpecOf,
+  isArsenalKind,
+} from './data/arsenal';
+export type { ArsenalKind, ArsenalSpec } from './data/arsenal';
+export { arsenalAllowed, generatorFuseTotal, setSeatArsenal } from './systems/arsenal';
 // the Sudden Death test match (temporary playtest tool, decisions SD-T)
 export {
   SUDDEN_DEATH_TEST_ARENA,

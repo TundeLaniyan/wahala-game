@@ -7,6 +7,7 @@ import { DIR_VEC, tileAt } from '../grid';
 import { Tile } from '../types';
 import type { Dir, GameState, Generator, Player, SimEvent } from '../types';
 import { missionGeneratorCap } from '../mission/rules';
+import { arsenalFuseTicks, arsenalRange, arsenalSpecOf } from '../data/arsenal';
 import { activeGeneratorCount, groundedGeneratorAt, isActing, isGrounded, playersAt } from './queries';
 
 // ------------------------------------------------------------------ placement
@@ -18,7 +19,12 @@ export function canPlaceGeneratorAt(state: GameState, x: number, y: number): boo
 export function tryPlaceGenerator(state: GameState, p: Player, events: SimEvent[]): Generator | null {
   if (!isActing(state, p) || p.entryUntil !== null || p.carrying !== null) return null;
   if (p.enemyKind !== undefined) return null; // campaign enemies never use the generator economy (decision EA2)
-  if (activeGeneratorCount(state, p.id) >= p.capacity) return null;
+  const spec = arsenalSpecOf(p);
+  if (
+    activeGeneratorCount(state, p.id) >=
+    (spec.maxActive === null ? p.capacity : Math.min(p.capacity, spec.maxActive))
+  )
+    return null;
   if (activeGeneratorCount(state, p.id) >= missionGeneratorCap(state, p)) return null; // the exposed boss (BB3)
   if (!canPlaceGeneratorAt(state, p.x, p.y)) return null;
   // decision AS3: a short interval between generators, so a fast mount cannot lay a continuous trail (QUICK HANDS lifts it)
@@ -36,12 +42,12 @@ export function tryPlaceGenerator(state: GameState, p: Player, events: SimEvent[
     y: p.y,
     stepFromX: p.x,
     stepFromY: p.y,
-    range: weak ? Math.min(p.range, cfg.weakFireRange) : p.range,
+    range: arsenalRange(spec, weak ? Math.min(p.range, cfg.weakFireRange) : p.range, cfg),
     pierce: p.hotFuel,
     square: state.config.square.radiusByTier[Math.min(p.squareTier, state.config.square.maxTier)] ?? 0,
     fromSpectator: false,
     mode: remote ? 'remote' : 'timed',
-    timer: remote ? cfg.remoteFailsafeTicks : cfg.fuseTicks,
+    timer: remote ? cfg.remoteFailsafeTicks : arsenalFuseTicks(spec, cfg),
     carriedBy: null,
     carryBonusUsed: false,
     slide: null,
@@ -49,6 +55,7 @@ export function tryPlaceGenerator(state: GameState, p: Player, events: SimEvent[
     triggered: false,
     placedTick: state.tick,
   };
+  if (spec.fuseScale !== 1 && !remote) gen.fuseTotal = gen.timer; // only an arsenal generator carries its own fuse
   p.hotFuel = false; // Hot Fuel is a one-generator boost
   p.lastPlaceTick = state.tick;
   state.generators.push(gen);

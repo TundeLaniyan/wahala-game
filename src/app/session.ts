@@ -17,6 +17,7 @@ import { flags } from '../platform';
 import { installViewportGuard, rootRect } from '../platform/viewport';
 import type { ViewportGuard } from '../platform/viewport';
 import type {
+  ArsenalKind,
   CampaignLevel,
   CharacterId,
   CombatLabLevel,
@@ -40,6 +41,8 @@ import type { MenuScreen, MenuState } from './menu';
 import { routeMenuNav } from './menuNav';
 import { NULL_AUDIO } from './ports';
 import type { AudioPort, MissionHost } from './ports';
+import { arsenalEnabled } from './arsenalFlag';
+import { activeLoadout, effectiveGenerator } from './loadouts';
 import { dataSaverActive, sanitizeSettings, saveSettings } from './settings';
 import {
   parseQuickPlanOverride,
@@ -615,6 +618,10 @@ export const commands = {
     const seed = Number(new URLSearchParams(location.search).get('seed'));
     testCameraView(variant !== undefined);
     const settings = useGameStore.getState().settings;
+    // experimental generator arsenal: the active loadout's generator, only while the page enables it (else always standard)
+    const book = useGameStore.getState().loadouts.book;
+    const gen = effectiveGenerator(activeLoadout(book), arsenalEnabled());
+    controller?.setArsenalStart(gen, useGameStore.getState().arsenalLab.bots);
     loadMatch(
       'match',
       () => controller?.start(settings, Number.isFinite(seed) && seed > 0 ? seed : undefined, variant),
@@ -819,6 +826,13 @@ export const commands = {
     if (!controller?.setCombatLab(level)) return;
     audio.playUi('click');
     patch({ combatLab: level });
+  },
+  /** Experimental generator arsenal (pause-menu lab): available only when the page enables it AND the match is local. */
+  arsenalAvailable: (): boolean => arsenalEnabled() && (controller?.arsenalAvailable() ?? false),
+  setArsenal(mine: ArsenalKind, bots: boolean): void {
+    if (!arsenalEnabled() || !controller?.setArsenal(mine, bots)) return;
+    audio.playUi('click');
+    patch({ arsenalLab: { mine, bots: mine === 'standard' ? false : bots } });
   },
   resume: (): void => controller?.setPaused(false),
   skipToResults: (): void => controller?.skipToResults(),

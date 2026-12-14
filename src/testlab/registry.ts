@@ -139,6 +139,36 @@ export const LAB_ENTRIES: readonly LabEntry[] = [
     levels: false,
     launch: { kind: 'teamBlast', variant: 'overlap' },
   },
+  {
+    id: 'arsenalClassic',
+    section: 'playtest',
+    group: 'review',
+    title: 'Generator Arsenal: tight corridors (Junction Blast)',
+    objective:
+      'Pause, pick Quick-Fuse or Wide-Area under “Generator test”, resume, and trap a bot in a corridor. Switch back to Standard and repeat.',
+    lookFor:
+      'The pause menu lists each generator’s fuse, range and drawback in plain words. The chip beside the board names the one you hold. Blast warnings still show the full lane before it goes. Try “Bots use it too” for a fair comparison.',
+    launches:
+      'A real 4-player Junction Blast match (Danfo Bus Park, you and 3 bots). The experimental generators exist only here and in your local pages: never in online play, never in the public game.',
+    levels: true,
+    fighter: true,
+    launch: { kind: 'classic', arenaId: 'danfoBusPark' },
+  },
+  {
+    id: 'arsenalRumble',
+    section: 'playtest',
+    group: 'review',
+    title: 'Generator Arsenal: open streets (City Rumble)',
+    objective:
+      'Compare the three generators in the radial blasts of a small City Rumble. Switch from the pause menu.',
+    lookFor:
+      'Quick-Fuse is quick but short; Wide-Area covers more ground but you can lay only one at a time and rivals have longer to run or kick it. None should feel strictly better than Standard.',
+    launches:
+      'A real City Rumble (Lagos Island, Free-for-All, 8 fighters) through the normal match start. Local only.',
+    levels: true,
+    fighter: true,
+    launch: { kind: 'rumble', arenaId: 'rumbleLagosIsland', mode: 'deathmatch', competitors: 8 },
+  },
   // ---------------------------------------------------------------- Completed Tests (approved; still launchable)
   {
     id: 'cityRumble',

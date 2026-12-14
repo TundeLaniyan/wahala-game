@@ -113,3 +113,21 @@
   font-size: 0.78rem;
   line-height: 1.35;
 }
+
+.lab-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 0.8rem;
+}
+.lab-check input {
+  width: 20px;
+  height: 20px;
+}
+.lab-pause .mn-gen-pros {
+  margin: 4px 0;
+}
+.lab-levels.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

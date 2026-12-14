@@ -125,3 +125,7 @@ Totals: 1 pass, 1 needs improvement, 0 failed, 15 not tested
    the `timeLimitSec` build arg. `src/app/ports.ts` / `MatchController.ts`: remove `RaidMeta.prepare` and its one call.
 5. `src/render/playerMarker.ts` belongs to the player-marker work: keep it.
 6. Run `npm run check`; note the removal under TL1-TL5.
+
+## Generator arsenal entries (Career & Arsenal Stage A)
+
+Two review entries after the founder's five: `arsenalClassic` (Danfo Bus Park, Junction Blast) and `arsenalRumble` (Lagos Island deathmatch, 8 fighters). The pause menu has a Generator section (Standard / Quick-Fuse / Wide-Area, "Bots use it too"). Local only; see `docs/CAREER_ARSENAL_STAGE_A.md` and `docs/CAREER_ARSENAL_BALANCE.md`.

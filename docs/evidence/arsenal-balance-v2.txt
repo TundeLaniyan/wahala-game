@@ -1,0 +1,30 @@
+
+SPEC quick {"id":"quickFuse","name":"Quick-Fuse Generator","fuseScale":0.6,"rangeDelta":-1,"maxActive":null} wide {"id":"wideArea","name":"Wide-Area Generator","fuseScale":1.3333333333333333,"rangeDelta":1,"maxActive":2}
+
+A. Mixed 4-seat lobbies (2 x standard + quick-fuse + wide-area), all 9 standard arenas x 40 matches, standard bots
+standard   seats  720  win  27.5% [24.4%..30.9%] (fair 25.0%)  own-blast deaths   9.9%  gens/seat 13.5  kills/seat 0.67  survive 29s   (two seats per match)
+quickFuse  seats  360  win  23.6% [19.5%..28.3%] (fair 25.0%)  own-blast deaths  15.8%  gens/seat 13.8  kills/seat 0.66  survive 26s
+wideArea   seats  360  win  19.2% [15.4%..23.5%] (fair 25.0%)  own-blast deaths  13.1%  gens/seat 10.3  kills/seat 0.49  survive 28s
+
+A2. Per arena win share (fair = 25 % per seat; standard has two seats)  | corridor index
+danfoBusPark           standard/seat  30.0%  quick  25.0%  wide  15.0%   corridor 66.2%
+balogunMarket          standard/seat  33.8%  quick  17.5%  wide  12.5%   corridor 67.2%
+lekkiRoadworks         standard/seat  23.8%  quick  32.5%  wide  20.0%   corridor 66.2%
+oshodiInterchange      standard/seat  22.5%  quick  30.0%  wide  22.5%   corridor 58.8%
+ajegunleBackstreets    standard/seat  22.5%  quick  22.5%  wide  27.5%   corridor 67.2%
+lagoonJetty            standard/seat  22.5%  quick  30.0%  wide  22.5%   corridor 53.8%
+surulerePowerYard      standard/seat  27.5%  quick  22.5%  wide  17.5%   corridor 66.2%
+yabaAfterDark          standard/seat  30.0%  quick  17.5%  wide  22.5%   corridor 51.5%
+thirdMainland          standard/seat  35.0%  quick  15.0%  wide  12.5%   corridor 46.7%
+
+B. Duels (2 seats, sides alternate): decisive win share of the first named
+standard v quickFuse   matches 180  draws 1  first wins 89 / second wins 90  first share of decided 49.7% [42.5%..57.0%]
+standard v wideArea    matches 180  draws 2  first wins 99 / second wins 79  first share of decided 55.6% [48.3%..62.7%]
+quickFuse v wideArea   matches 180  draws 4  first wins 100 / second wins 76  first share of decided 56.8% [49.4%..63.9%]
+
+D. City Rumble rumbleLagosIsland, 8 fighters, 16 matches, rotating kinds (fair = equal kills and deaths)
+standard   seats 43  kills/seat 5.91  deaths/seat 5.19  K/D 1.14
+quickFuse  seats 43  kills/seat 4.65  deaths/seat 6.49  K/D 0.72
+wideArea   seats 42  kills/seat 5.02  deaths/seat 4.26  K/D 1.18
+
+(116 s)

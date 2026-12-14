@@ -1,0 +1,492 @@
+{
+  "options": {
+    "MATCHES": 40,
+    "DIFF": "standard",
+    "SEED": 1000,
+    "RUMBLE_MATCHES": 16
+  },
+  "mixedByArena": {
+    "danfoBusPark": {
+      "standard": {
+        "seats": 80,
+        "wins": 24,
+        "draws": 0,
+        "suicides": 10,
+        "placed": 1238,
+        "kills": 54,
+        "survival": 2653.7166666666676,
+        "statKills": 62,
+        "statDeaths": 56
+      },
+      "quickFuse": {
+        "seats": 40,
+        "wins": 10,
+        "draws": 0,
+        "suicides": 7,
+        "placed": 559,
+        "kills": 27,
+        "survival": 1118.5166666666667,
+        "statKills": 29,
+        "statDeaths": 30
+      },
+      "wideArea": {
+        "seats": 40,
+        "wins": 6,
+        "draws": 0,
+        "suicides": 4,
+        "placed": 424,
+        "kills": 18,
+        "survival": 1214.083333333333,
+        "statKills": 21,
+        "statDeaths": 34
+      }
+    },
+    "balogunMarket": {
+      "standard": {
+        "seats": 80,
+        "wins": 27,
+        "draws": 2,
+        "suicides": 7,
+        "placed": 1331,
+        "kills": 56,
+        "survival": 3111.266666666667,
+        "statKills": 60,
+        "statDeaths": 53
+      },
+      "quickFuse": {
+        "seats": 40,
+        "wins": 7,
+        "draws": 1,
+        "suicides": 10,
+        "placed": 701,
+        "kills": 26,
+        "survival": 1251.8333333333333,
+        "statKills": 32,
+        "statDeaths": 33
+      },
+      "wideArea": {
+        "seats": 40,
+        "wins": 5,
+        "draws": 1,
+        "suicides": 5,
+        "placed": 440,
+        "kills": 16,
+        "survival": 1356.3166666666668,
+        "statKills": 18,
+        "statDeaths": 35
+      }
+    },
+    "lekkiRoadworks": {
+      "standard": {
+        "seats": 80,
+        "wins": 19,
+        "draws": 0,
+        "suicides": 3,
+        "placed": 1282,
+        "kills": 55,
+        "survival": 2969.566666666666,
+        "statKills": 56,
+        "statDeaths": 61
+      },
+      "quickFuse": {
+        "seats": 40,
+        "wins": 13,
+        "draws": 0,
+        "suicides": 5,
+        "placed": 649,
+        "kills": 29,
+        "survival": 1252.2666666666667,
+        "statKills": 31,
+        "statDeaths": 27
+      },
+      "wideArea": {
+        "seats": 40,
+        "wins": 8,
+        "draws": 0,
+        "suicides": 4,
+        "placed": 471,
+        "kills": 22,
+        "survival": 1418.1333333333337,
+        "statKills": 22,
+        "statDeaths": 32
+      }
+    },
+    "oshodiInterchange": {
+      "standard": {
+        "seats": 80,
+        "wins": 18,
+        "draws": 2,
+        "suicides": 9,
+        "placed": 685,
+        "kills": 51,
+        "survival": 1744.9166666666663,
+        "statKills": 61,
+        "statDeaths": 62
+      },
+      "quickFuse": {
+        "seats": 40,
+        "wins": 12,
+        "draws": 1,
+        "suicides": 7,
+        "placed": 426,
+        "kills": 25,
+        "survival": 830.0833333333333,
+        "statKills": 33,
+        "statDeaths": 28
+      },
+      "wideArea": {
+        "seats": 40,
+        "wins": 9,
+        "draws": 1,
+        "suicides": 2,
+        "placed": 324,
+        "kills": 20,
+        "survival": 905.4833333333336,
+        "statKills": 23,
+        "statDeaths": 31
+      }
+    },
+    "ajegunleBackstreets": {
+      "standard": {
+        "seats": 80,
+        "wins": 18,
+        "draws": 4,
+        "suicides": 8,
+        "placed": 1108,
+        "kills": 51,
+        "survival": 2514.45,
+        "statKills": 53,
+        "statDeaths": 62
+      },
+      "quickFuse": {
+        "seats": 40,
+        "wins": 9,
+        "draws": 2,
+        "suicides": 3,
+        "placed": 699,
+        "kills": 29,
+        "survival": 1329.3166666666666,
+        "statKills": 38,
+        "statDeaths": 31
+      },
+      "wideArea": {
+        "seats": 40,
+        "wins": 11,
+        "draws": 2,
+        "suicides": 4,
+        "placed": 442,
+        "kills": 26,
+        "survival": 1312.4333333333332,
+        "statKills": 29,
+        "statDeaths": 29
+      }
+    },
+    "lagoonJetty": {
+      "standard": {
+        "seats": 80,
+        "wins": 18,
+        "draws": 2,
+        "suicides": 10,
+        "placed": 1272,
+        "kills": 45,
+        "survival": 2690.4000000000015,
+        "statKills": 52,
+        "statDeaths": 62
+      },
+      "quickFuse": {
+        "seats": 40,
+        "wins": 12,
+        "draws": 1,
+        "suicides": 4,
+        "placed": 768,
+        "kills": 33,
+        "survival": 1475.2499999999998,
+        "statKills": 39,
+        "statDeaths": 28
+      },
+      "wideArea": {
+        "seats": 40,
+        "wins": 9,
+        "draws": 1,
+        "suicides": 7,
+        "placed": 525,
+        "kills": 22,
+        "survival": 1436.9333333333334,
+        "statKills": 23,
+        "statDeaths": 31
+      }
+    },
+    "surulerePowerYard": {
+      "standard": {
+        "seats": 80,
+        "wins": 22,
+        "draws": 4,
+        "suicides": 8,
+        "placed": 825,
+        "kills": 62,
+        "survival": 1190.666666666666,
+        "statKills": 68,
+        "statDeaths": 58
+      },
+      "quickFuse": {
+        "seats": 40,
+        "wins": 9,
+        "draws": 2,
+        "suicides": 2,
+        "placed": 281,
+        "kills": 25,
+        "survival": 426.5500000000001,
+        "statKills": 34,
+        "statDeaths": 31
+      },
+      "wideArea": {
+        "seats": 40,
+        "wins": 7,
+        "draws": 2,
+        "suicides": 7,
+        "placed": 251,
+        "kills": 18,
+        "survival": 432.45000000000005,
+        "statKills": 20,
+        "statDeaths": 33
+      }
+    },
+    "yabaAfterDark": {
+      "standard": {
+        "seats": 80,
+        "wins": 24,
+        "draws": 0,
+        "suicides": 7,
+        "placed": 838,
+        "kills": 48,
+        "survival": 1907.5833333333333,
+        "statKills": 59,
+        "statDeaths": 56
+      },
+      "quickFuse": {
+        "seats": 40,
+        "wins": 7,
+        "draws": 0,
+        "suicides": 11,
+        "placed": 416,
+        "kills": 25,
+        "survival": 780.5333333333332,
+        "statKills": 31,
+        "statDeaths": 33
+      },
+      "wideArea": {
+        "seats": 40,
+        "wins": 9,
+        "draws": 0,
+        "suicides": 6,
+        "placed": 419,
+        "kills": 18,
+        "survival": 1108.4666666666667,
+        "statKills": 21,
+        "statDeaths": 31
+      }
+    },
+    "thirdMainland": {
+      "standard": {
+        "seats": 80,
+        "wins": 28,
+        "draws": 2,
+        "suicides": 9,
+        "placed": 1173,
+        "kills": 59,
+        "survival": 2389.466666666667,
+        "statKills": 72,
+        "statDeaths": 52
+      },
+      "quickFuse": {
+        "seats": 40,
+        "wins": 6,
+        "draws": 1,
+        "suicides": 8,
+        "placed": 468,
+        "kills": 20,
+        "survival": 855.0666666666667,
+        "statKills": 24,
+        "statDeaths": 34
+      },
+      "wideArea": {
+        "seats": 40,
+        "wins": 5,
+        "draws": 1,
+        "suicides": 8,
+        "placed": 403,
+        "kills": 17,
+        "survival": 1074.0833333333333,
+        "statKills": 20,
+        "statDeaths": 35
+      }
+    }
+  },
+  "mixedAll": {
+    "standard": {
+      "seats": 720,
+      "wins": 198,
+      "draws": 16,
+      "suicides": 71,
+      "placed": 9752,
+      "kills": 481,
+      "survival": 21172.03333333334,
+      "statKills": 543,
+      "statDeaths": 522
+    },
+    "quickFuse": {
+      "seats": 360,
+      "wins": 85,
+      "draws": 8,
+      "suicides": 57,
+      "placed": 4967,
+      "kills": 239,
+      "survival": 9319.416666666666,
+      "statKills": 291,
+      "statDeaths": 275
+    },
+    "wideArea": {
+      "seats": 360,
+      "wins": 69,
+      "draws": 8,
+      "suicides": 47,
+      "placed": 3699,
+      "kills": 177,
+      "survival": 10258.38333333333,
+      "statKills": 197,
+      "statDeaths": 291
+    }
+  },
+  "duels": {
+    "standard v quickFuse": {
+      "a": {
+        "seats": 180,
+        "wins": 89,
+        "draws": 1,
+        "suicides": 23,
+        "placed": 2851,
+        "kills": 77,
+        "survival": 5948.366666666669,
+        "statKills": 85,
+        "statDeaths": 91
+      },
+      "b": {
+        "seats": 180,
+        "wins": 90,
+        "draws": 1,
+        "suicides": 12,
+        "placed": 3380,
+        "kills": 63,
+        "survival": 5948.366666666669,
+        "statKills": 87,
+        "statDeaths": 90
+      },
+      "draws": 1,
+      "n": 180
+    },
+    "standard v wideArea": {
+      "a": {
+        "seats": 180,
+        "wins": 99,
+        "draws": 2,
+        "suicides": 13,
+        "placed": 3488,
+        "kills": 82,
+        "survival": 7223.716666666672,
+        "statKills": 95,
+        "statDeaths": 81
+      },
+      "b": {
+        "seats": 180,
+        "wins": 79,
+        "draws": 2,
+        "suicides": 14,
+        "placed": 2660,
+        "kills": 64,
+        "survival": 7223.716666666672,
+        "statKills": 74,
+        "statDeaths": 101
+      },
+      "draws": 2,
+      "n": 180
+    },
+    "quickFuse v wideArea": {
+      "a": {
+        "seats": 180,
+        "wins": 100,
+        "draws": 4,
+        "suicides": 18,
+        "placed": 3667,
+        "kills": 87,
+        "survival": 6467.183333333334,
+        "statKills": 99,
+        "statDeaths": 80
+      },
+      "b": {
+        "seats": 180,
+        "wins": 76,
+        "draws": 4,
+        "suicides": 11,
+        "placed": 2544,
+        "kills": 59,
+        "survival": 6467.183333333334,
+        "statKills": 71,
+        "statDeaths": 104
+      },
+      "draws": 4,
+      "n": 180
+    }
+  },
+  "corridor": {
+    "danfoBusPark": 0.6615384615384615,
+    "balogunMarket": 0.6721311475409836,
+    "lekkiRoadworks": 0.6615384615384615,
+    "oshodiInterchange": 0.5877862595419847,
+    "ajegunleBackstreets": 0.6721311475409836,
+    "lagoonJetty": 0.5384615384615384,
+    "surulerePowerYard": 0.6615384615384615,
+    "yabaAfterDark": 0.5151515151515151,
+    "thirdMainland": 0.46715328467153283
+  },
+  "rumble": {
+    "arena": "rumbleLagosIsland",
+    "fighters": 8,
+    "matches": 16,
+    "tallies": {
+      "standard": {
+        "seats": 43,
+        "wins": 8,
+        "draws": 0,
+        "suicides": 7,
+        "placed": 3941,
+        "kills": 197,
+        "survival": 6714.433333333333,
+        "statKills": 254,
+        "statDeaths": 223
+      },
+      "quickFuse": {
+        "seats": 43,
+        "wins": 4,
+        "draws": 0,
+        "suicides": 12,
+        "placed": 4422,
+        "kills": 147,
+        "survival": 7162.5666666666675,
+        "statKills": 200,
+        "statDeaths": 279
+      },
+      "wideArea": {
+        "seats": 42,
+        "wins": 4,
+        "draws": 0,
+        "suicides": 12,
+        "placed": 3248,
+        "kills": 191,
+        "survival": 6248.616666666668,
+        "statKills": 211,
+        "statDeaths": 179
+      }
+    }
+  },
+  "seconds": 116
+}

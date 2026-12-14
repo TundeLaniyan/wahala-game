@@ -20,6 +20,7 @@ import type {
 import type { RaidSpec, RaidState } from './raid/types';
 import type { BonusKind } from './raid/def';
 import type { EnemyVariantId } from './data/enemyVariants';
+import type { ArsenalKind } from './data/arsenal';
 import type {
   MissionId,
   MissionOutcome,
@@ -323,6 +324,11 @@ export interface Player {
    * one). Absent everywhere else (createGame drops it outside mission matches), so other states are unchanged.
    */
   loadoutBonus?: LoadoutBonus;
+  /**
+   * EXPERIMENTAL generator arsenal (data/arsenal.ts, systems/arsenal.ts): the configuration this seat lays. Absent = the standard
+   * generator. Set only by the app between ticks in a LOCAL match, so every other state is unchanged.
+   */
+  arsenal?: ArsenalKind;
   speedLevel: number;
   /** V2: the equipped generator-contact ability (kick / punch / disarm / pass), or none. */
   contact: ContactAbility | null;
@@ -437,6 +443,11 @@ export interface Generator {
   /** Flagged during a tick when something has set this generator off. */
   triggered: boolean;
   placedTick: number;
+  /**
+   * The timed fuse this generator was laid with, when it is not the config's (EXPERIMENTAL arsenal, data/arsenal.ts). Absent =
+   * `config.generator.fuseTicks`. Read it with `generatorFuseTotal`; never assume the config value.
+   */
+  fuseTotal?: number;
   /**
    * V2 elimination credit: the last OTHER player who set this generator in motion or off without owning it
    * (kicked / punched it, or rammed it with their vehicle). Optional: absent = nobody.
