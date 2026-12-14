@@ -128,4 +128,4 @@ Totals: 1 pass, 1 needs improvement, 0 failed, 15 not tested
 
 ## Generator arsenal entries (Career & Arsenal Stage A)
 
-Two review entries after the founder's five: `arsenalClassic` (Danfo Bus Park, Junction Blast) and `arsenalRumble` (Lagos Island deathmatch, 8 fighters). The pause menu has a Generator section (Standard / Quick-Fuse / Wide-Area, "Bots use it too"). Local only; see `docs/CAREER_ARSENAL_STAGE_A.md` and `docs/CAREER_ARSENAL_BALANCE.md`.
+Two review entries after the founder's five: `arsenalClassic` ("Generator Arsenal: tight corridors (Junction Blast)", Danfo Bus Park) and `arsenalRumble` ("Generator Arsenal: open streets (City Rumble)", Lagos Island, 8 fighters). The pause menu has a Generator section (Standard / Quick-Fuse / Wide-Area, "Bots use it too"). Local only; see `docs/CAREER_ARSENAL_STAGE_A.md` and `docs/CAREER_ARSENAL_BALANCE.md`.

@@ -70,7 +70,7 @@ These are the strongest evidence in this document, because they are exact:
 
 ## 6. Local test screen
 
-Open the game with `?arsenal` or the Test Lab. The pause menu switches the generator and gives the bots the same one; the Test Lab has two review entries ("Danfo Bus Park Classic", "Lagos Island Rumble, 8 fighters"). See `docs/CAREER_ARSENAL_STAGE_A.md` section 4.
+Open the game with `?arsenal` or the Test Lab. The pause menu switches the generator and gives the bots the same one; the Test Lab has two review entries ("Generator Arsenal: tight corridors (Junction Blast)" and "Generator Arsenal: open streets (City Rumble)"). See `docs/CAREER_ARSENAL_STAGE_A.md` section 4.
 
 ## 7. Recommended next step
 

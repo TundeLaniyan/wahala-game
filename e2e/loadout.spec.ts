@@ -63,6 +63,52 @@ test.describe('four loadout slots', () => {
     await expect(page.getByTestId('fighter-name')).toHaveText('Campus Queen');
   });
 
+  test('all four loadouts keep their name, fighter and generator after a reload, and copy / reset work', async ({
+    page,
+  }, info) => {
+    const tap = info.project.name === 'mobile';
+    await open(page, '&arsenal&nobots&noattract');
+    await toFighter(page);
+    const plan = [
+      { name: 'Corner Boy', fighter: 'char-lekkiBoy', gen: 'gen-quickFuse' },
+      { name: 'Shover', fighter: 'char-campusQueen', gen: 'gen-wideArea' },
+      { name: 'Hooper', fighter: 'char-streetBaller', gen: 'gen-standard' },
+      { name: 'Wide Boy', fighter: 'char-lekkiBoy', gen: 'gen-wideArea' },
+    ];
+    for (const [i, p] of plan.entries()) {
+      await tapOrClick(page, `loadout-slot-${i}`, tap);
+      await page.getByTestId('loadout-name').fill(p.name);
+      await tapOrClick(page, p.fighter, tap);
+      await tapOrClick(page, p.gen, tap);
+      await tapOrClick(page, 'loadout-save', tap);
+      await expect(page.getByTestId('loadout-save')).toHaveText(/Saved/);
+    }
+    // slot 4 is open: its "Copy to slot 1" chip copies it over slot 1 (which opens); Reset puts slot 1 back to its default
+    await tapOrClick(page, 'loadout-duplicate', tap);
+    await expect(page.getByTestId('loadout-name')).toHaveValue(/Wide Boy/);
+    await expect(page.getByTestId('gen-wideArea')).toHaveAttribute('aria-checked', 'true');
+    await tapOrClick(page, 'loadout-reset', tap);
+    await expect(page.getByTestId('loadout-name')).toHaveValue('Loadout 1');
+    await expect(page.getByTestId('gen-standard')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('loadout-save')).toHaveText(/Saved/); // a reset is saved at once
+
+    await page.reload();
+    await expect(page.getByTestId('title-screen')).toBeVisible();
+    await toFighter(page);
+    const expected = [
+      { name: 'Loadout 1', fighter: null, gen: 'gen-standard' },
+      { name: 'Shover', fighter: 'Campus Queen', gen: 'gen-wideArea' },
+      { name: 'Hooper', fighter: 'Street Baller', gen: 'gen-standard' },
+      { name: 'Wide Boy', fighter: 'Lekki Boy', gen: 'gen-wideArea' },
+    ];
+    for (const [i, e] of expected.entries()) {
+      await tapOrClick(page, `loadout-slot-${i}`, tap);
+      await expect(page.getByTestId('loadout-name')).toHaveValue(e.name);
+      if (e.fighter) await expect(page.getByTestId('fighter-name')).toHaveText(e.fighter);
+      await expect(page.getByTestId(e.gen)).toHaveAttribute('aria-checked', 'true');
+    }
+  });
+
   test('the fighter of the slot in use plays the match', async ({ page }, info) => {
     const tap = info.project.name === 'mobile';
     await open(page, '&noattract');
@@ -142,12 +188,21 @@ test.describe('experimental generator is local-only and opt-in', () => {
   });
 });
 
+// the landscape phones in common use: iPhone SE, iPhone mini, iPhone 12-15, iPhone Pro, iPhone Pro Max, Pixel, Galaxy
+const PHONES = [
+  { width: 667, height: 375 },
+  { width: 740, height: 360 },
+  { width: 800, height: 360 },
+  { width: 812, height: 375 },
+  { width: 844, height: 390 },
+  { width: 851, height: 393 },
+  { width: 852, height: 393 },
+  { width: 915, height: 412 },
+  { width: 932, height: 430 },
+];
+
 test.describe('fits a phone in landscape', () => {
-  for (const vp of [
-    { width: 844, height: 390 },
-    { width: 667, height: 375 },
-    { width: 915, height: 412 },
-  ]) {
+  for (const vp of PHONES) {
     test(`no scrolling at ${vp.width}x${vp.height}`, async ({ page }, info) => {
       test.skip(info.project.name !== 'mobile', 'touch viewport');
       await open(page, '&nobots&noattract');
@@ -167,6 +222,31 @@ test.describe('fits a phone in landscape', () => {
         return b.scrollHeight - b.clientHeight;
       });
       expect(scroll).toBeLessThanOrEqual(1);
+    });
+
+    test(`generator test view (?arsenal): every control reachable at ${vp.width}x${vp.height}`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== 'mobile', 'touch viewport');
+      await open(page, '&arsenal&nobots&noattract');
+      await page.setViewportSize(vp);
+      await toFighter(page);
+      // the three generator buttons, Save and Continue are on screen at once; the plain-language notes may scroll inside their panel
+      for (const t of [
+        'loadout-slots',
+        'loadout-name',
+        'loadout-save',
+        'gen-standard',
+        'gen-quickFuse',
+        'gen-wideArea',
+        'menu-continue',
+      ])
+        await expect(page.getByTestId(t), t).toBeInViewport({ ratio: 1 });
+      const page_scrolls = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
+      expect(page_scrolls).toBeLessThanOrEqual(0);
+      // the notes can be reached by scrolling the panel (or already show)
+      await page.getByTestId('loadout-generator-notes').scrollIntoViewIfNeeded();
+      await expect(page.getByTestId('loadout-generator-notes')).toBeInViewport();
     });
   }
 });

@@ -13,7 +13,8 @@ import './combatLab.css';
 /** The active configuration, small, under the minimap. Nothing for the standard generator. */
 export function ArsenalChip() {
   const lab = useGameStore((s) => s.arsenalLab);
-  if (lab.mine === 'standard') return null;
+  const online = useGameStore((s) => s.online);
+  if (online || lab.mine === 'standard') return null; // an online match is always the standard generator
   return (
     <div className="lab-chip" data-testid="arsenal-chip" data-kind={lab.mine} aria-live="polite">
       <b>GEN</b> {arsenalShort(lab.mine)}

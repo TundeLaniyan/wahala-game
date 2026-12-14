@@ -9,6 +9,7 @@
     "dev:online": "node scripts/dev-online.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "preview:phone": "node scripts/phone-preview.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",

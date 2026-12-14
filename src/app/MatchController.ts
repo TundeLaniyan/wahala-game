@@ -339,7 +339,8 @@ export class MatchController implements MissionHost {
     this.deps.input.setCardinalOnly?.(false);
     this.audio.startMusic(state.arenaId);
     this.audio.setIntensity(0);
-    patch({ combatLab: 0, online: true });
+    // the server's match is always the standard generator: nothing of a local arsenal test may show in its HUD
+    patch({ combatLab: 0, online: true, arsenalLab: { mine: 'standard', bots: false } });
     patch({
       screen: 'playing',
       paused: false,

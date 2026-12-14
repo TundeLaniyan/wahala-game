@@ -1,0 +1,34 @@
+A. Geometry of oil slides on the nine standard arenas (open floor at the start; soft blocks count as walls)
+   oil slide = 2 extra tiles after the step onto the oil, no steering, slowest walking pace 10 ticks per tile
+   danfoBusPark           oil tiles  20  entries  12  chained   0  slide stopped at once   4  mean forced 1.00  longest 2
+   balogunMarket          oil tiles  20  entries  24  chained   0  slide stopped at once   8  mean forced 1.00  longest 2
+   lekkiRoadworks         oil tiles  14  entries  20  chained   4  slide stopped at once   0  mean forced 1.40  longest 2
+   oshodiInterchange      oil tiles  16  entries  32  chained  24  slide stopped at once  16  mean forced 2.50  longest 8
+   ajegunleBackstreets    oil tiles  12  entries  12  chained   0  slide stopped at once   4  mean forced 0.67  longest 1
+   lagoonJetty            oil tiles  26  entries  40  chained   8  slide stopped at once  24  mean forced 0.50  longest 2
+   surulerePowerYard      oil tiles  12  entries  12  chained   0  slide stopped at once   4  mean forced 1.00  longest 2
+   yabaAfterDark          oil tiles  16  entries  24  chained   0  slide stopped at once  16  mean forced 0.67  longest 2
+   thirdMainland          oil tiles  16  entries  36  chained   0  slide stopped at once   4  mean forced 1.44  longest 2
+
+B. Timeline: step onto oil at tick 0, slide 2 tiles (no steering), then run back out of the lane
+   The lane is drawn when the fuse has 100 ticks (1.67 s) left; the whole slide lasts about 30 ticks.
+   caught only when the detonation falls 1..40 ticks after the step begins (one window)
+   a detonation 41 or more ticks after the step lets the player run out in time (0.68 s)
+   so a caught player stepped onto the oil when the lane had ALREADY been drawn for at least 60 ticks (1.00 s)
+
+B2. A rival lays a generator the instant a player steps onto a chain of K live oil tiles; the lane covers where the slide ends
+    (chains exist: see the "chained" column of A; the player has no steering until the slide ends, then runs back out)
+    K=1  forced movement ~30 ticks (0.50 s)   Quick-Fuse 1.8 s: escapes   Standard 3.0 s: escapes   Wide-Area 4.0 s: escapes
+    K=2  forced movement ~40 ticks (0.67 s)   Quick-Fuse 1.8 s: escapes   Standard 3.0 s: escapes   Wide-Area 4.0 s: escapes
+    K=3  forced movement ~50 ticks (0.83 s)   Quick-Fuse 1.8 s: escapes   Standard 3.0 s: escapes   Wide-Area 4.0 s: escapes
+    K=4  forced movement ~60 ticks (1.00 s)   Quick-Fuse 1.8 s: escapes   Standard 3.0 s: escapes   Wide-Area 4.0 s: escapes
+    K=5  forced movement ~70 ticks (1.17 s)   Quick-Fuse 1.8 s: escapes   Standard 3.0 s: escapes   Wide-Area 4.0 s: escapes
+    K=6  forced movement ~80 ticks (1.33 s)   Quick-Fuse 1.8 s: escapes   Standard 3.0 s: escapes   Wide-Area 4.0 s: escapes
+    K=7  forced movement ~90 ticks (1.50 s)   Quick-Fuse 1.8 s: escapes   Standard 3.0 s: escapes   Wide-Area 4.0 s: escapes
+    K=8  forced movement ~100 ticks (1.67 s)   Quick-Fuse 1.8 s: CAUGHT   Standard 3.0 s: escapes   Wide-Area 4.0 s: escapes
+
+C. Stress sample with stage hazards: 10 matches on each of 9 arenas; seat 0 is a RANDOM WALKER (stands in for a careless human; the standard bots never step on oil at all), seats 1-3 are standard bots
+   oil triggers 3; a drawn or burning lane already covered the slide path in 2
+   killed by flame during or just after the slide: 0
+     of those, the lane was already drawn / burning when the step began: 0
+     of those, nothing was drawn yet when the step began (a chain reaction or a kicked generator): 0

@@ -162,7 +162,7 @@ export const LAB_ENTRIES: readonly LabEntry[] = [
     objective:
       'Compare the three generators in the radial blasts of a small City Rumble. Switch from the pause menu.',
     lookFor:
-      'Quick-Fuse is quick but short; Wide-Area covers more ground but you can lay only one at a time and rivals have longer to run or kick it. None should feel strictly better than Standard.',
+      'Quick-Fuse is quick but short; Wide-Area covers more ground but only two can be down at once and rivals have longer to run or kick it. None should feel strictly better than Standard.',
     launches:
       'A real City Rumble (Lagos Island, Free-for-All, 8 fighters) through the normal match start. Local only.',
     levels: true,
