@@ -56,7 +56,7 @@ The AI reads the seat's own fuse and range when it judges danger (`src/ai/analys
 **Test Lab / pause lab** (`src/ui/ArsenalLab.tsx`)
 - Pause menu: three buttons (Standard / Quick-Fuse / Wide-Area) with the exact trade in plain language, plus "Bots use it too".
 - A HUD chip names the generator in Rumble (not yet in the Classic HUD).
-- Two review entries in the Test Lab: "Generator Arsenal: tight corridors (Junction Blast)" and "Generator Arsenal: open streets (City Rumble)" (8 fighters), placed after the founder's existing review entries.
+- Test Lab: no entry was added (the founder's review list is pinned by tests). Inside `?testlab=1` the arsenal is on, so the pause menu of any match started from the existing Junction Blast or City Rumble entries has the Generator section.
 
 **Measurements** (`scripts/arsenal-balance.ts`, `tests/arsenal*.test.ts`): see `docs/CAREER_ARSENAL_BALANCE.md`. They show the variants are playable and not clearly dominant against these bots. **They do not prove competitive balance** and that claim is not made.
 
@@ -80,7 +80,7 @@ The AI reads the seat's own fuse and range when it judges danger (`src/ai/analys
 **Compare the three generators locally:**
 1. Open the game with `?arsenal` added to the link (or open the Test Lab).
 2. On Fighter & Loadout choose a slot and a generator (the trade is listed under the buttons).
-3. Start a Junction Blast or City Rumble match, or use the Test Lab entries "Generator Arsenal: tight corridors (Junction Blast)" / "Generator Arsenal: open streets (City Rumble)".
+3. Start a Junction Blast or City Rumble match (or open `?testlab=1` and start the existing Junction Blast / City Rumble entries).
 4. Pause: the Generator section switches Standard / Quick-Fuse / Wide-Area for the rest of the match, and "Bots use it too" gives the bots the same one.
 
 ## 5. Limits and honest caveats
@@ -103,7 +103,7 @@ Typecheck, lint, format, unit tests, build, static checks and the loadout / menu
 
 - **Phone preview:** `npm run preview:phone` serves this checkout's offline build to phones on the same Wi-Fi; exact steps, limits and the (not set up) hosted alternative are in `docs/CAREER_ARSENAL_PREVIEW.md`. It never touches the public site, `gh-pages` or the beta checkout.
 - **Generator numbers are unchanged for the playtest:** Standard 3.0 s; Quick-Fuse 1.8 s, range -1; Wide-Area 4.0 s, range +1, two down at once. Wide-Area's lower simulated win share is recorded, not retuned, until people have played it (`docs/CAREER_ARSENAL_BALANCE.md`).
-- **Fixed in this pass:** the Test Lab text for the Rumble entry still said Wide-Area allows one generator at a time (now: two); the HUD chip could keep showing a local configuration inside an online match (now hidden, and `startRemote` resets the lab state).
+- **Fixed in this pass:** the two Test Lab review entries are removed again (the founder's review list of five is pinned by `tests/testlab` and `e2e/testlab.spec.ts`, which CI caught); the HUD chip could keep showing a local configuration inside an online match (now hidden, and `startRemote` resets the lab state).
 - **Added checks:** `tests/arsenal-online-isolation.test.ts` (no online / server source mentions the arsenal or the loadout book; `Player.arsenal` has one writer; `startRemote` neither applies nor keeps a configuration; the chip is hidden online), an e2e for four slots with distinct names, fighters and generators surviving a reload plus copy and reset, and nine phone landscape sizes (667x375 to 932x430) with and without `?arsenal`.
 - **Hazard follow-up (read only):** oil-slide animation plan and the forced-slide-into-blast investigation are sections 9 and 10 of `docs/CAREER_ARSENAL_HAZARDS.md`; the measurement is `scripts/oil-slide-audit.ts`. No hazard rule changed.
 

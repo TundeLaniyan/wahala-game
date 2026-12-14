@@ -75,7 +75,7 @@ describe('summary', () => {
       '- [NEEDS IMPROVEMENT] Records Vault, night raid (Hard): too dark near the vault door\n',
     );
     expect(text).toContain('- [NOT TESTED] Junction Blast\n');
-    expect(lines.at(-1)).toBe('Totals: 1 pass, 1 needs improvement, 0 failed, 20 not tested');
+    expect(lines.at(-1)).toBe('Totals: 1 pass, 1 needs improvement, 0 failed, 18 not tested');
     expect(lines.filter((l) => l.startsWith('- ['))).toHaveLength(LAB_ENTRIES.length);
   });
 

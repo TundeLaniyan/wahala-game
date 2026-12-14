@@ -31,7 +31,7 @@ It builds the offline game (the online adapter is not compiled in), starts the s
 ```text
 READY. Open on the phone (same Wi-Fi):
   Fighter Builder + generators   http://192.168.x.y:4180/wahala-game/?arsenal
-  Test Lab (scenario list)       http://192.168.x.y:4180/wahala-game/?testlab=1
+  Test Lab (founder scenario list) http://192.168.x.y:4180/wahala-game/?testlab=1
   Normal game (Standard only)    http://192.168.x.y:4180/wahala-game/
 ```
 
