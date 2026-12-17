@@ -37,7 +37,7 @@ import type { ClipName } from '../assets/rigged';
 import { lerpAngle, playerGridPos, toWorld, yawForDir } from './motion';
 import { JOLT_SECONDS, joltOffset } from './damageModel';
 import { bossDefeatPose } from './bossFeedback';
-import { KNOCKDOWN_MAX_S, SLIP_MAX_S, slipPose } from './slip';
+import { KNOCKDOWN_MAX_S, SLIP_MAX_S, slipHoldsLoop, slipLimbs, slipPose, slipWeight } from './slip';
 import type { SlipKind, SlipState } from './slip';
 import { TICK_RATE } from '../../sim';
 import type { FrameContext, View } from './types';
@@ -112,6 +112,8 @@ interface Visual {
   /** A floor trap just got this fighter (stamped with render time on the next frame) / the slip in progress. */
   slipPending: SlipKind | null;
   slip: SlipState | null;
+  /** Render time of the next skid puff while sliding on oil. */
+  skidAt: number;
   /** Campaign hit flinch (damage feedback, `jolt`): stamped with render time on the next frame, then plays out. */
   joltPending: { dx: number; dz: number; amount: number } | null;
   jolt: { dx: number; dz: number; amount: number; at: number } | null;
@@ -159,6 +161,15 @@ export class PlayerViews implements View {
     return { built, shown };
   }
 
+  /** Debug / tests: the clip a seat is playing and the slip kind drawn now (null when none). */
+  debugRig(id: number): { clip: ClipName | null; slip: SlipKind | null } | null {
+    const v = this.visuals.get(id);
+    return v ? { clip: v.model.rigged?.current ?? null, slip: v.slip?.kind ?? v.slipPending } : null;
+  }
+
+  /** The sim's pothole daze in seconds (the stumble clip is stretched to it); stamped every frame. */
+  private dazeSeconds = 0.6;
+
   /** Fighters whose current attack already swung at the press (`punchSwing`), until it resolves. */
   private readonly swungAt = new Set<number>();
 
@@ -198,7 +209,9 @@ export class PlayerViews implements View {
         // a floor trap got them: the stumble clip plus a fall that lasts as long as the sim's slide / daze
         const v = this.visuals.get(e.playerId);
         if (v) v.slipPending = e.kind;
-        play(e.playerId, 'Stumble');
+        // a pothole trips them: the stumble clip lasts exactly as long as the sim's daze. A slide on oil plays no clip at
+        // all: the legs are posed by the slip itself (`slipLimbs`), a one-shot would fight it and the run loop is held off
+        if (e.kind === 'pothole') v?.model.rigged?.playOnceOver('Stumble', this.dazeSeconds);
       } else if (e.type === 'matchEnded') {
         const r = e.result;
         for (const [id, v] of this.visuals) {
@@ -227,6 +240,7 @@ export class PlayerViews implements View {
   }
 
   update(ctx: FrameContext): void {
+    this.dazeSeconds = ctx.state.config.hazards.potholeStumbleTicks / TICK_RATE;
     for (const p of ctx.state.players) {
       let v = this.visuals.get(p.id);
       // an on-demand character model this seat wants is requested once; the seat is dressed again when it arrives
@@ -512,6 +526,7 @@ export class PlayerViews implements View {
       protect,
       slipPending: null,
       slip: null,
+      skidAt: 0,
       joltPending: null,
       jolt: null,
       look: look?.variant ?? null,
@@ -564,7 +579,10 @@ export class PlayerViews implements View {
     m.root.scale.setScalar((m.rigged ? 1 : SCALE) * v.scale);
     m.root.visible = true;
 
-    const moving = pos.moving && state.match.phase !== 'ended';
+    // a fighter slipping on oil or tripping on a pothole is still being CARRIED by the sim (the slide, the step), but must
+    // not run: the run clip stays off for the whole fall (see slipHoldsLoop)
+    const slipping = slipHoldsLoop(v.slip, v.slipPending, p.slide !== null);
+    const moving = pos.moving && state.match.phase !== 'ended' && !slipping;
     const speed = moving ? 1 / Math.max(0.05, p.stepTotal / 60) : 0;
     v.phase += dt * (moving ? 7 + speed * 1.6 : 0);
     const swing = moving ? Math.sin(v.phase * 2) * 0.75 : Math.sin(time * 2 + p.id) * 0.03;
@@ -590,7 +608,10 @@ export class PlayerViews implements View {
       v.slipPending = null;
     }
     const s = v.slip;
-    if (!s) return;
+    if (!s) {
+      v.model.rigged?.setLimbPose(null);
+      return;
+    }
     const { state } = ctx;
     // oil: down while the sim has the fighter sliding, plus the last slid tile (the sim clears `slide` as
     // that tile's step begins); pothole: down for the sim's daze
@@ -605,9 +626,20 @@ export class PlayerViews implements View {
     const pose = slipPose(s, ctx.time, fallen && ctx.time - s.start < limit);
     if (pose.done) {
       v.slip = null;
+      v.model.rigged?.setLimbPose(null);
       root.rotation.order = 'XYZ';
       root.rotation.set(0, v.yaw, 0);
       return;
+    }
+    // the limbs flail / catch on top of the clip (the skeleton's own pose, not a wall-clock animation: weight and time come
+    // from the same render clock as the tilt, so the sim's slide and daze decide how long it lasts)
+    v.model.rigged?.setLimbPose(slipLimbs(s.kind, ctx.time - s.start, slipWeight(s, ctx.time)));
+    // oil: grit and a smear kicked up behind the heels while the sim has them sliding
+    if (s.kind === 'oil' && p.slide !== null && ctx.time >= v.skidAt) {
+      v.skidAt = ctx.time + 0.08;
+      const d = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[p.slide.dir];
+      const pos = playerGridPos(p, ctx.alpha);
+      ctx.fx.skid(pos.x, pos.y, d[0]!, d[1]!);
     }
     root.rotation.order = 'YXZ'; // yaw first, then lean about the body's own X axis
     root.rotation.set(pose.pitch, v.yaw, pose.roll);

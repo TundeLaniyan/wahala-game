@@ -763,6 +763,56 @@ export class Effects {
     this.dust(gx, gy, oil ? 2 : 7, 0.5);
   }
 
+  /**
+   * A fighter sliding on oil (called every ~0.08 s while they slide): a thin spray of grit kicked up behind the heels,
+   * two dark oil droplets and a faint smear on the road along the slide. Small on purpose: it must never hide the
+   * fighter, and at the low quality levels `n()` thins it to a single puff. Presentation only.
+   */
+  skid(gx: number, gy: number, dirX: number, dirY: number): void {
+    const x = this.layout.wx(gx) - dirX * 0.22;
+    const z = this.layout.wz(gy) - dirY * 0.22;
+    for (let i = 0; i < this.n(2); i++) {
+      const side = (Math.random() - 0.5) * 0.9;
+      this.smoke.emit({
+        x,
+        y: 0.05,
+        z,
+        vx: -dirX * (0.7 + Math.random() * 0.6) + -dirY * side,
+        vy: 0.2 + Math.random() * 0.3,
+        vz: -dirY * (0.7 + Math.random() * 0.6) + dirX * side,
+        life: 0.3 + Math.random() * 0.25,
+        size: 0.1,
+        sizeEnd: 0.34,
+        r: 0.62,
+        g: 0.56,
+        b: 0.48,
+        a: 0.32,
+        drag: 2.4,
+      });
+    }
+    for (let i = 0; i < this.n(2); i++) {
+      this.fire.emit({
+        x,
+        y: 0.08,
+        z,
+        vx: -dirX * (0.5 + Math.random()) + (Math.random() - 0.5) * 0.8,
+        vy: 0.9 + Math.random() * 0.9,
+        vz: -dirY * (0.5 + Math.random()) + (Math.random() - 0.5) * 0.8,
+        life: 0.35 + Math.random() * 0.15,
+        size: 0.1,
+        sizeEnd: 0.03,
+        r: 0.5,
+        g: 0.3,
+        b: 0.08,
+        a: 0.9,
+        gravity: 8,
+        drag: 0.8,
+      });
+    }
+    // a smear lies along the slide: the streak texture's long axis runs along x
+    this.soot.add(x, z, 0.8, 0.3, dirX !== 0 ? 0 : Math.PI / 2, 0.3);
+  }
+
   sparkle(gx: number, gy: number, color: number): void {
     const x = this.layout.wx(gx);
     const z = this.layout.wz(gy);

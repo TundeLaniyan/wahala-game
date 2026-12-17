@@ -870,6 +870,11 @@ export class GameRenderer {
     return g ? this.overlays.pick(g.x, g.y) : null;
   }
 
+  /** The clip a seat is playing and the slip drawn now (debug / tests; null before a match is loaded). */
+  debugRig(id: number): { clip: string | null; slip: string | null } | null {
+    return this.players?.debugRig(id) ?? null;
+  }
+
   /** The local fighter's crowd silhouette twins: built, and drawn now (debug / tests; null before a match is loaded). */
   debugCrowdSilhouette(): { built: number; shown: number } | null {
     return this.players?.debugCrowdSilhouette() ?? null;

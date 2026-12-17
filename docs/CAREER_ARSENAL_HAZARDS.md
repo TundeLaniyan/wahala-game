@@ -61,7 +61,7 @@ Both are driven by an existing sim event and cannot change a rule. Unit tests co
 
 ## 9. Oil-slide animation: how to improve it without touching movement or collision
 
-_Stage A review follow-up. Nothing below is implemented._ The sim already says everything the view needs: `Player.slide` (`dir`, `remaining`), `Player.stepTotal` / `stepRemaining`, and the `hazardTriggered` event. All improvements below read those and write only to the render tree, so the slide length (`oilSlideTiles`), the trigger rule, collision and timing cannot change, and replays and online remain identical.
+_Stage A review follow-up. Steps 1 and 3 were implemented afterwards on `claude/wahala-hazard-visual-polish-v1` (section 11), through a different route for step 1: the run clip is held off and the limbs are posed on top of the standing clip. Steps 2 (lean by remaining tiles), 4 (a modelled `Slip` clip) and 5 (ghost path) are still open._ The sim already says everything the view needs: `Player.slide` (`dir`, `remaining`), `Player.stepTotal` / `stepRemaining`, and the `hazardTriggered` event. All improvements below read those and write only to the render tree, so the slide length (`oilSlideTiles`), the trigger rule, collision and timing cannot change, and replays and online remain identical.
 
 | Step | Change | Where | Risk |
 | --- | --- | --- | --- |
@@ -118,3 +118,28 @@ The longest chain the arenas can produce is K = 7 (Oshodi), so with the shipped 
 3. **Do not change any rule yet.** If the founder wants a rule change later, the smallest one is "a slide stops before a tile in a drawn lane or flame" (one condition in `continueSlide`), which would make oil strictly safer. It needs approval, a changelog entry and a re-run of the endgame-trap tests; it is not part of Stage A.
 4. Keep the audit as a guard: if Quick-Fuse gets faster or oil gets longer, re-run it and look at the K = 7 / 8 rows.
 
+
+## 11. Hazard visual polish: what was built (branch `claude/wahala-hazard-visual-polish-v1`)
+
+_Presentation only. `git diff 25cc61c4 -- src/sim server` is empty: trap positions, the two-tile slide, the 0.6 s daze, movement, collision, generator placement, blast geometry, Sudden Death and all damage rules are untouched, and `tests/render/hazard-visuals.test.ts` fails if any trap-drawing file starts writing simulation state._
+
+**What was wrong (read from the code and the "before" frames, `docs/screenshots/hazard-polish/before/`).** (1) While oil carried the fighter the sim reports them as moving, so `PlayerViews.animate` kept the `Run` loop under a body tilted 69 degrees: the legs pedalled through the fall. (2) The pothole stumble played the natural 0.8 s `Stumble` clip against a 0.6 s daze. (3) Both traps shared one amber ring overlay, so they read as the same marker; the slick looked like a target and the pothole like a painted disc.
+
+| Area | Change | Files |
+| --- | --- | --- |
+| Oil: legs | The run loop is held off for the whole fall (`slipHoldsLoop`); the standing loop plays and `slipLimbs` bends the skeleton on top of it: one leg shot forward, the other trailing with a bent knee, feet scrabbling (small oscillation), both arms flung up and out. Weight follows the same fall-in / get-up curve as the body tilt (`slipWeight`), so limbs and tilt cannot drift apart. | `render/views/slip.ts`, `render/assets/rigged.ts` (`setLimbPose`, applied after every mixer update and restored before the next, so nothing accumulates and bones the clip does not key cannot drift), `render/views/PlayerViews.ts` |
+| Oil: recovery | Unchanged length and curve (0.5 s eased get-up, ends exactly upright), now with the limb weight easing to zero with it, so the standing clip takes over without a pop. | `slip.ts` |
+| Oil: feedback | `fx.skid`: a thin spray of grit behind the heels, two dark droplets and a faint smear on the road every 0.08 s while the sim has the fighter sliding. Counts go through the quality `n()` so low settings get one puff. | `render/fx/Effects.ts` |
+| Pothole: stumble | The `Stumble` clip is stretched to the sim's daze (`potholeStumbleTicks / 60`, read from the live config each frame), the limbs add a caught foot (trailing leg, bent knee), arms thrown forward and a forward fold, and the body now **sinks** 6 cm into the hole instead of rising; the recovery is the existing 0.5 s. | `slip.ts`, `PlayerViews.ts` |
+| Oil: surface | New texture: a lobed, spreading puddle with a run-off tongue, a dark wet stain on the road round it, a bright meniscus rim, petrol sheen, specular streaks, swerving tyre tracks and a splash crown. The caution-dash ring (which read as a target) is gone. | `render/textures.ts` |
+| Pothole: surface | New texture and real height: broken, lit lip, an inner wall shaded for the scene's sun (west and south), a deep wet floor, big broken slabs and alligator cracks, and the loose spray-paint ring road crews draw (not a dashed ring). A low 3D ridge (instanced torus, casts a shadow into the hole at medium and above) makes it a recess in the road rather than a decal. Potholes are no longer rotated per tile so the lighting is consistent. | `render/textures.ts`, `render/views/TrapViews.ts` |
+| Both: tell-apart | The pulsing ring over every live trap is kept (founder's earlier readability call) but thinner, and violet for oil and orange for a pothole, the colours the endgame warning already uses. | `render/views/OverlayViews.ts` |
+| Debug | `renderer().debugRig(id)` returns the clip and slip kind now drawn (used by the new browser spec). | `GameRenderer.ts`, `PlayerViews.ts` |
+
+**Cost.** One extra instanced mesh (the lip: 1 draw call, about 180 triangles per pothole), no new textures (the two trap textures are replaced at the same 256 px size), skid particles only while a fighter slides. Measured numbers are in `docs/screenshots/hazard-polish/README.md`.
+
+**Still not done, and why.**
+- A modelled `Slip` / `Trip` clip (skeleton animation authored in `tools/assets/rig.py`, regenerated GLBs): needs Blender, which is not in the cloud session. The procedural limb pose is a safe stand-in; a hand-keyed clip would add anticipation, a proper landing and a push-up that a sine-based pose cannot.
+- The fighter's own skid sound / foot-scuff audio (the audio recipes were not touched).
+- A per-tile ghost path (step 5 above).
+- The three fighters share one bone layout, so the pose is identical per fighter; a heavier or lighter fall per archetype is an art decision.

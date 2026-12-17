@@ -1,4 +1,4 @@
-import { AnimationMixer, Group, LoopOnce, LoopRepeat, MathUtils } from 'three';
+import { AnimationMixer, Euler, Group, LoopOnce, LoopRepeat, MathUtils, Quaternion } from 'three';
 import type { AnimationAction, AnimationClip, Object3D } from 'three';
 import type { CharacterId } from '../../sim';
 import { assets } from './library';
@@ -28,6 +28,24 @@ export type ClipName =
   | 'DieBlast'
   | 'DieVehicle';
 
+/** The bones a procedural pose may bend on top of the playing clip (the cast and the enemy models share these names). */
+export type LimbBone =
+  | 'spine'
+  | 'chest'
+  | 'head'
+  | 'thigh_L'
+  | 'thigh_R'
+  | 'shin_L'
+  | 'shin_R'
+  | 'foot_L'
+  | 'foot_R'
+  | 'upperarm_L'
+  | 'upperarm_R'
+  | 'forearm_L'
+  | 'forearm_R';
+/** Radians about each bone's own X, Y and Z axes, added to the clip's pose for the frame (a trap slip / stumble). */
+export type LimbPose = Partial<Record<LimbBone, readonly [number, number, number]>>;
+
 /** Character height in the model file (metres) and the height it is drawn at, in tiles. */
 const MODEL_HEIGHT = 1.8;
 const DRAWN_HEIGHT = 1.86;
@@ -51,6 +69,13 @@ export class RiggedCharacter {
   private active: ClipName | null = null;
   private oneShot: { name: ClipName; left: number } | null = null;
   private frozen = false;
+  /** A procedural pose laid over the clip after every mixer update (null = the clip alone). */
+  private limbPose: LimbPose | null = null;
+  private readonly bones = new Map<string, Object3D | null>();
+  /** Each bent bone's pose before the overlay, put back before the next update (a bone the clip does not key would drift). */
+  private readonly bent = new Map<Object3D, Quaternion>();
+  private static readonly tmpQ = new Quaternion();
+  private static readonly tmpE = new Euler();
   private readonly head: Object3D | null;
   /** The drawn head scale: the cast's 0.82 (its heads are modelled 1.2x), or the model's own `headScale` (node extras). */
   private readonly headScale: number;
@@ -144,6 +169,23 @@ export class RiggedCharacter {
     this.activate(this.loop, 0);
   }
 
+  /**
+   * Bends bones on top of the playing clip until cleared: the clip supplies the base pose each frame and this is added on
+   * top, so nothing accumulates and a null pose returns the character to the clip exactly. Bones the model lacks are skipped.
+   */
+  setLimbPose(pose: LimbPose | null): void {
+    this.limbPose = pose && Object.keys(pose).length > 0 ? pose : null;
+  }
+
+  private bone(name: string): Object3D | null {
+    let b = this.bones.get(name);
+    if (b === undefined) {
+      b = this.body.getObjectByName(name) ?? null;
+      this.bones.set(name, b);
+    }
+    return b;
+  }
+
   get current(): ClipName | null {
     return this.active;
   }
@@ -156,7 +198,17 @@ export class RiggedCharacter {
         this.activate(this.loop, 0.12);
       }
     }
+    for (const [b, q] of this.bent) b.quaternion.copy(q);
+    this.bent.clear();
     this.mixer.update(dt);
+    if (this.limbPose) {
+      for (const [name, [x, y, z]] of Object.entries(this.limbPose)) {
+        const b = this.bone(name);
+        if (!b) continue;
+        this.bent.set(b, b.quaternion.clone());
+        b.quaternion.multiply(RiggedCharacter.tmpQ.setFromEuler(RiggedCharacter.tmpE.set(x, y, z, 'XYZ')));
+      }
+    }
     this.head?.scale.setScalar(this.headScale);
   }
 

@@ -490,85 +490,123 @@ export function towerWindowsTexture(seed: number): CanvasTexture {
   });
 }
 
-/** A broken-tarmac pothole seen from above: jagged dark crater, crumbled edge, loose gravel (RGBA). */
+/**
+ * A pothole seen from above (RGBA): a hole punched through the tarmac, not a painted disc. Broken, lifted edge with a lit
+ * lip; the inside wall is shaded as the sun does (the sun is to the west and south, so the near-west wall is in shadow and
+ * the far wall catches light); a deep, wet floor; spilled gravel; fracture lines into the road; and the loose orange ring a
+ * road crew sprays round a hole. NOT a dashed caution ring: those read as road decoration. Drawn unrotated by the view so
+ * the lighting stays consistent from tile to tile.
+ */
 export function potholeTexture(): CanvasTexture {
   return cached('pothole', () => {
     const S = 256;
     const [c, g] = canvas(S, S);
     const r = artRng(5150);
-    const ring = (radius: number, jag: number): [number, number][] => {
+    const ring = (radius: number, jag: number, dx = 0, dy = 0, n = 30): [number, number][] => {
       const pts: [number, number][] = [];
-      for (let k = 0; k < 28; k++) {
-        const a = (k / 28) * Math.PI * 2;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
         const rr = radius * (1 - jag + r() * jag * 2);
-        pts.push([S / 2 + Math.cos(a) * rr, S / 2 + Math.sin(a) * rr * 0.92]);
+        pts.push([S / 2 + dx + Math.cos(a) * rr, S / 2 + dy + Math.sin(a) * rr * 0.92]);
       }
       return pts;
     };
-    const poly = (pts: [number, number][], fill: string | CanvasGradient): void => {
+    const path = (pts: [number, number][]): void => {
       g.beginPath();
       pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
       g.closePath();
+    };
+    const poly = (pts: [number, number][], fill: string | CanvasGradient): void => {
+      path(pts);
       g.fillStyle = fill;
       g.fill();
     };
-    // caution dashes and a pale chalky rubble halo so the broken ground stands out from the dark tarmac
-    cautionRim(g, S, 122, 'rgba(255,128,32,0.95)', 'rgba(245,240,230,0.95)', 20);
-    poly(ring(114, 0.1), 'rgba(176,166,150,0.55)');
-    // crumbled, lifted edge
-    poly(ring(106, 0.12), 'rgba(96,88,80,0.97)');
-    poly(ring(94, 0.14), 'rgba(92,82,72,1)');
-    // the hole: deep, wet-dark centre
-    const deep = g.createRadialGradient(S / 2 + 6, S / 2 + 8, 6, S / 2, S / 2, 92);
-    deep.addColorStop(0, 'rgba(34,29,25,1)');
-    deep.addColorStop(0.6, 'rgba(58,51,44,1)');
-    deep.addColorStop(1, 'rgba(84,75,64,1)');
-    poly(ring(80, 0.16), deep);
-    // standing muddy water with a cold highlight
-    g.fillStyle = 'rgba(120,108,84,0.6)';
-    g.beginPath();
-    g.ellipse(S / 2 + 10, S / 2 + 14, 44, 28, 0.4, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = 'rgba(205,218,228,0.3)';
-    g.beginPath();
-    g.ellipse(S / 2 - 6, S / 2 + 4, 20, 7, 0.4, 0, Math.PI * 2);
-    g.fill();
-    // gravel and asphalt crumbs
-    for (let i = 0; i < 260; i++) {
-      const a = r() * Math.PI * 2;
-      const d = 60 + r() * 62;
-      const v = 40 + Math.floor(r() * 70);
-      g.fillStyle = `rgba(${v + 8},${v + 4},${v},${0.6 + r() * 0.4})`;
-      g.fillRect(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, 1 + r() * 4, 1 + r() * 4);
-    }
-    // pale fracture lines across the crater: broken ground, not a dark disc
-    g.strokeStyle = 'rgba(240,232,216,0.85)';
-    g.lineWidth = 4;
-    for (let i = 0; i < 5; i++) {
-      let a = r() * Math.PI * 2;
-      let x = S / 2 + Math.cos(a) * 20;
-      let y = S / 2 + Math.sin(a) * 18;
+    // the crew's spray-paint ring: a rough, broken orange circle with overspray and a couple of drips
+    g.lineCap = 'round';
+    g.strokeStyle = 'rgba(255,122,30,0.9)';
+    g.lineWidth = 7;
+    for (const [a0, a1] of [
+      [0.2, 2.1],
+      [2.4, 4.3],
+      [4.55, 6.1],
+    ] as const) {
       g.beginPath();
-      g.moveTo(x, y);
-      for (let k = 0; k < 4; k++) {
-        a += (r() - 0.5) * 1.1;
-        x += Math.cos(a) * 18;
-        y += Math.sin(a) * 16;
-        g.lineTo(x, y);
+      for (let a = a0; a <= a1; a += 0.1) {
+        const rr = 118 + (r() - 0.5) * 5;
+        const x = S / 2 + Math.cos(a) * rr;
+        const y = S / 2 + Math.sin(a) * rr * 0.92;
+        if (a === a0) g.moveTo(x, y);
+        else g.lineTo(x, y);
       }
       g.stroke();
     }
-    // radiating cracks into the surrounding tarmac
-    g.strokeStyle = 'rgba(14,12,10,0.8)';
-    g.lineWidth = 2;
-    for (let i = 0; i < 7; i++) {
+    g.fillStyle = 'rgba(255,140,50,0.5)';
+    for (let i = 0; i < 70; i++) {
+      const a = r() * Math.PI * 2;
+      const d = 112 + r() * 14;
+      g.fillRect(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d * 0.92, 1 + r() * 2, 1 + r() * 2);
+    }
+    // a pale, dusty halo of crumbled tarmac round the hole
+    poly(ring(110, 0.1), 'rgba(168,158,142,0.5)');
+    // the lifted, broken lip: a dark rim under it (shadow on the road) then the lit, chalky edge
+    poly(ring(100, 0.12, 3, 4), 'rgba(18,15,12,0.85)');
+    poly(ring(97, 0.13), 'rgba(150,140,124,1)');
+    // the inner wall: the shadowed west wall is dark, the far (north) wall catches the sun
+    poly(ring(86, 0.1), 'rgba(58,50,42,1)');
+    const wall = g.createLinearGradient(S / 2 - 70, S / 2 + 60, S / 2 + 30, S / 2 - 80);
+    wall.addColorStop(0, 'rgba(24,20,17,1)');
+    wall.addColorStop(0.55, 'rgba(84,74,62,1)');
+    wall.addColorStop(1, 'rgba(142,128,108,1)');
+    poly(ring(84, 0.06), wall);
+    // the floor of the hole, deep and wet, pushed toward the shadowed side so the wall shows on the sunlit side
+    const deep = g.createRadialGradient(S / 2 - 8, S / 2 + 10, 4, S / 2 - 4, S / 2 + 8, 72);
+    deep.addColorStop(0, 'rgba(12,10,9,1)');
+    deep.addColorStop(0.65, 'rgba(26,22,19,1)');
+    deep.addColorStop(1, 'rgba(48,41,35,1)');
+    poly(ring(68, 0.1, -6, 9), deep);
+    // standing muddy water with a cold highlight
+    g.fillStyle = 'rgba(96,86,66,0.55)';
+    g.beginPath();
+    g.ellipse(S / 2 - 2, S / 2 + 16, 36, 22, 0.35, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(205,218,228,0.35)';
+    g.beginPath();
+    g.ellipse(S / 2 - 10, S / 2 + 8, 15, 5, 0.35, 0, Math.PI * 2);
+    g.fill();
+    // gravel and asphalt crumbs on and just outside the lip
+    for (let i = 0; i < 300; i++) {
+      const a = r() * Math.PI * 2;
+      const d = 78 + r() * 46;
+      const v = 52 + Math.floor(r() * 90);
+      g.fillStyle = `rgba(${v + 8},${v + 4},${v},${0.6 + r() * 0.4})`;
+      g.fillRect(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d * 0.92, 1 + r() * 4, 1 + r() * 4);
+    }
+    // a few big broken slabs on the lip
+    for (let i = 0; i < 9; i++) {
+      const a = r() * Math.PI * 2;
+      const d = 90 + r() * 16;
+      const x = S / 2 + Math.cos(a) * d;
+      const y = S / 2 + Math.sin(a) * d * 0.92;
+      g.fillStyle = `rgba(${150 + r() * 40},${142 + r() * 36},${128 + r() * 30},0.95)`;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + 6 + r() * 7, y + r() * 5);
+      g.lineTo(x + 3 + r() * 6, y + 6 + r() * 7);
+      g.lineTo(x - 4, y + 4 + r() * 4);
+      g.closePath();
+      g.fill();
+    }
+    // alligator cracking: fracture lines out of the lip into the surrounding tarmac
+    g.strokeStyle = 'rgba(14,12,10,0.85)';
+    g.lineWidth = 2.5;
+    for (let i = 0; i < 9; i++) {
       let a = r() * Math.PI * 2;
-      let x = S / 2 + Math.cos(a) * 96;
+      let x = S / 2 + Math.cos(a) * 98;
       let y = S / 2 + Math.sin(a) * 90;
       g.beginPath();
       g.moveTo(x, y);
       for (let k = 0; k < 4; k++) {
-        a += (r() - 0.5) * 0.8;
+        a += (r() - 0.5) * 0.9;
         x += Math.cos(a) * 9;
         y += Math.sin(a) * 9;
         g.lineTo(x, y);
@@ -579,97 +617,110 @@ export function potholeTexture(): CanvasTexture {
   });
 }
 
-/** Caution dashes round a trap: bright enough to read as "something is on the floor" from the camera. */
-function cautionRim(
-  g: CanvasRenderingContext2D,
-  S: number,
-  radius: number,
-  a: string,
-  b: string,
-  dashes = 24,
-): void {
-  g.lineWidth = 7;
-  for (let k = 0; k < dashes; k++) {
-    const a0 = (k / dashes) * Math.PI * 2;
-    g.strokeStyle = k % 2 ? a : b;
-    g.beginPath();
-    g.ellipse(S / 2, S / 2, radius, radius * 0.92, 0, a0, a0 + (Math.PI * 2) / dashes);
-    g.stroke();
-  }
-}
-
 /**
- * A spilled oil / diesel slick seen from above (RGBA): a glossy amber-brown puddle (not a black disc) with a
- * strong petrol rainbow sheen, white specular streaks, a smeared tyre track, splatter, and a yellow/black
- * caution dash rim. Same footprint as before (inside the tile); only the look is easier to read.
+ * A spilled oil / diesel slick seen from above (RGBA): a glossy, lobed puddle that spreads in a run-off tongue, a bright
+ * wet meniscus round its edge, a petrol rainbow sheen, white specular streaks, tyre tracks that swerve out of it and a
+ * splash crown of droplets. No painted ring: a ring read as a target marker, not as a liquid on the road. Same footprint
+ * as before (inside the tile).
  */
 export function oilSlickTexture(): CanvasTexture {
   return cached('oilslick', () => {
     const S = 256;
     const [c, g] = canvas(S, S);
     const r = artRng(2718);
-    const blob = (cx: number, cy: number, rad: number, fill: string | CanvasGradient): void => {
-      g.beginPath();
-      for (let k = 0; k <= 32; k++) {
-        const a = (k / 32) * Math.PI * 2;
-        const rr = rad * (0.78 + 0.22 * Math.sin(a * 3 + cx) + r() * 0.12);
-        const x = cx + Math.cos(a) * rr;
-        const y = cy + Math.sin(a) * rr * 0.86;
-        if (k) g.lineTo(x, y);
-        else g.moveTo(x, y);
+    /** A lobed, spreading outline: three harmonics plus a run-off tongue toward the lower right. */
+    const outline = (cx: number, cy: number, rad: number): [number, number][] => {
+      const pts: [number, number][] = [];
+      for (let k = 0; k < 48; k++) {
+        const a = (k / 48) * Math.PI * 2;
+        const tongue = Math.exp(-(((a - 0.55) / 0.42) ** 2)) * 0.3;
+        const rr = rad * (0.8 + 0.1 * Math.sin(a * 3 + 1.3) + 0.06 * Math.sin(a * 5 + 0.4) + tongue);
+        pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.86]);
       }
+      return pts;
+    };
+    const fillShape = (pts: [number, number][], fill: string | CanvasGradient): void => {
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
       g.closePath();
       g.fillStyle = fill;
       g.fill();
     };
-    // a pale wet halo so the spill lifts off dark tarmac
-    cautionRim(g, S, 120, 'rgba(255,205,40,0.95)', 'rgba(25,20,10,0.9)');
-    blob(S / 2, S / 2, 108, 'rgba(210,150,60,0.34)');
-    // the puddle: deep amber-brown at the rim, warm and glossy toward the middle
-    const body = g.createRadialGradient(S / 2 - 14, S / 2 - 12, 8, S / 2, S / 2, 104);
-    body.addColorStop(0, 'rgba(176,112,34,0.96)');
-    body.addColorStop(0.55, 'rgba(104,62,18,0.96)');
-    body.addColorStop(1, 'rgba(46,26,8,0.96)');
-    blob(S / 2, S / 2, 100, body);
-    for (let i = 0; i < 7; i++) {
-      const a = r() * Math.PI * 2;
-      blob(S / 2 + Math.cos(a) * 92, S / 2 + Math.sin(a) * 80, 12 + r() * 22, 'rgba(84,48,14,0.92)');
+    // a dark wet stain that darkens the tarmac round the spill (so the shape lifts off the road at a glance)
+    fillShape(outline(S / 2, S / 2, 118), 'rgba(12,9,6,0.42)');
+    // the puddle: glossy dark amber-brown at the rim, warm and bright toward the middle
+    const body = g.createRadialGradient(S / 2 - 16, S / 2 - 14, 8, S / 2, S / 2, 106);
+    body.addColorStop(0, 'rgba(196,128,40,0.97)');
+    body.addColorStop(0.5, 'rgba(112,66,18,0.97)');
+    body.addColorStop(1, 'rgba(40,22,7,0.97)');
+    const edge = outline(S / 2, S / 2, 104);
+    fillShape(edge, body);
+    // tyre tracks that skid out of the slick (two parallel swerving lines, in the run-off direction)
+    g.strokeStyle = 'rgba(18,12,6,0.75)';
+    g.lineCap = 'round';
+    g.lineWidth = 7;
+    for (const off of [-9, 9]) {
+      g.beginPath();
+      g.moveTo(24, S * 0.74 + off);
+      g.bezierCurveTo(S * 0.34, S * 0.5 + off, S * 0.6, S * 0.7 + off, S - 18, S * 0.42 + off);
+      g.stroke();
     }
-    // the sheen: clear iridescent bands (cyan, magenta, gold) so it reads as fuel on water
-    const sheen = g.createRadialGradient(S / 2 - 18, S / 2 - 10, 6, S / 2 - 8, S / 2, 88);
+    // the sheen: clear iridescent bands (cyan, magenta, gold, green) so it reads as fuel on water
+    const sheen = g.createRadialGradient(S / 2 - 18, S / 2 - 10, 6, S / 2 - 8, S / 2, 92);
     sheen.addColorStop(0, 'rgba(0,0,0,0)');
-    sheen.addColorStop(0.3, 'rgba(70,200,230,0.45)');
-    sheen.addColorStop(0.5, 'rgba(210,90,200,0.4)');
-    sheen.addColorStop(0.7, 'rgba(255,214,70,0.38)');
-    sheen.addColorStop(0.88, 'rgba(90,230,150,0.25)');
+    sheen.addColorStop(0.3, 'rgba(70,200,230,0.5)');
+    sheen.addColorStop(0.5, 'rgba(210,90,200,0.45)');
+    sheen.addColorStop(0.7, 'rgba(255,214,70,0.42)');
+    sheen.addColorStop(0.88, 'rgba(90,230,150,0.3)');
     sheen.addColorStop(1, 'rgba(0,0,0,0)');
+    g.save();
+    g.beginPath();
+    edge.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.clip();
     g.fillStyle = sheen;
     g.fillRect(0, 0, S, S);
+    g.restore();
+    // the wet meniscus: a bright rim light along the edge (liquid edges catch light), thin and slightly irregular
+    g.strokeStyle = 'rgba(255,226,150,0.92)';
+    g.lineWidth = 4;
+    g.beginPath();
+    edge.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.35)';
+    g.lineWidth = 1.5;
+    g.stroke();
     // glossy specular streaks
-    g.strokeStyle = 'rgba(255,255,255,0.7)';
-    g.lineCap = 'round';
-    g.lineWidth = 6;
+    g.strokeStyle = 'rgba(255,255,255,0.8)';
+    g.lineWidth = 7;
     g.beginPath();
     g.arc(S / 2 - 8, S / 2 - 6, 60, Math.PI * 1.1, Math.PI * 1.5);
     g.stroke();
     g.lineWidth = 3;
     g.beginPath();
-    g.arc(S / 2 + 6, S / 2 + 4, 76, Math.PI * 0.15, Math.PI * 0.3);
+    g.arc(S / 2 + 6, S / 2 + 4, 78, Math.PI * 0.15, Math.PI * 0.3);
     g.stroke();
-    // tyre track smeared through it
-    g.strokeStyle = 'rgba(30,18,6,0.55)';
-    g.lineWidth = 14;
-    g.beginPath();
-    g.moveTo(26, S * 0.7);
-    g.bezierCurveTo(S * 0.4, S * 0.55, S * 0.6, S * 0.6, S - 26, S * 0.35);
-    g.stroke();
-    // splatter
-    for (let i = 0; i < 60; i++) {
+    // splash crown: streaks and droplets flung outward from the edge
+    for (let i = 0; i < 34; i++) {
       const a = r() * Math.PI * 2;
-      const d = 104 + r() * 12;
-      g.fillStyle = 'rgba(120,70,20,0.85)';
+      const d0 = 108 + r() * 6;
+      const d1 = d0 + 4 + r() * 12;
+      g.strokeStyle = 'rgba(120,70,20,0.85)';
+      g.lineWidth = 1.5 + r() * 2.5;
       g.beginPath();
-      g.arc(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d * 0.86, 1 + r() * 3, 0, Math.PI * 2);
+      g.moveTo(S / 2 + Math.cos(a) * d0, S / 2 + Math.sin(a) * d0 * 0.86);
+      g.lineTo(S / 2 + Math.cos(a) * d1, S / 2 + Math.sin(a) * d1 * 0.86);
+      g.stroke();
+      g.fillStyle = 'rgba(150,92,28,0.9)';
+      g.beginPath();
+      g.arc(
+        S / 2 + Math.cos(a) * (d1 + 3),
+        S / 2 + Math.sin(a) * (d1 + 3) * 0.86,
+        1 + r() * 2.2,
+        0,
+        Math.PI * 2,
+      );
       g.fill();
     }
     return tex(c);

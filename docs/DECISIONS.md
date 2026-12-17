@@ -1748,3 +1748,13 @@ Offline only: the public build keeps no online backend and makes no online reque
 | CA6 | **Numbers: Standard 3.0 s; Quick-Fuse 1.8 s, range -1; Wide-Area 4.0 s, range +1, two down at once.** Wide-Area was retuned once (fuse x1.5 limit 1 lost 66 % of duels to Standard; now 55.6 %). Measured with the existing bots; **no balance is claimed**, and a human playtest is the next step. | `docs/CAREER_ARSENAL_BALANCE.md`, `docs/evidence/` |
 | CA7 | **Beta and test matches must not award progression.** The test-room flag exists only in the match server today; before any XP exists a signed `source` field on the reported match and a `matches.source` column are required. Nothing is implemented. | `docs/CAREER_ARSENAL_PROGRESSION.md` |
 | CA8 | **No hazard rule, payment, premium currency, Battle Pass or server XP is implemented.** The hazard audit is read-only; the smallest recommended change is presentation only (hold the Stumble pose through an oil slide, add skid dust). | `docs/CAREER_ARSENAL_HAZARDS.md` |
+
+## HV - Hazard visual polish (branch `claude/wahala-hazard-visual-polish-v1`, from `25cc61c4`; docs/CAREER_ARSENAL_HAZARDS.md section 11; not merged, not deployed)
+
+| ID | Decision | Where |
+| --- | --- | --- |
+| HV1 | **Visual only: `src/sim` and `server/` are untouched.** Trap positions, the two-tile slide, the 0.6 s daze, collision, generator placement and every damage rule stay exactly as audited. | `git diff 25cc61c4 -- src/sim server` is empty; `tests/render/hazard-visuals.test.ts` |
+| HV2 | **A slipping fighter never plays the run clip.** The sim keeps them moving, the view holds the standing loop and poses the limbs on top (`slipLimbs`), weighted by the same curve as the body tilt. | `render/views/slip.ts`, `PlayerViews.ts` |
+| HV3 | **No new art asset is required for this pass.** Poses are procedural bone offsets laid over the existing clips (`RiggedCharacter.setLimbPose`); a hand-keyed `Slip` clip stays an art request. | `render/assets/rigged.ts` |
+| HV4 | **A pothole is a recess, not a decal:** a 3D lip, sun-consistent inner shading and no per-tile rotation; the oil slick has no target-like dash ring. | `render/textures.ts`, `TrapViews.ts` |
+| HV5 | **The live-trap ring stays but tells the two traps apart** (violet oil, orange pothole, same as the endgame warning). | `OverlayViews.ts` |
