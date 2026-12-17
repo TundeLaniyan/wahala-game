@@ -122,10 +122,8 @@ export function loadConfig(e: Record<string, string | undefined> = process.env):
     autoRestrict:
       e.PLATFORM_AUTO_RESTRICT === undefined ? env !== 'production' : flag(e.PLATFORM_AUTO_RESTRICT),
     chatDenylist: list(e.PLATFORM_CHAT_DENYLIST).map((w) => w.toLowerCase()),
-    careerEnabled:
-      e.PLATFORM_CAREER_ENABLED === undefined
-        ? true
-        : !['0', 'false', 'no', 'off'].includes(e.PLATFORM_CAREER_ENABLED.trim().toLowerCase()),
+    // Career XP is OFF unless an operator switches it on (supervised closed-beta tests): only 1 / true enable it
+    careerEnabled: flag(e.PLATFORM_CAREER_ENABLED),
     mockCheckout: flag(e.PLATFORM_MOCK_CHECKOUT),
     refreshDays: num(e.PLATFORM_REFRESH_DAYS, 30, 1, 365),
     sessionMaxDays: num(e.PLATFORM_SESSION_MAX_DAYS, 365, 1, 730),

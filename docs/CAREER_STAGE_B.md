@@ -63,8 +63,9 @@ A first banner therefore takes **3 ordinary matches** (win, loss, win = 250 XP):
   outcome the results panel reads, including every no-XP reason.
 * The old no-XP test on `matches` / `match_participants` still passes: the new columns there are measurements and provenance, not points.
   XP lives only in the new tables.
-* Rollback: the migration is forward-only like all of them; the kill switch `PLATFORM_CAREER_ENABLED=0` stops payment immediately (matches are
-  still recorded, summaries say "career off"). Data is erased with the account (`DELETE ... CASCADE`, tested).
+* Rollback: the migration is forward-only like all of them. Career XP is **off unless `PLATFORM_CAREER_ENABLED=1`**: with it off, payment stops
+  at once (matches are still recorded, summaries say "career off"). Data is erased with the account (`DELETE ... CASCADE`, tested). Test
+  progress is reset only with the controlled `career-reset` command (section 8), never by deleting rows by hand.
 
 ## 5. API (documented in `player-platform/openapi.yaml`, enforced by the openapi test)
 
@@ -89,7 +90,7 @@ bot seats can never carry a player id; account erasure; the kill switch; daily t
   slows one pair; the daily tiers cap the total; invite-only beta accounts keep it small. There is no input log or replay verification.
 * **A leaked match-server HMAC secret** can mint any report. The secret is in a Docker secret, never the browser; rotate it if exposed.
 * **Quick play in the hosted beta** is closed (`RUMBLE_REQUIRE_TICKET=1`). `PLATFORM_QUICK_TICKETS=1` opens it **to ticketed, invited accounts
-  only** (a quick ticket is only issued to a signed-in player). It is an explicit operator choice and defaults off.
+  only** (a quick ticket is only issued to a signed-in player). It is an explicit operator choice and defaults off (`0` in the compose files).
 * Timing windows are measured by the server's own ticks, not by the browser, but "active input" is a held direction or button: a script holding
   a key counts. It is a floor, not an anti-cheat.
 
@@ -101,18 +102,105 @@ and nothing is merged. A client can never supply a player id to link (tested). *
 storage and the page's server address (the founder-laptop tunnel URL) is the origin, so clearing site data, switching device or browser, or a new
 tunnel address starts a **new guest with no way back**. The CAREER tab and the results panel say so, and tell the player to sign in with an account.
 
-## 8. Safe closed-beta XP test
+## 8. Founder XP test card (closed beta, two real humans)
 
-1. Stack: the existing Mac beta (`docs/ops/MAC_FIRST_TEST.md`). The migration runs with the platform's normal start-up. Take a backup first (`BETA_SECURITY_AND_RECOVERY.md`).
-2. Opt in on the **server**: `PLATFORM_QUICK_TICKETS=1` on the match server (needs `PLATFORM_JWKS_URL`, already set). Leave `PLATFORM_CAREER_ENABLED` unset (on). Do nothing else: the defaults stay as they were.
-3. Two real humans on two devices, both signed in (an invite code each), press **Quick Play** (public) or use a **party private match** (50 %). Wait for the 32-fighter match to finish (at least 60 s, play, do not idle).
-4. Expect on the results screen: "+100 XP" for the winner, "+50 XP" otherwise (private: +25), the level bar, and, from the third match, the banner toast.
-5. Controls you must also try: one human + bots (must say PRACTICE, 0 XP); a Control-Centre test match (0 XP, not shown as a career match); leave early (0 XP); reload during the match and come back inside 30 s (XP paid); refresh the results page (no second payment).
-6. Roll back at any time: `PLATFORM_CAREER_ENABLED=0` and restart the platform; or unset `PLATFORM_QUICK_TICKETS`. Test XP can be deleted with `DELETE FROM career_profiles WHERE player_id = ...` (cascade removes unlocks); ledger and summaries are in `xp_ledger` / `career_match_summaries`.
-7. What to send back: the match ids, the XP shown, and `SELECT * FROM career_match_summaries ORDER BY id DESC LIMIT 20;`.
+**Switches (both default OFF).** `PLATFORM_CAREER_ENABLED` (platform) and `PLATFORM_QUICK_TICKETS` (match server) are wired through
+`ops/beta/compose.yml` as `${...:-0}`. A normal start, `docker compose up`, or an old `export` in your shell leaves **both at 0**: the launcher
+removes them from its environment unless you pass `--career-xp-test`. After start-up the launcher reads each service's own log line
+(`Career XP: ON|OFF`, `quick-play tickets ACCEPTED|NOT accepted`) and **stops the stack** if they disagree with what you asked for. The same two
+lines are in `docker compose logs platform` / `rumble`. Control Centre matches are `beta_test` and pay 0 whatever the switches say.
 
-Not proven here: a real two-human quick-play match through the Mac stack and a phone. What **was** proven: the real platform and real client in a real
-browser (section 9), the real match server's report and ticket path in automated tests (`integration.wired`, `integration.quick`), and all rule cases.
+Use **one tunnel session for the whole test**: a new tunnel address is a new browser origin, so a new guest with no career (section 7).
+Data on the laptop survives a stop; the browser's guest does not survive a new address.
+
+All commands run in Terminal in the project folder (`cd` to it first). Allow 15-25 minutes the first time (the images build).
+
+**Back up (1 minute) once step A works, and again before step C if people have already played.** The stack must have been started once, so the first backup comes after A.
+
+```bash
+npm run beta:tunnel -- backup
+```
+
+It writes a verified dump to `ops/beta/tunnel-state/backups/` and fails loudly if no new file appeared. Nothing is deleted. (The stack also takes its own backups while it runs.)
+
+**A. Check the multiplayer stack with two humans (normal start, XP OFF).**
+
+```bash
+npm run beta:tunnel -- --hide-credentials
+```
+
+(or double-click `Start WAHALA Test.command`). Wait for the banner **THE TEST IS RUNNING** and the line `Career XP: OFF`. In the Control Centre use **Testers > Copy invitation** for the second person. Both of you open your own link, enter your invite code, and reach the lobby. Stop here if this does not work: nothing else matters yet.
+
+**B. Control Centre `beta_test` match pays 0.** Control Centre > **2-Player Test**, play it to the end. Both players open CAREER: XP is **0**, no ledger row. (It still shows as "test match, Career XP not awarded".)
+
+**C. Switch Career XP and public quick play ON.** Stop (`npm run beta:tunnel:stop`, wait for `STOPPED`), then start the XP test:
+
+```bash
+npm run beta:tunnel -- --hide-credentials --career-xp-test
+```
+
+(or double-click `Start WAHALA XP Test.command`). The window shows **CAREER XP TEST MODE: ON** and `Career XP is ON and quick-play tickets are accepted`. Everyone needs the **new** private links and codes from the Control Centre (new address, new guest, 0 XP: expected). Do not stop again until step G is done.
+
+**D. Play one eligible private match and one eligible public match.** Two humans, both on a phone or laptop, both signed in with the invite code.
+Private: one creates a **party/private** room, the other joins; play at least 60 s with real input (do not idle, do not leave). Public: both press **Quick Play** (a second human can take up to 30 s to match); play to the end.
+Expect: private winner **+50**, loser **+25**; public winner **+100**, loser **+50**. The results screen shows the XP and why.
+
+**E. Level and XP persist.** Refresh both browsers (and close/reopen the tab on one). CAREER shows the same total and level. Refreshing the results page must not pay again.
+
+**F. Level 3 and the banner.** Keep playing eligible matches (a win and a loss in public is 150; three public matches is about 250 with a win) until **Level 3** (200 XP). The toast offers **Danfo Stripe**; tap **Equip now**. Open your player card in the lobby: the banner is shown. Refresh: it is still equipped. (Repeat opponent: a 4th match against the same human inside 24 h pays x0.25, so vary opponents if you can; this is by design.)
+
+**G. Nothing extra is ever paid.** (1) One human alone against bots: PRACTICE, **0 XP**. (2) Leave a match early: **0 XP**. (3) Refresh the results page several times: the total does not change. (4) A Control Centre `beta_test` match again: **0 XP**. (5) Check the records:
+
+```bash
+docker compose -p wahala-tunnel -f ops/beta/compose.yml -f ops/beta/compose.tunnel.yml --env-file ops/beta/tunnel-state/tunnel.env exec -T db psql -U wahala -d wahala -c "SELECT player_id, match_id, reason, amount FROM xp_ledger ORDER BY id DESC LIMIT 20;"
+```
+
+(read-only; you may skip this if the screens agree). Duplicate signed reports are proven by automated tests, because a person cannot send one.
+
+**H. Switch rewards off and stop.**
+
+```bash
+npm run beta:tunnel:stop
+```
+
+Wait for `STOPPED: the tunnel is closed...`. The **next normal start** (`npm run beta:tunnel -- --hide-credentials`, no `--career-xp-test`) has Career XP OFF again: matches are recorded and no XP is paid. Earned XP is kept. Then check: `docker ps` shows no `wahala-tunnel` container, `pgrep -l cloudflared` prints nothing.
+
+**What to send back:** a note of the XP each player saw per match, the match code of each, whether the level and banner survived the refresh, and `npm run beta:tunnel:status`. Never send the `ops/beta/tunnel-state` folder (it holds secrets and the tester list).
+
+### Reset a test account (controlled, never raw SQL)
+
+**Do not delete from `career_profiles` by hand** (it would orphan the ledger and unlocks and let the next report disagree with history). There is a controlled reset for one **named test account**:
+
+```bash
+npm run beta:tunnel -- career-reset --player "Ada"
+```
+
+This is a **dry run**: it prints the account, its XP, level, banners and ledger, whether the records agree, and changes nothing. To really reset it:
+
+```bash
+npm run beta:tunnel -- career-reset --player "Ada" --apply --confirm "Ada"
+```
+
+`--confirm` must be the exact display name. Before anything changes the launcher takes and verifies a backup. The reset runs in **one transaction** (it rolls back if anything is left behind): the equipped banner is cleared first (ownership constraint), then the account's unlocks, ledger rows and match summaries are deleted and the profile is set to 0 XP; an audit event `career.reset` is written. The matches themselves are **never** touched, so an old signed report can never be paid again after a reset (tested). Other players are untouched. The reset only ever acts on one player id; it will not run on a name that matches more than one account. The stack must have been started once so its state exists. A reset itself has no undo command: the backup just taken is the safety copy, and putting it back is a manual `pg_restore` job (the drill for the hosted beta is in `docs/ops/BETA_SECURITY_AND_RECOVERY.md`; the laptop launcher has no automatic restore, and `--reset-data`, which wipes **everything**, is not a way to reset one account). Nothing here ever runs destructive SQL on its own.
+
+### What proves each eligibility rule
+
+| Rule | Evidence |
+| --- | --- |
+| Two real authenticated sessions produce an eligible match | `player-platform/test/career.test.ts` (signed report, two ticketed players), `integration.wired`, `integration.quick` (the real match server) |
+| Public quick play pays only when explicitly enabled | `server` refuses quick tickets unless `PLATFORM_QUICK_TICKETS=1` (`integration.quick`); platform `config.test.ts` (career switch off unless `1`/`true`); `tests/ops/career-flags.test.ts` (compose default 0) |
+| Private matches pay 50 %, no win bonus | `career.test.ts` (private pays 25, no win bonus) |
+| `beta_test` and `simulated` always pay 0 | `career.test.ts` (source matrix), `server/test/careerFacts.test.ts` |
+| Missing, contradictory or untrusted source fails closed | `career.test.ts` (forged / missing / started-vs-finished mismatch pay 0) |
+| A duplicate signed report cannot duplicate XP or an unlock | `career.test.ts` (duplicate and concurrent), `career.reset.test.ts` (a repeat after a reset earns nothing), DB `UNIQUE (player, match, reason)` |
+| Career off means nothing is paid | `career.test.ts` (`PLATFORM_CAREER_ENABLED=0`), `config.test.ts` |
+| Reset is safe | `career.reset.test.ts` (8 tests) |
+| Compose flags | `tests/ops/career-flags.test.ts` runs `docker compose config` for the default and the on states |
+
+The XP calculations are unchanged from the approved `career-beta-1`.
+
+Not proven here: a real two-human quick-play match through the Mac stack and Cloudflare, and a phone. What **was** proven: the real platform and real client in a real
+browser (section 9), the real match server's report and ticket path in automated tests, and all rule cases.
 
 ## 9. Screenshots
 

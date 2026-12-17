@@ -50,6 +50,8 @@ Keep that window open. A good start ends with `PASS  Cloudflare's email check st
 * **Website for the testers:** a temporary `https://word-word-word.trycloudflare.com`, new at every start. Nobody can use it without their own private link.
 * The window shows **no** private links, invite codes or Control Centre key (`--hide-credentials`). Use the Control Centre's **Testers > Copy invitation** for each person: it gives that person's own link and own invite code in one message. Send each message privately to that person only.
 
+> **Testing Career XP?** Career XP and public quick play are OFF in every normal start above. The supervised XP test (its own start command, backup and reset) is in `docs/CAREER_STAGE_B.md` section 8.
+
 ## 4. The test, step by step
 
 | # | Do | You should see | Write down |

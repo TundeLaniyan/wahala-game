@@ -13,7 +13,7 @@
     "seed": "../node_modules/.bin/tsx src/cli/seed.ts",
     "check:config": "../node_modules/.bin/tsx src/cli/checkConfig.ts",
     "purge": "../node_modules/.bin/tsx src/cli/purge.ts",
-    "bundle": "../node_modules/.bin/esbuild src/main.ts src/cli/migrate.ts src/cli/purge.ts src/cli/checkConfig.ts --bundle --platform=node --target=node22 --format=esm --outdir=dist --entry-names=[name] --out-extension:.js=.mjs --external:@electric-sql/pglite --external:pg-native --banner:js=\"import { createRequire as __r } from 'node:module'; const require = __r(import.meta.url);\" --log-level=warning"
+    "bundle": "../node_modules/.bin/esbuild src/main.ts src/cli/migrate.ts src/cli/purge.ts src/cli/checkConfig.ts src/cli/careerReset.ts --bundle --platform=node --target=node22 --format=esm --outdir=dist --entry-names=[name] --out-extension:.js=.mjs --external:@electric-sql/pglite --external:pg-native --banner:js=\"import { createRequire as __r } from 'node:module'; const require = __r(import.meta.url);\" --log-level=warning"
   },
   "dependencies": {
     "jose": "^6.2.18",

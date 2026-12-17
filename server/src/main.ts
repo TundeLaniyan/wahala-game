@@ -53,6 +53,11 @@ log(
     : 'player platform: not configured (guest-only, as before)',
 );
 log(
+  running.platform.cfg.quickTickets
+    ? 'public quick play: quick-play tickets ACCEPTED (PLATFORM_QUICK_TICKETS=1, Career XP test)'
+    : 'public quick play: quick-play tickets NOT accepted (default)',
+);
+log(
   `listening on :${running.port} (origins: ${running.origins.patterns.join(', ') || 'none'}; grace ${runtime.graceSeconds}s, reconnect ${runtime.reconnectSeconds}s, drop policy ${runtime.dropPolicy}${runtime.fast ? '; TEST FAST MODE' : ''})`,
 );
 log(`this machine:  ws://localhost:${running.port}   health http://localhost:${running.port}/health`);

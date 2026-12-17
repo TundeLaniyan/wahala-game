@@ -24,6 +24,7 @@ export type AuditType =
   | 'match.recorded'
   | 'career.awarded'
   | 'career.equipped'
+  | 'career.reset'
   | 'report.filed'
   | 'report.resolved'
   | 'commerce.catalog_changed'

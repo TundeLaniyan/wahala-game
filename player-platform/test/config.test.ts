@@ -78,6 +78,15 @@ describe('configuration validation', () => {
   });
 });
 
+describe('career switch', () => {
+  it('Career XP is OFF unless an operator sets it to 1 or true (empty, 0, off, yes and nonsense all stay off)', () => {
+    for (const v of [undefined, '', '0', 'false', 'off', 'no', 'yes', 'on', '2', 'enabled'])
+      expect(loadConfig({ ...prodEnv, PLATFORM_CAREER_ENABLED: v }).careerEnabled, String(v)).toBe(false);
+    for (const v of ['1', 'true', 'TRUE'])
+      expect(loadConfig({ ...prodEnv, PLATFORM_CAREER_ENABLED: v }).careerEnabled, v).toBe(true);
+  });
+});
+
 describe('structured logging', () => {
   const capture = () => {
     const out: string[] = [];

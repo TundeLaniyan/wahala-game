@@ -163,7 +163,8 @@ export function credentialLines({ origin, testers, invites, hide }) {
 }
 
 /** The Control Centre address for the Terminal: with `hide`, without its private key (`?k=...`); the browser is opened with the full link. */
-export const panelLineUrl = (panelUrl, hide) => (hide ? String(panelUrl).replace(/\?k=[^\s]*/, '') : panelUrl);
+export const panelLineUrl = (panelUrl, hide) =>
+  hide ? String(panelUrl).replace(/\?k=[^\s]*/, '') : panelUrl;
 
 /** `2.24.0`, `v2.29.1-desktop.1`, `Docker Compose version v5.6.1` -> [major, minor, patch] or null. */
 export function parseVersion(text) {
@@ -277,4 +278,49 @@ export function summariseEdge(lines) {
     else if (e.status >= 500) out.serverErrors++;
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- Career XP switches
+
+/**
+ * The environment the stack is started with: the two Career XP switches are ON only when `on` is true (`--career-xp-test`), and a value
+ * left over in the shell (an old `export`) is removed otherwise, so a plain start can never pay XP by accident.
+ */
+export function careerSwitchEnv(on, env) {
+  const next = { ...env };
+  if (on) {
+    next.PLATFORM_CAREER_ENABLED = '1';
+    next.PLATFORM_QUICK_TICKETS = '1';
+  } else {
+    delete next.PLATFORM_CAREER_ENABLED;
+    delete next.PLATFORM_QUICK_TICKETS;
+  }
+  return next;
+}
+
+/**
+ * What the platform and the match server logged at start-up about the two switches ("Career XP: ON|OFF", "quick-play tickets
+ * ACCEPTED|NOT accepted"), judged against what was asked for. A line that is missing is only unconfirmed; one that says the wrong thing fails.
+ */
+export function judgeCareerSwitches(platformLog, rumbleLog, expectOn) {
+  const career = [...String(platformLog).matchAll(/Career XP: (ON|OFF)/g)].at(-1)?.[1];
+  const tickets = [...String(rumbleLog).matchAll(/quick-play tickets (ACCEPTED|NOT accepted)/g)].at(-1)?.[1];
+  const want = { career: expectOn ? 'ON' : 'OFF', tickets: expectOn ? 'ACCEPTED' : 'NOT accepted' };
+  if ((career && career !== want.career) || (tickets && tickets !== want.tickets))
+    return {
+      ok: false,
+      confirmed: false,
+      text: `Career XP says ${career ?? 'nothing'} and quick-play tickets say ${tickets ?? 'nothing'}, but ${want.career} / ${want.tickets} was asked for`,
+    };
+  if (!career || !tickets)
+    return {
+      ok: true,
+      confirmed: false,
+      text: `Career XP switches: not confirmed from the logs yet (asked for ${want.career}); check with:  npm run beta:tunnel:logs platform`,
+    };
+  return {
+    ok: true,
+    confirmed: true,
+    text: `Career XP is ${want.career} and quick-play tickets are ${expectOn ? 'accepted' : 'not accepted'} (as the services report)`,
+  };
 }
