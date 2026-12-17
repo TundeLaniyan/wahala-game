@@ -797,3 +797,12 @@ Built on the founder-laptop tunnel (`npm run beta:tunnel`): a founder-only, loop
 * **Real-stack acceptance, simulated Cloudflare, real browsers on Linux:** `npm run test:control-centre-e2e` (results in `docs/measurements/control-centre/`; see the section "Acceptance results" in `docs/ops/CONTROL_CENTRE.md`).
 * **Existing suite:** `npm run test:beta-tunnel-e2e` gives 53 of 54 here; the same 1 check (WebSocket upgrades counted, 3 against a threshold of 4) fails identically on the base commit `a53ff42`, so it is not a regression of this work (details in `docs/ops/CONTROL_CENTRE.md` section 15); the recorded 54 / 0 result was not overwritten.
 * **Not done, so not claimed:** any physical phone, any remote human, real Cloudflare network, a Mac run of the launcher, real-person capacity at 8 / 16 / 32. The simulated-client runs are labelled SIMULATED and are not acceptance.
+
+## Career Stage B: persistent XP and the first unlock (branch `claude/wahala-career-stage-b-v1`, closed beta only, not merged, not deployed)
+
+Design, rules, migration, security, test procedure and the Stage A merge plan: `docs/CAREER_STAGE_B.md`.
+
+* **Done and tested:** migration `0008_career.sql`; pure versioned rules (`career-beta-1`); `CareerService` (award inside the report transaction, summaries, equip, erase); routes `GET /v1/me/career`, `GET /v1/me/career/matches/{ref}`, `PUT /v1/me/career/banner`, `POST /v1/quick-play/ticket`; match-server provenance stamp, winner and per-seat measurements in the signed report; optional quick-play tickets behind `PLATFORM_QUICK_TICKETS` (default off); client CAREER tab, room card, post-match career panel, two original banners; quick-play ticket plumbing with a one-time retry without it.
+* **Tests:** `player-platform/test/career*.test.ts` (rules, HTTP end to end incl. forged / duplicate / concurrent / bot-time / daily / repeat / guest), `integration.wired` and `integration.quick` (real match server), `server/test/careerFacts.test.ts`, `tests/ui/career-screens.test.ts`, controller and flow tests, `tests/career-isolation.test.ts`.
+* **Real browser:** `scripts/career-shots.mjs` drives the real platform and the real platform-enabled client (`docs/screenshots/career-stage-b/`). Reports were signed by the script, not played in a 32-fighter match.
+* **Not done, so not claimed:** a real two-human quick-play match through the Mac stack, a phone run, an account-upgrade button in the client, anti-collusion beyond the daily and repeat limits, Stage A merge, anything in production.

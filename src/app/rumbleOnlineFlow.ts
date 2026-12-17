@@ -125,6 +125,11 @@ export interface FlowDeps {
   search(): string;
   now(): number;
   fake: boolean;
+  /**
+   * Optional: a single-use quick-play ticket (null when there is none to give). Without one Quick Play is the anonymous guest
+   * join it always was; the seat is simply not credited by the platform.
+   */
+  quickTicket?(): Promise<string | null>;
   /** Optional: a signal arrived while a match is on screen (the HUD rail shows it beside the board). */
   onMatchSignal?(item: SignalFeedItem): void;
   nav: {
@@ -289,6 +294,13 @@ export function createRumbleOnlineFlow(deps: FlowDeps) {
       },
       failed(reason, detail, retryAfterSec) {
         if (!live()) return;
+        // a server that does not take quick-play tickets (or one that expired): play as the anonymous guest, once
+        if (reason === 'ticket' && lastRequest?.kind === 'quick' && lastRequest.ticket) {
+          const { ticket: _used, ...plain } = lastRequest;
+          void _used;
+          begin(plain);
+          return;
+        }
         // the server did not take the platform ticket (expired / used): ONE automatic retry with a NEW ticket
         if (reason === 'ticket' && refetchTicket && !ticketRetried && lastRequest) {
           ticketRetried = true;
@@ -455,7 +467,26 @@ export function createRumbleOnlineFlow(deps: FlowDeps) {
     },
     quickPlay(): void {
       const w = who();
-      if (w) begin({ kind: 'quick', who: w, mode: get().quickMode });
+      if (!w) return;
+      const mode = get().quickMode;
+      const getTicket = deps.quickTicket;
+      if (!getTicket) return begin({ kind: 'quick', who: w, mode });
+      // ask for the quick-play ticket first (a few seconds at most), then open: a failed or slow platform means a guest seat
+      dropSession();
+      const mine = generation;
+      set({
+        ...fresh(),
+        name: get().name,
+        codeInput: get().codeInput,
+        quickMode: mode,
+        step: 'connecting',
+        status: 'connecting',
+      });
+      const slow = new Promise<null>((r) => setTimeout(() => r(null), 4000));
+      void Promise.race([getTicket().catch(() => null), slow]).then((ticket) => {
+        if (mine !== generation) return; // the player left or asked for something else meanwhile
+        begin({ kind: 'quick', who: w, mode, ...(ticket ? { ticket } : {}) });
+      });
     },
     chooseFighter(): void {
       deps.nav.chooseFighter();

@@ -55,6 +55,20 @@ export class FakePlatform {
     }
   >();
   invites: { id: string; partyId: string; from: string; to: string }[] = [];
+  /** The career `GET /v1/me/career` answers with (the real platform computes it from the match server's signed reports). */
+  career: Record<string, unknown> & {
+    banners: { id: string; owned: boolean; equipped: boolean }[];
+    equippedBanner: string | null;
+  } = {
+    banners: [
+      { id: 'banner_danfo_stripe', owned: true, equipped: false },
+      { id: 'banner_eko_nights', owned: false, equipped: false },
+    ],
+    equippedBanner: null,
+    level: 3,
+  };
+  /** Career outcomes by match reference (`GET /v1/me/career/matches/:ref`); a missing one is 404 "not processed yet". */
+  careerMatches = new Map<string, unknown>();
   /** The recorded matches `GET /v1/me/matches` answers with (the real platform writes them from the match server's signed report). */
   matches: Record<string, unknown>[] = [];
   /** Private beta: account creation needs one of these codes (null = open). */
@@ -257,6 +271,25 @@ export class FakePlatform {
       me.name = name;
       return this.json(200, { profile: this.profile(me) });
     }
+    if (path === '/v1/me/career' && method === 'GET') return this.json(200, { career: this.career });
+    if (path === '/v1/me/career/banner' && method === 'PUT') {
+      const b = this.strict(body, ['bannerId']);
+      const id = b.bannerId === null ? null : String(b.bannerId);
+      if (id !== null && !this.career.banners.find((x) => x.id === id)?.owned)
+        return this.err(403, 'forbidden', 'That banner is not unlocked yet.');
+      for (const x of this.career.banners) x.equipped = x.id === id;
+      this.career.equippedBanner = id;
+      return this.json(200, { career: this.career });
+    }
+    const cm = m(/^\/v1\/me\/career\/matches\/([^/]+)$/);
+    if (cm && method === 'GET') {
+      const sm = this.careerMatches.get(decodeURIComponent(cm[1]!));
+      return sm
+        ? this.json(200, { summary: sm })
+        : this.err(404, 'not_found', 'No career result for that match yet.');
+    }
+    if (path === '/v1/quick-play/ticket' && method === 'POST')
+      return this.json(201, { ticket: this.next('qk'), expiresAt: 'x' });
     if (path === '/v1/me/matches' && method === 'GET') return this.json(200, { matches: this.matches });
     if (path === '/v1/presence' && method === 'PUT') {
       this.strict(body, ['status']);

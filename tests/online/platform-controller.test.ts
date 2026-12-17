@@ -481,3 +481,57 @@ describe('words', () => {
     expect(cleanCode('ABCDEFG0').code).toBeNull(); // 0 is not in the code alphabet
   });
 });
+
+describe('career (Stage B)', () => {
+  it('loads the career on sign-in, refreshes it when its tab opens, and never invents numbers', async () => {
+    const { fake, c, s } = setup();
+    await c.actions.open();
+    expect(s().career?.level).toBe(3);
+    fake.career.level = 4;
+    c.actions.setTab('career');
+    await settle();
+    expect(s().career?.level).toBe(4);
+    expect(fake.requests.filter((r) => r.path === '/v1/me/career')).not.toHaveLength(0);
+    c.actions.close();
+  });
+
+  it('equips an owned banner (only the id is sent) and says so; an unowned one is refused and nothing changes', async () => {
+    const { fake, c, s } = setup();
+    await c.actions.open();
+    expect(await c.actions.equipBanner('banner_danfo_stripe')).toBe(true);
+    const put = fake.requests.find((r) => r.method === 'PUT' && r.path === '/v1/me/career/banner');
+    expect(put?.body).toEqual({ bannerId: 'banner_danfo_stripe' });
+    expect(s().career?.equippedBanner).toBe('banner_danfo_stripe');
+    expect(await c.actions.equipBanner('banner_eko_nights')).toBe(false);
+    expect(s().career?.equippedBanner).toBe('banner_danfo_stripe');
+    expect(await c.actions.equipBanner(null)).toBe(true);
+    expect(s().career?.equippedBanner).toBeNull();
+  });
+
+  it('the outcome of a match is null until the platform has it, then the summary (a single look each time)', async () => {
+    const { fake, c } = setup();
+    await c.actions.open();
+    expect(await c.actions.careerForMatch('room-1')).toBeNull();
+    fake.careerMatches.set('room-1', { matchId: 'room-1', eligible: true, xpAwarded: 100 });
+    expect(await c.actions.careerForMatch('room-1')).toMatchObject({ xpAwarded: 100 });
+  });
+
+  it('a quick-play ticket comes from the platform; with the platform down it is null (a guest seat), never an error', async () => {
+    const { fake, c } = setup();
+    expect(await c.actions.quickTicket()).toBeNull(); // not signed in yet
+    await c.actions.open();
+    expect(await c.actions.quickTicket()).toMatch(/^qk/);
+    fake.down = true;
+    expect(await c.actions.quickTicket()).toBeNull();
+    c.actions.close();
+  });
+
+  it('the career is never sent anything but a banner id: no xp, level or result field exists in any request body', async () => {
+    const { fake, c } = setup();
+    await c.actions.open();
+    await c.actions.equipBanner('banner_danfo_stripe');
+    await c.actions.quickTicket();
+    for (const r of fake.requests)
+      expect(JSON.stringify(r.body ?? {})).not.toMatch(/xp|level|result|reward/i);
+  });
+});

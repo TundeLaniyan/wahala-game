@@ -12,6 +12,8 @@
 import type { TokenStore, StoredSession } from './tokens';
 import type {
   BlockView,
+  CareerSummary,
+  CareerView,
   FriendView,
   HistoryView,
   InviteView,
@@ -19,6 +21,7 @@ import type {
   MyProfile,
   PartyMode,
   PartyView,
+  QuickTicket,
   ReportInput,
   RequestView,
   TestSessionTicket,
@@ -369,6 +372,25 @@ export class PlatformClient {
   /** Leader: the party is a lobby again (room abandoned). */
   closeMatch(partyId: string): Promise<Result<PartyView>> {
     return this.party('DELETE', `/v1/parties/${enc(partyId)}/match`);
+  }
+  /** The player's own career: XP, level, banners (owned / locked), the next unlock and recent match outcomes. */
+  async career(): Promise<Result<CareerView>> {
+    const r = await this.call<{ career: CareerView }>('GET', '/v1/me/career');
+    return r.ok ? ok(r.value.career) : r;
+  }
+  /** The career outcome of one finished match, by the room reference of the results message (404 until the platform processed it). */
+  async careerMatch(ref: string): Promise<Result<CareerSummary>> {
+    const r = await this.call<{ summary: CareerSummary }>('GET', `/v1/me/career/matches/${enc(ref)}`);
+    return r.ok ? ok(r.value.summary) : r;
+  }
+  /** Equips a banner the player owns (null = none). The platform refuses one that is not unlocked. */
+  async equipBanner(bannerId: string | null): Promise<Result<CareerView>> {
+    const r = await this.call<{ career: CareerView }>('PUT', '/v1/me/career/banner', { bannerId });
+    return r.ok ? ok(r.value.career) : r;
+  }
+  /** A fresh single-use ticket for a PUBLIC (quick play) match: it lets the match server tie the seat to this player. */
+  quickPlayTicket(): Promise<Result<QuickTicket>> {
+    return this.call('POST', '/v1/quick-play/ticket');
   }
   /** Is a founder-controlled test session open? (the room code is never part of this answer) */
   async testSession(): Promise<Result<{ open: boolean; maxPlayers: number }>> {

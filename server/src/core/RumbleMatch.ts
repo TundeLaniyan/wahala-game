@@ -109,6 +109,8 @@ export interface SeatStats {
   absentTicks: number;
   /** Connection drops during the match. */
   drops: number;
+  /** Ticks on which the HUMAN held a direction or pressed a button while in control (idle seats stay at 0). */
+  activeTicks: number;
 }
 
 interface SeatRuntime {
@@ -145,6 +147,7 @@ const newSeatStats = (): SeatStats => ({
   autopilotTicks: 0,
   absentTicks: 0,
   drops: 0,
+  activeTicks: 0,
 });
 
 export interface MatchCounters {
@@ -398,6 +401,8 @@ export class RumbleMatch {
         if (s.pressed & BUTTON.place) intent.place = true;
         if (s.pressed & BUTTON.special) intent.special = true;
         if (s.pressed & BUTTON.detonate) intent.detonate = true;
+        if (intent.move !== null || intent.place || intent.special || intent.detonate || intent.placeHeld)
+          s.stats.activeTicks++;
         s.pressed = 0;
         intents[seat] = intent;
         continue;
@@ -560,6 +565,33 @@ export class RumbleMatch {
         };
       }),
     };
+  }
+
+  /**
+   * What the server measured about each HUMAN seat, in seconds of match time: how long a replacement bot played it, how long it
+   * stood unattended, and how long the human actually did something. The platform reads these (never a client) to tell a real
+   * player from an idle or a replaced one. Server-bot seats have no entry. Not part of the client results message.
+   */
+  seatMeasurements(): {
+    seat: number;
+    autopilotSeconds: number;
+    absentSeconds: number;
+    activeSeconds: number;
+    drops: number;
+  }[] {
+    return this.seats.flatMap((s, seat) =>
+      s.spec.kind === 'human'
+        ? [
+            {
+              seat,
+              autopilotSeconds: round1(s.stats.autopilotTicks / TICKS_PER_SECOND),
+              absentSeconds: round1(s.stats.absentTicks / TICKS_PER_SECOND),
+              activeSeconds: round1(s.stats.activeTicks / TICKS_PER_SECOND),
+              drops: s.stats.drops,
+            },
+          ]
+        : [],
+    );
   }
 
   /** Seats a human currently controls (for the room's bookkeeping). */

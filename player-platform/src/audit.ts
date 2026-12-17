@@ -22,6 +22,8 @@ export type AuditType =
   | 'party.created'
   | 'party.closed'
   | 'match.recorded'
+  | 'career.awarded'
+  | 'career.equipped'
   | 'report.filed'
   | 'report.resolved'
   | 'commerce.catalog_changed'

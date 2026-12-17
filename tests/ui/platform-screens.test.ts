@@ -106,6 +106,7 @@ const state = (over: Partial<PlatformState> = {}): PlatformState => ({
   inviteNeeded: false,
   inviteRefused: false,
   history: [],
+  career: null,
   handoff: 'idle',
   testSession: null,
   ...over,

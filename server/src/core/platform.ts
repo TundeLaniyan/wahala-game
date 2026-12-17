@@ -16,6 +16,9 @@
 import { createHmac } from 'node:crypto';
 import type { TicketClaims, verifyHandoffTicket } from '../../../player-platform/src/handoff/verify';
 
+/** The `room` a platform quick-play ticket names (mirrors `QUICK_ROOM` in the platform's verify module, which is loaded lazily). */
+export const QUICK_TICKET_ROOM = '*Q';
+
 // Ticket verification needs `jose`, which lives in player-platform's dependencies. The match server must still start (guest-only, dev,
 // CI) on a machine that never installed them, so the verifier is loaded the first time a platform is configured, never at import.
 // (Found by the informational online e2e job, which installs only the root and server dependencies.)
@@ -38,6 +41,12 @@ export interface PlatformConfig {
    * asked to require tickets that cannot verify any refuses to start (fail closed).
    */
   requireTicket: boolean;
+  /**
+   * `PLATFORM_QUICK_TICKETS=1` (closed-beta career XP in PUBLIC matches): quick play accepts a platform quick-play ticket, which is the
+   * only way a public seat can be tied to a platform player. OFF by default: nothing changes for a server that does not set it
+   * (quick play stays ticketless, and a ticket sent there is refused exactly as before). It needs `PLATFORM_JWKS_URL`.
+   */
+  quickTickets?: boolean;
 }
 
 /**
@@ -57,7 +66,13 @@ export function loadPlatformConfig(env: Record<string, string | undefined> = pro
     throw new Error(
       'RUMBLE_REQUIRE_TICKET=1 needs PLATFORM_JWKS_URL: a server that must check tickets cannot start without the keys',
     );
+  const quickTickets = env.PLATFORM_QUICK_TICKETS === '1';
+  if (quickTickets && !v('PLATFORM_JWKS_URL'))
+    throw new Error(
+      'PLATFORM_QUICK_TICKETS=1 needs PLATFORM_JWKS_URL: a server cannot accept tickets it cannot verify',
+    );
   return {
+    quickTickets,
     jwksUrl: v('PLATFORM_JWKS_URL'),
     audience: v('PLATFORM_HANDOFF_AUDIENCE') ?? 'wahala-rumble',
     internalUrl: v('PLATFORM_INTERNAL_URL')?.replace(/\/+$/, '') ?? null,

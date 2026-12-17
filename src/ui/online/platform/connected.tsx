@@ -9,12 +9,16 @@ import { CHARACTERS } from '../../../sim';
 import type { CharacterId } from '../../../sim';
 import { onlineFlow, platform, useRumbleOnline } from '../../../app/rumbleOnline';
 import type { PlatformController } from '../../../online/platform/controller';
+import { careerPollDelays } from '../career/poll';
 import { privateBeta } from '../../../online/platform/enabled';
 import { signalPlace, signalsFor } from '../../../online/platform/signals';
 import { EntryScreen } from '../rumble/EntryScreen';
 import type { EntryProps } from '../rumble/EntryScreen';
 import { RoomScreen } from '../rumble/RoomScreen';
 import type { RoomProps } from '../rumble/RoomScreen';
+import { CareerResult } from '../career/CareerResult';
+import type { CareerResultState } from '../career/CareerResult';
+import { PlayerCard } from '../career/banners';
 import { MemberMenu, MemberMenuButton, VerifiedBadge } from './MemberMenu';
 import { memberTarget, partyLine } from './models';
 import { PlatformPanel } from './PlatformPanel';
@@ -192,6 +196,7 @@ export function PlatformRoomScreen(props: RoomProps) {
       extra={
         <>
           <RoomMessage />
+          <RoomCareerCard />
           <RoomParty inRoom={inRoom} privateRoom={props.lobby.private} />
           <SignalPanel {...signals} />
         </>
@@ -256,6 +261,7 @@ export function PlatformResultsExtra() {
   });
   return (
     <div className="pf-results-extra" data-testid="pf-results-extra">
+      <ResultsCareer />
       <SignalPanel {...signals} />
       <p className="ro-small" data-testid="pf-results-hint">
         {isHost
@@ -271,4 +277,64 @@ export function PlatformMatchSignals() {
   const { feed: _feed, ...signals } = useSignals();
   void _feed;
   return <MatchSignalButton {...signals} />;
+}
+
+/** Your own player card (level and equipped banner) in the room lobby: the one place others in the room can see what you earned. */
+function RoomCareerCard() {
+  const state = pf().useStore();
+  const me = state.me;
+  const c = state.career;
+  if (!me || state.phase !== 'ready' || !c) return null;
+  return (
+    <PlayerCard
+      name={me.displayName}
+      level={c.level}
+      bannerId={c.equippedBanner}
+      caption={me.kind === 'guest' ? 'Guest · Career' : 'Career'}
+      testId="cr-room-card"
+    />
+  );
+}
+
+/**
+ * The career outcome under the results table. The match server reports to the platform when the match ends, so the first look can
+ * come before the platform has the result: ask again a few times, then say it is not available yet (never a made-up number).
+ */
+function ResultsCareer() {
+  const state = pf().useStore();
+  const ref = useRumbleOnline((s) => s.matchId);
+  const [result, setResult] = useState<CareerResultState>({ kind: 'waiting' });
+  const act = pf().actions;
+  const ready = state.phase === 'ready' && !!state.me;
+  useEffect(() => {
+    if (!ready || !ref) return;
+    let dead = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    setResult({ kind: 'waiting' });
+    const delays = careerPollDelays();
+    const look = async (i: number): Promise<void> => {
+      const summary = await act.careerForMatch(ref);
+      if (dead) return;
+      if (summary) return setResult({ kind: 'ready', summary });
+      const wait = delays[i];
+      if (wait === undefined) return setResult({ kind: 'unavailable' });
+      timer = setTimeout(() => void look(i + 1), wait);
+    };
+    void look(0);
+    return () => {
+      dead = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [ready, ref, act]);
+  if (!ready || !ref || !state.me) return null;
+  return (
+    <CareerResult
+      state={result}
+      name={state.me.displayName}
+      guest={state.me.kind === 'guest'}
+      equippedBanner={state.career?.equippedBanner ?? null}
+      busy={state.busy !== null}
+      onEquip={(id) => void act.equipBanner(id)}
+    />
+  );
 }

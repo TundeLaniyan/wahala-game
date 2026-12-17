@@ -529,6 +529,48 @@ describe('platform tickets (docs/PLATFORM_CLIENT.md): single-use, fetched fresh,
     expect(sent).toEqual(['T1', 'T2', 'T3']);
   });
 
+  it('Quick Play with a quick-play ticket sends it, is still never a party room, and a refusing server gets ONE plain retry', async () => {
+    const quickTicket = vi.fn(async () => 'QT1');
+    const t = setup({ quickTicket });
+    t.actions.open();
+    t.actions.quickPlay();
+    expect(t.get().step).toBe('connecting');
+    await settle();
+    expect(quickTicket).toHaveBeenCalledTimes(1);
+    expect(t.sessions[0]!.opened[0]).toMatchObject({ kind: 'quick', ticket: 'QT1' });
+    expect(t.get().ticketed).toBe(false);
+    // the server does not take quick-play tickets (the default): the same request again, without it, once
+    t.sessions[0]!.events.failed('ticket', 'tickets are not used for quick play: join without one');
+    await settle();
+    expect(t.sessions).toHaveLength(2);
+    expect(t.sessions[1]!.opened[0]).toMatchObject({ kind: 'quick' });
+    expect(t.sessions[1]!.opened[0]).not.toHaveProperty('ticket');
+    t.sessions[1]!.events.failed('ticket', 'again');
+    await settle();
+    expect(t.sessions).toHaveLength(2);
+    expect(t.get().step).toBe('error');
+  });
+
+  it('Quick Play with no ticket to give (platform down) is the anonymous guest join it always was', async () => {
+    const t = setup({ quickTicket: async () => null });
+    t.actions.open();
+    t.actions.quickPlay();
+    await settle();
+    expect(t.sessions[0]!.opened[0]).toMatchObject({ kind: 'quick' });
+    expect(t.sessions[0]!.opened[0]).not.toHaveProperty('ticket');
+  });
+
+  it('leaving while the quick-play ticket is being fetched opens nothing', async () => {
+    let release: (v: string | null) => void = () => undefined;
+    const t = setup({ quickTicket: () => new Promise<string | null>((r) => (release = r)) });
+    t.actions.open();
+    t.actions.quickPlay();
+    t.actions.leaveRoom();
+    release('QT9');
+    await settle();
+    expect(t.sessions).toHaveLength(0);
+  });
+
   it('no new ticket available (platform down): the error says the sign-in expired, no session opens', async () => {
     const t = setup();
     t.actions.open();

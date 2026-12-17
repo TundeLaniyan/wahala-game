@@ -13,7 +13,9 @@ import type {
   StartedInput,
 } from '../matches/service';
 import { GAME_KINDS } from '../matches/service';
-import { arr, bool, int, isoDate, obj, oneOf, optBool, optInt, optStr, str } from '../util/validate';
+import { MATCH_SOURCES } from '../career/rules';
+import type { MatchSource } from '../career/rules';
+import { arr, bool, int, isoDate, obj, oneOf, optBool, optInt, optNum, optStr, str } from '../util/validate';
 import type { Obj } from '../util/validate';
 
 const ID_RE = /^[A-Za-z0-9_.:-]{6,64}$/;
@@ -44,6 +46,10 @@ function result(raw: unknown): ResultInput {
       'botDeaths',
       'botAssists',
       'controlledByBotAtEnd',
+      'autopilotSeconds',
+      'absentSeconds',
+      'activeSeconds',
+      'drops',
     ],
     'result',
   );
@@ -57,6 +63,10 @@ function result(raw: unknown): ResultInput {
     botDeaths: optInt(o, 'botDeaths', 0, 10_000),
     botAssists: optInt(o, 'botAssists', 0, 10_000),
     controlledByBotAtEnd: optBool(o, 'controlledByBotAtEnd'),
+    autopilotSeconds: optNum(o, 'autopilotSeconds', 0, 7200),
+    absentSeconds: optNum(o, 'absentSeconds', 0, 7200),
+    activeSeconds: optNum(o, 'activeSeconds', 0, 7200),
+    drops: optInt(o, 'drops', 0, 10_000),
   };
 }
 
@@ -66,6 +76,7 @@ function common(o: Obj): {
   arenaId: string;
   roomCode: string | null;
   seats: number;
+  source: MatchSource;
 } {
   const matchId = str(o, 'matchId', 6, 64);
   if (!ID_RE.test(matchId)) throw badRequest('matchId has characters that are not allowed');
@@ -77,6 +88,9 @@ function common(o: Obj): {
     arenaId: str(o, 'arenaId', 1, 64),
     roomCode,
     seats: int(o, 'seats', 1, MAX_SEATS),
+    // an absent source is `unknown` and can never earn career XP; a value outside the list is refused (the report is signed, so
+    // this is a bug in the sender, never something a client could cause)
+    source: o.source === undefined || o.source === null ? 'unknown' : oneOf(o, 'source', MATCH_SOURCES),
   };
 }
 
@@ -96,6 +110,7 @@ export function internalRoutes(matches: MatchService): RouteDef[] {
           'arenaId',
           'roomCode',
           'seats',
+          'source',
           'startedAt',
           'participants',
         ]);
@@ -122,9 +137,13 @@ export function internalRoutes(matches: MatchService): RouteDef[] {
           'arenaId',
           'roomCode',
           'seats',
+          'source',
           'startedAt',
           'endedAt',
           'durationSec',
+          'winnerSeat',
+          'winnerTeam',
+          'draw',
           'participants',
           'results',
         ]);
@@ -133,6 +152,9 @@ export function internalRoutes(matches: MatchService): RouteDef[] {
           startedAt: o.startedAt === undefined || o.startedAt === null ? null : isoDate(o, 'startedAt'),
           endedAt: isoDate(o, 'endedAt'),
           durationSec: int(o, 'durationSec', 0, 7200),
+          winnerSeat: optInt(o, 'winnerSeat', 0, MAX_SEATS - 1),
+          winnerTeam: optInt(o, 'winnerTeam', 0, 15),
+          draw: optBool(o, 'draw'),
           participants: arr(o, 'participants', MAX_SEATS).map(participant),
           results: arr(o, 'results', MAX_SEATS).map(result),
         };

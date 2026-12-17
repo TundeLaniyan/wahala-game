@@ -54,6 +54,8 @@ import {
 import type { RuntimeConfig } from '../core/options';
 import { RumbleMatch } from '../core/RumbleMatch';
 import { TickLoop } from '../core/TickLoop';
+import { matchSourceOf } from '../core/matchSource';
+import type { MatchSource } from '../core/matchSource';
 import type { TestRegistry } from '../core/testRegistry';
 import { drawArena, evaluateStart } from '../core/testSession';
 import type {
@@ -936,6 +938,15 @@ export class RumbleRoom extends Room {
 
   // ---------------------------------------------------------------- results to the platform (trusted, server-signed)
 
+  /** The kind of match this room is playing (`core/matchSource.ts`): stamped into the signed report; only the server decides it. */
+  private matchSource(): MatchSource {
+    return matchSourceOf({
+      testFast: this.rt.fast,
+      testSession: this.session ? { evidence: this.session.config.evidence } : null,
+      isPrivate: this.lobby.isPrivate,
+    });
+  }
+
   /**
    * Reports the match to the player platform, only when at least one seat belongs to a VERIFIED player (a guest-only match is not
    * reported: there is nobody to record it for). Built entirely from the server's own state; a client cannot influence it. Fire and
@@ -962,18 +973,32 @@ export class RumbleRoom extends Room {
         arenaId: s.arenaId,
         ...(this.lobby.isPrivate ? { roomCode: this.code } : {}),
         seats: MATCH_SEATS,
+        // what kind of match this is, stamped HERE (the signed report carries it; the platform never believes a client about it)
+        source: this.matchSource(),
         startedAt: this.matchStartedAt || new Date().toISOString(),
         participants,
       };
       if (kind === 'started' || !results) return platform.report('started', common);
       const num = (v: unknown): number | undefined =>
         typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+      const measured = new Map(match.seatMeasurements().map((m) => [m.seat, m]));
       platform.report('finished', {
         ...common,
         endedAt: new Date().toISOString(),
         durationSec: Math.min(7200, Math.max(0, Math.round(results.tick / 60))),
+        ...(results.winnerSeat !== null ? { winnerSeat: results.winnerSeat } : {}),
+        ...(results.winnerTeam !== null ? { winnerTeam: results.winnerTeam } : {}),
+        draw: results.draw,
         results: results.players.map((r) => ({
           seat: r.seat,
+          ...(measured.has(r.seat)
+            ? {
+                autopilotSeconds: measured.get(r.seat)!.autopilotSeconds,
+                absentSeconds: measured.get(r.seat)!.absentSeconds,
+                activeSeconds: measured.get(r.seat)!.activeSeconds,
+                drops: measured.get(r.seat)!.drops,
+              }
+            : {}),
           ...(num(r.placement) !== undefined ? { placement: num(r.placement) } : {}),
           ...(num(r.kills) !== undefined ? { kills: num(r.kills) } : {}),
           ...(num(r.deaths) !== undefined ? { deaths: num(r.deaths) } : {}),

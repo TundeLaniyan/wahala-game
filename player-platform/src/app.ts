@@ -34,7 +34,11 @@ import { DevTextChat, createDevModerator } from './comms/chat';
 import { ReportService } from './comms/reports';
 import { CommsService } from './comms/service';
 import { NullVoiceGateway, VoiceService } from './comms/voice';
+import { CareerService } from './career/service';
+import type { CareerRules } from './career/rules';
 import { MatchService } from './matches/service';
+import { QuickPlayService } from './matches/quickplay';
+import { careerRoutes } from './routes/career';
 import { PartyService } from './parties/service';
 import { commerceRoutes } from './routes/commerce';
 import { commsRoutes } from './routes/comms';
@@ -61,6 +65,7 @@ export interface Platform {
   social: SocialService;
   parties: PartyService;
   matches: MatchService;
+  career: CareerService;
   comms: CommsService;
   reports: ReportService;
   catalog: CatalogService;
@@ -90,6 +95,8 @@ export interface PlatformOverrides {
   providers?: IdentityProvider[];
   /** Skip running migrations (the caller already did). */
   skipMigrations?: boolean;
+  /** Tests: a career rules table in place of the founder-approved one (for example small daily tiers). */
+  careerRules?: CareerRules;
 }
 
 export async function createPlatform(
@@ -142,12 +149,15 @@ export async function createPlatform(
     publicWebUrl: config.publicWebUrl,
     startedAt,
   });
-  const matches = new MatchService({ db, clock, presence, parties });
+  const career = new CareerService({ db, clock, enabled: config.careerEnabled, rules: o.careerRules });
+  const matches = new MatchService({ db, clock, presence, parties, career });
+  const quickPlay = new QuickPlayService({ db, clock, identity, signer });
   const testSessions = new TestSessionService({ db, clock, identity, signer });
   // account deletion erases every module's rows in the same transaction
   identity.registerErasure((q, id, now) => parties.erase(q, id, now));
   identity.registerErasure((q, id) => social.erase(q, id));
   identity.registerErasure((q, id) => matches.erase(q, id));
+  identity.registerErasure((q, id) => career.erase(q, id));
 
   const comms = new CommsService({ db, clock });
   const reports = new ReportService({ db, clock, comms, identity, autoRestrict: config.autoRestrict });
@@ -196,6 +206,7 @@ export async function createPlatform(
   );
   router.addAll(socialRoutes(social, parties, matches, presence, signer));
   router.addAll(internalRoutes(matches));
+  router.addAll(careerRoutes(career, quickPlay));
   router.addAll(testSessionRoutes(testSessions));
   router.addAll(commsRoutes(comms, reports, voice, chat));
   router.addAll(
@@ -235,6 +246,7 @@ export async function createPlatform(
     social,
     parties,
     matches,
+    career,
     comms,
     reports,
     catalog,

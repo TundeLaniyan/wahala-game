@@ -157,3 +157,86 @@ export interface TestSessionTicket {
   expiresAt: string;
   audience: string;
 }
+
+// ------------------------------------------------------------------------------------------------ Career (Stage B)
+// COPIED from the platform's own views (`player-platform/src/career/service.ts`); the game never imports the platform package.
+
+export type CareerSource = 'public' | 'private' | 'beta_test' | 'simulated' | 'unknown';
+
+export interface CareerProgress {
+  level: number;
+  maxed: boolean;
+  xpIntoLevel: number;
+  xpForNext: number;
+  xpToNext: number;
+  /** 0..1, the progress bar. */
+  fraction: number;
+}
+
+export interface CareerNextUnlock {
+  id: string;
+  name: string;
+  level: number;
+  levelsAway: number;
+  xpAway: number;
+}
+
+export interface CareerBanner {
+  id: string;
+  name: string;
+  description: string;
+  levelRequired: number;
+  owned: boolean;
+  equipped: boolean;
+  grantedAt: string | null;
+}
+
+/** The outcome of ONE finished match for this player (`GET /v1/me/career/matches/{ref}`, and `recent` of `GET /v1/me/career`). */
+export interface CareerSummary {
+  matchId: string;
+  source: CareerSource;
+  eligible: boolean;
+  reason: string;
+  /** Plain words when no XP was paid ("PRACTICE MATCH — Career XP not awarded."); empty when XP was paid. */
+  message: string;
+  xpAwarded: number;
+  participationXp: number;
+  winBonusXp: number;
+  won: boolean;
+  reductions: string[];
+  xpAfter: number;
+  levelBefore: number;
+  levelAfter: number;
+  leveledUp: boolean;
+  unlocked: { id: string; name: string }[];
+  at: string;
+  progress: CareerProgress;
+  nextUnlock: CareerNextUnlock | null;
+}
+
+/** `GET /v1/me/career` -> `{ career }`. */
+export interface CareerView {
+  rulesVersion: string;
+  enabled: boolean;
+  xp: number;
+  level: number;
+  maxLevel: number;
+  progress: CareerProgress;
+  banners: CareerBanner[];
+  equippedBanner: string | null;
+  nextUnlock: CareerNextUnlock | null;
+  recent: CareerSummary[];
+  today: {
+    awardedMatches: number;
+    rate: 'full' | 'reduced' | 'tail';
+    fullUntil: number;
+    reducedUntil: number;
+  };
+}
+
+/** `POST /v1/quick-play/ticket`: a signed, single-use, two-minute ticket for a PUBLIC match. */
+export interface QuickTicket {
+  ticket: string;
+  expiresAt: string;
+  audience: string;
+}

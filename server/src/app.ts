@@ -25,7 +25,7 @@ import { BusyError, Guard } from './core/guard';
 import type { Matchmake } from './core/guard';
 import { LoopLagSensor } from './core/loopLag';
 import { ipKey, normaliseForwardedHeaders, parseTrustedProxies } from './core/clientIp';
-import { PlatformLink, loadPlatformConfig } from './core/platform';
+import { PlatformLink, QUICK_TICKET_ROOM, loadPlatformConfig } from './core/platform';
 import type { PlatformConfig } from './core/platform';
 import { createRumbleRoomClass, toServerError } from './rooms/RumbleRoom';
 import { DEFAULT_QUICK_MODE, encodeBusy, normalizeRoomCode, parseQuickMode } from '../../src/net/protocol';
@@ -237,15 +237,17 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
         );
       }
       if (ticket !== undefined && ticket !== null) {
-        // tickets are for private rooms: a creation (host ticket) or a join by code (a ticket for THAT room); never quick play
-        if (method === 'joinOrCreate')
+        // tickets are for private rooms: a creation (host ticket) or a join by code (a ticket for THAT room). Quick play takes one
+        // only when the operator switched `PLATFORM_QUICK_TICKETS` on (closed-beta career XP in public matches): then it must be a
+        // quick-play ticket, which verifies against no room code and which no private-room ticket can stand in for.
+        if (method === 'joinOrCreate' && platform.cfg.quickTickets !== true)
           throw new ServerError(403, 'tickets are not used for quick play: join without one');
         const code = method === 'joinById' ? normalizeRoomCode(roomName) : null;
         if (method === 'joinById' && !code) {
           guard.joinFailed(who);
           throw unavailable();
         }
-        const t = await platform.verifyTicket(ticket, code);
+        const t = await platform.verifyTicket(ticket, method === 'joinOrCreate' ? QUICK_TICKET_ROOM : code);
         if (!t.ok) {
           if (method === 'joinById') guard.joinFailed(who);
           throw new ServerError(403, ticketRefusal(t.reason));

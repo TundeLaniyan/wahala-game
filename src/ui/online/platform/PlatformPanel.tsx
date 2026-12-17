@@ -9,6 +9,7 @@ import type { PlatformController, PlatformState } from '../../../online/platform
 import { FRIEND_CODE_LENGTH, cleanCode } from '../../../online/platform/controller';
 import type { PartyMode } from '../../../online/platform/types';
 import { Option } from '../../menu/Frame';
+import { CareerPanel } from '../career/CareerPanel';
 import { copyText } from '../rumble/clipboard';
 import { useFlash } from '../rumble/hooks';
 import {
@@ -749,6 +750,13 @@ export function PlatformPanel(p: PlatformPanelProps) {
           onPick={() => p.act.setTab('you')}
         />
         <Option
+          value="career"
+          current={s.tab}
+          label={s.career ? `Career L${s.career.level}` : 'Career'}
+          testId="pf-tab-career"
+          onPick={() => p.act.setTab('career')}
+        />
+        <Option
           value="friends"
           current={s.tab}
           label={s.incoming.length > 0 ? `Friends (${s.incoming.length})` : 'Friends'}
@@ -766,6 +774,14 @@ export function PlatformPanel(p: PlatformPanelProps) {
         />
       </div>
       {s.tab === 'you' && <Identity {...p} />}
+      {s.tab === 'career' && (
+        <CareerPanel
+          me={s.me!}
+          career={s.career}
+          busy={s.busy !== null}
+          onEquip={(id) => void p.act.equipBanner(id)}
+        />
+      )}
       {s.tab === 'friends' && <Friends {...p} />}
       {s.tab === 'party' &&
         (s.party ? <PartyBlock state={s} act={p.act} inRoom={p.inRoom} /> : <NoParty {...p} />)}

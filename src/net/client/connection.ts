@@ -112,7 +112,7 @@ export class Connection {
     (sdk.http as unknown as { options: { credentials?: string } }).options.credentials = 'same-origin';
     const who = { name: req.who.name, characterId: req.who.characterId, gid: guestSessionId() };
     let room: Room;
-    // a platform ticket goes with create / join only (never Quick Play), and only when the player has one
+    // a platform ticket goes with create / join, or a quick-play ticket with Quick Play, and only when the player has one
     if (req.kind === 'create')
       room = await sdk.create('rumble', {
         ...who,
@@ -121,7 +121,12 @@ export class Connection {
       });
     else if (req.kind === 'join')
       room = await sdk.joinById(req.code, { ...who, ...(req.ticket ? { ticket: req.ticket } : {}) });
-    else room = await sdk.joinOrCreate('rumble', { ...who, mode: req.mode });
+    else
+      room = await sdk.joinOrCreate('rumble', {
+        ...who,
+        mode: req.mode,
+        ...(req.ticket ? { ticket: req.ticket } : {}),
+      });
     this.attach(room);
   }
 

@@ -18,6 +18,8 @@ import { isOutage } from './client';
 import type { PlatformClient, PlatformError, Result } from './client';
 import type {
   BlockView,
+  CareerSummary,
+  CareerView,
   FriendView,
   HistoryView,
   InviteView,
@@ -32,7 +34,7 @@ import type {
 import { REPORT_NOTE_MAX } from './types';
 
 export type PlatformPhase = 'idle' | 'connecting' | 'ready' | 'unavailable';
-export type PlatformTab = 'you' | 'friends' | 'party';
+export type PlatformTab = 'you' | 'career' | 'friends' | 'party';
 /** Where the party's match handoff is: fetching a ticket / opening the room / telling the party the code. */
 export type HandoffState = 'idle' | 'opening' | 'reporting' | 'joining';
 
@@ -54,6 +56,8 @@ export interface PlatformState {
   invites: InviteView[];
   /** The player's own recent matches, as the platform recorded them from the match server (newest first). */
   history: HistoryView[];
+  /** The player's career (XP, level, banners), as the platform holds it; null until the first answer. */
+  career: CareerView | null;
   party: PartyView | null;
   tab: PlatformTab;
   /** The action in flight (its key), so its button shows busy and is not pressed twice. */
@@ -120,6 +124,7 @@ const INITIAL: PlatformState = {
   mutes: [],
   invites: [],
   history: [],
+  career: null,
   party: null,
   tab: 'you',
   busy: null,
@@ -254,13 +259,14 @@ export function createPlatformController(deps: ControllerDeps) {
   // ---------------------------------------------------------------- loading and polling
 
   async function loadSocial(): Promise<void> {
-    const [friends, requests, blocks, mutes, invites, history] = await Promise.all([
+    const [friends, requests, blocks, mutes, invites, history, career] = await Promise.all([
       client.friends(),
       client.requests(),
       client.blocks(),
       client.mutes(),
       client.invites(),
       client.history(),
+      client.career(),
     ]);
     const patch: Partial<PlatformState> = {};
     if (friends.ok) patch.friends = friends.value;
@@ -272,6 +278,7 @@ export function createPlatformController(deps: ControllerDeps) {
     if (mutes.ok) patch.mutes = mutes.value;
     if (invites.ok) patch.invites = invites.value;
     if (history.ok) patch.history = history.value;
+    if (career.ok) patch.career = career.value;
     set(patch);
   }
 
@@ -438,6 +445,42 @@ export function createPlatformController(deps: ControllerDeps) {
     setTab(tab: PlatformTab): void {
       set({ tab });
       if (tab === 'you') void actions.refreshHistory();
+      if (tab === 'career') void actions.refreshCareer();
+    },
+    /** The CAREER tab (or the room / results cards) ask for the player's career again: a match may have just paid XP. */
+    async refreshCareer(): Promise<void> {
+      if (get().phase !== 'ready') return;
+      const r = await client.career();
+      if (r.ok) set({ career: r.value });
+    },
+    /**
+     * The career outcome of the match whose results the player is looking at (`ref` = the room reference of the results message).
+     * One look: `null` means "the platform has not processed the match server's report yet" (the card asks again). A found
+     * outcome also refreshes the career, so the tab and the cards agree.
+     */
+    async careerForMatch(ref: string): Promise<CareerSummary | null> {
+      if (get().phase !== 'ready') return null;
+      const r = await client.careerMatch(ref);
+      if (!r.ok) return null;
+      void actions.refreshCareer();
+      return r.value;
+    },
+    /** Equip (or, with null, remove) a banner. Only a banner the platform says the player owns can be equipped. */
+    async equipBanner(bannerId: string | null): Promise<boolean> {
+      const r = await act('banner', () => client.equipBanner(bannerId));
+      if (!r.ok) return false;
+      set({ career: r.value });
+      say('good', bannerId === null ? 'Banner removed.' : 'Banner equipped.');
+      return true;
+    },
+    /**
+     * A single-use quick-play ticket for a PUBLIC match, or null (not signed in, the platform is down). A public seat without one is
+     * an anonymous guest seat: it plays, and earns no career XP. Never throws and never blocks the match for long.
+     */
+    async quickTicket(): Promise<string | null> {
+      if (get().phase !== 'ready') return null;
+      const r = await client.quickPlayTicket();
+      return r.ok ? r.value.ticket : null;
     },
     /** The YOU tab asks for the player's recent matches again (a match may have ended since the screen was last open). */
     async refreshHistory(): Promise<void> {

@@ -72,6 +72,7 @@ const flow = createRumbleOnlineFlow({
   search: () => (typeof location !== 'undefined' ? location.search : ''),
   now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
   fake: SESSION_IS_FAKE,
+  quickTicket: platformEnabled() ? () => platform?.actions.quickTicket() ?? Promise.resolve(null) : undefined,
   // quick signals exist only in a platform build (without it the online flow is exactly the guest-only one)
   onMatchSignal: platformEnabled() ? railSignal : undefined,
   nav: {

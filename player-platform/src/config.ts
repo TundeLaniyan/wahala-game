@@ -55,6 +55,8 @@ export interface PlatformConfig {
   dbPoolMax: number;
   /** How long a stop waits for in-flight requests before closing the rest, ms. */
   shutdownGraceMs: number;
+  /** Career XP (docs/CAREER_STAGE_B.md). ON by default; `PLATFORM_CAREER_ENABLED=0` is the kill switch (matches are still recorded, nothing is paid). */
+  careerEnabled: boolean;
   /** Mock checkout (no payment provider): development only. */
   mockCheckout: boolean;
   /** Refresh-token lifetime (sliding) and hard cap, days. */
@@ -120,6 +122,10 @@ export function loadConfig(e: Record<string, string | undefined> = process.env):
     autoRestrict:
       e.PLATFORM_AUTO_RESTRICT === undefined ? env !== 'production' : flag(e.PLATFORM_AUTO_RESTRICT),
     chatDenylist: list(e.PLATFORM_CHAT_DENYLIST).map((w) => w.toLowerCase()),
+    careerEnabled:
+      e.PLATFORM_CAREER_ENABLED === undefined
+        ? true
+        : !['0', 'false', 'no', 'off'].includes(e.PLATFORM_CAREER_ENABLED.trim().toLowerCase()),
     mockCheckout: flag(e.PLATFORM_MOCK_CHECKOUT),
     refreshDays: num(e.PLATFORM_REFRESH_DAYS, 30, 1, 365),
     sessionMaxDays: num(e.PLATFORM_SESSION_MAX_DAYS, 365, 1, 730),
@@ -149,7 +155,9 @@ export function validateConfig(c: PlatformConfig): string[] {
   if (c.adminToken && c.adminToken.length < MIN_SECRET)
     problems.push(`PLATFORM_ADMIN_TOKEN must be at least ${MIN_SECRET} characters`);
   if (c.inviteRequired && c.inviteCodes.length === 0)
-    problems.push('PLATFORM_INVITE_REQUIRED=1 needs at least one code in PLATFORM_INVITE_CODES (an invite-only beta must never start open)');
+    problems.push(
+      'PLATFORM_INVITE_REQUIRED=1 needs at least one code in PLATFORM_INVITE_CODES (an invite-only beta must never start open)',
+    );
   if (c.inviteCodes.some((x) => !/^[A-Za-z0-9_-]{10,64}$/.test(x)))
     problems.push('every invite code must be 10-64 letters, digits, - or _ (short codes can be guessed)');
   if (prod) {

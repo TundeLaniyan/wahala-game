@@ -53,7 +53,7 @@ Server-side unit tests to add next to the change (listed in `docs/PLATFORM_MATCH
 
 ## 4. Not in scope of the private beta (do not build for it)
 
-Text chat, voice, ranked rewards, real payments: disabled by configuration and refused by the production start-up checks. The platform stores no XP, rating or rank; the finished call never carries one.
+Text chat, voice, ranked rewards, real payments: disabled by configuration and refused by the production start-up checks. The finished call never carries XP, rating or rank. Career Stage B (cosmetic banners only, closed beta, off the match path) lets the platform compute Career XP from the signed facts: docs/CAREER_STAGE_B.md.
 
 ## 5. Who owns what
 
