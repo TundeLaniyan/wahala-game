@@ -72,7 +72,9 @@ export function blastConfig(game: GameKind, arena: ArenaDef): DeepPartial<GameCo
 }
 
 /** The experimental team format a match plays ('squad' / 'junction'), or null for every shipped ruleset. */
-export function activeFormat(settings: Pick<MatchSettings, 'game' | 'teamFormat'>): Exclude<TeamFormat, 'rumble'> | null {
+export function activeFormat(
+  settings: Pick<MatchSettings, 'game' | 'teamFormat'>,
+): Exclude<TeamFormat, 'rumble'> | null {
   return settings.game === 'team' && (settings.teamFormat === 'squad' || settings.teamFormat === 'junction')
     ? settings.teamFormat
     : null;

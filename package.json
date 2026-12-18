@@ -27,6 +27,7 @@
     "boss-measure": "tsx scripts/boss-measure.ts",
     "combat-lab-compare": "tsx scripts/combat-lab-compare.ts",
     "streak-measure": "tsx scripts/streak-measure.ts",
+    "team-combat": "tsx scripts/team-combat-lab.ts",
     "check:static": "vite build && node scripts/check-static-build.mjs",
     "build:beta": "node scripts/build-beta.mjs",
     "build:online": "WAHALA_ONLINE_ENABLED=true WAHALA_ONLINE_URL='ws://{host}:2567' vite build --outDir dist-online --emptyOutDir",

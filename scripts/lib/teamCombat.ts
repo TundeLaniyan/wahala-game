@@ -6,8 +6,9 @@
  *
  * Everything is a function of the spec: the same spec always plays the same way.
  */
-import { DIR_VEC, createGame, previewBlast, tick } from '../../src/sim';
-import type { AttackKind, CombatProfile, Dir, GameState, Intents } from '../../src/sim';
+import { createBot } from '../../src/ai';
+import { DIR_VEC, createGame, observe, previewBlast, tick } from '../../src/sim';
+import type { AttackKind, CombatProfile, Dir, GameState, Intents, TeamFormat } from '../../src/sim';
 import { Tile } from '../../src/sim/types';
 
 export const HZ = 60;
@@ -55,7 +56,12 @@ export interface TrapResult {
 const idx = (s: GameState, x: number, y: number): number => y * s.width + x;
 
 /** A square board of open floor on the middle of Ojuelegba: no crates, no hazards, nothing to hide behind. */
-function openField(profile: CombatProfile, attack: AttackKind, supporters: number, lockoutScale?: number): GameState {
+function openField(
+  profile: CombatProfile,
+  attack: AttackKind,
+  supporters: number,
+  lockoutScale?: number,
+): GameState {
   const count = 2 + supporters;
   const s = createGame({
     seed: 11,
@@ -67,17 +73,26 @@ function openField(profile: CombatProfile, attack: AttackKind, supporters: numbe
       // the victim (the last seat) throws nothing; the supporters and the owner throw the tested attack
       attacks: { primary: attack, secondary: null },
     })),
-    settings: { game: 'team', teamFormat: 'rumble', combatProfile: profile, stageHazards: false, friendlyFire: false },
+    settings: {
+      game: 'team',
+      teamFormat: 'rumble',
+      combatProfile: profile,
+      stageHazards: false,
+      friendlyFire: false,
+    },
   });
   const cx = Math.floor(s.width / 2);
   const cy = Math.floor(s.height / 2);
-  for (let y = cy - 8; y <= cy + 8; y++) for (let x = cx - 10; x <= cx + 10; x++) s.tiles[idx(s, x, y)] = Tile.Empty;
+  for (let y = cy - 8; y <= cy + 8; y++)
+    for (let x = cx - 10; x <= cx + 10; x++) s.tiles[idx(s, x, y)] = Tile.Empty;
   s.hidden = {};
   s.match.phase = 'playing';
   s.match.countdownRemaining = 0;
   if (lockoutScale !== undefined && lockoutScale !== 1)
     for (const k of Object.keys(s.config.skills.attacks) as AttackKind[])
-      s.config.skills.attacks[k].targetLockoutTicks = Math.round(s.config.skills.attacks[k].targetLockoutTicks * lockoutScale);
+      s.config.skills.attacks[k].targetLockoutTicks = Math.round(
+        s.config.skills.attacks[k].targetLockoutTicks * lockoutScale,
+      );
   return s;
 }
 
@@ -147,8 +162,16 @@ export function runTrap(spec: TrapSpec): TrapResult {
   place(s, owner, cx - 1, cy, 'right');
   const ring: [number, number, Dir][] =
     spec.geometry === 'ambush'
-      ? [[cx + 1, cy, 'left'], [cx, cy - 1, 'down'], [cx + 2, cy + 1, 'up']]
-      : [[cx + 4, cy, 'left'], [cx, cy - 4, 'down'], [cx + 4, cy + 4, 'up']];
+      ? [
+          [cx + 1, cy, 'left'],
+          [cx, cy - 1, 'down'],
+          [cx + 2, cy + 1, 'up'],
+        ]
+      : [
+          [cx + 4, cy, 'left'],
+          [cx, cy - 4, 'down'],
+          [cx + 4, cy + 4, 'up'],
+        ];
   supportersIds.forEach((id, i) => {
     const [x, y, f] = ring[i]!;
     place(s, id, x, y, f);
@@ -189,8 +212,15 @@ export function runTrap(spec: TrapSpec): TrapResult {
           // not beside the rival yet: walk toward it (a supporter who is beside it stands and presses B)
           const dx = v.x - me.x;
           const dy = v.y - me.y;
-          const free = (d: Dir): boolean => walkable(s, me.x + DIR_VEC[d].dx, me.y + DIR_VEC[d].dy) && !s.players.some((o) => o.alive && o.id !== id && o.x === me.x + DIR_VEC[d].dx && o.y === me.y + DIR_VEC[d].dy);
-          const pref: Dir[] = Math.abs(dx) >= Math.abs(dy) ? [dx > 0 ? 'right' : 'left', dy > 0 ? 'down' : 'up'] : [dy > 0 ? 'down' : 'up', dx > 0 ? 'right' : 'left'];
+          const free = (d: Dir): boolean =>
+            walkable(s, me.x + DIR_VEC[d].dx, me.y + DIR_VEC[d].dy) &&
+            !s.players.some(
+              (o) => o.alive && o.id !== id && o.x === me.x + DIR_VEC[d].dx && o.y === me.y + DIR_VEC[d].dy,
+            );
+          const pref: Dir[] =
+            Math.abs(dx) >= Math.abs(dy)
+              ? [dx > 0 ? 'right' : 'left', dy > 0 ? 'down' : 'up']
+              : [dy > 0 ? 'down' : 'up', dx > 0 ? 'right' : 'left'];
           intent.move = pref.find(free) ?? null;
         }
         if (t >= spec.offset && (spec.presses === 'repeat' || t === spec.offset)) intent.special = true;
@@ -211,8 +241,10 @@ export function runTrap(spec: TrapSpec): TrapResult {
     const events = tick(s, intents);
     if (laidAt < 0 && s.generators.length > 0) laidAt = s.tick;
     for (const e of events) {
-      if (e.type === 'attackResolved' && e.hit && e.targetId === victim) out.hits.push({ tick: s.tick - (laidAt < 0 ? s.tick : laidAt), by: e.playerId });
-      if (e.type === 'playerPushed' && e.playerId === victim) pushedUntil = s.tick + s.players[victim]!.stepRemaining;
+      if (e.type === 'attackResolved' && e.hit && e.targetId === victim)
+        out.hits.push({ tick: s.tick - (laidAt < 0 ? s.tick : laidAt), by: e.playerId });
+      if (e.type === 'playerPushed' && e.playerId === victim)
+        pushedUntil = s.tick + s.players[victim]!.stepRemaining;
       if (e.type === 'playerEliminated' && e.playerId === victim) {
         out.killed = true;
         out.killTick = s.tick - laidAt;
@@ -220,7 +252,13 @@ export function runTrap(spec: TrapSpec): TrapResult {
     }
     for (const id of supportersIds) {
       const intent = intents[id];
-      if (intent?.special && !before[id] && s.players[id]!.attack === null && !events.some((e) => e.type === 'attackStarted' && e.playerId === id)) out.idlePresses++;
+      if (
+        intent?.special &&
+        !before[id] &&
+        s.players[id]!.attack === null &&
+        !events.some((e) => e.type === 'attackStarted' && e.playerId === id)
+      )
+        out.idlePresses++;
     }
     if (laidAt >= 0 && s.players[victim]!.alive) {
       if (controlled(s, victim, pushedUntil)) {
@@ -234,7 +272,10 @@ export function runTrap(spec: TrapSpec): TrapResult {
       const blocked = DIRS.every((d) => {
         const nx = v.x + DIR_VEC[d].dx;
         const ny = v.y + DIR_VEC[d].dy;
-        return !walkable(s, nx, ny) || s.players.some((o) => o.alive && o.id !== victim && o.x === nx && o.y === ny);
+        return (
+          !walkable(s, nx, ny) ||
+          s.players.some((o) => o.alive && o.id !== victim && o.x === nx && o.y === ny)
+        );
       });
       if (blocked) out.boxedIn = true;
     }
@@ -269,7 +310,8 @@ export function sweep(base: Omit<TrapSpec, 'offset'>): Sweep {
     meanHits: results.reduce((n, r) => n + r.hits.length, 0) / results.length,
     meanControlTicks: results.reduce((n, r) => n + r.controlTicks, 0) / results.length,
     longestControlRun: Math.max(...results.map((r) => r.longestControlRun)),
-    killsNeedingRepeat: kills.length === 0 ? 0 : kills.filter((r) => !r.decidedByFirstHit).length / kills.length,
+    killsNeedingRepeat:
+      kills.length === 0 ? 0 : kills.filter((r) => !r.decidedByFirstHit).length / kills.length,
     killsBoxedIn: kills.length === 0 ? 0 : kills.filter((r) => r.boxedIn).length / kills.length,
   };
 }
@@ -348,7 +390,8 @@ export function secondAttack(attack: AttackKind, profile: CombatProfile): Second
   const spec = openField(profile, attack, 2).config.skills.attacks[attack];
   const scale = openField(profile, attack, 2).config.skills.recoveryScale;
   const recovery = Math.max(1, Math.round(spec.hitRecoveryTicks * scale));
-  const cycle = spec.dazeTicks > 0 && spec.displacementTiles === 0 ? spec.dazeTicks + spec.dazeImmunityTicks : 0;
+  const cycle =
+    spec.dazeTicks > 0 && spec.displacementTiles === 0 ? spec.dazeTicks + spec.dazeImmunityTicks : 0;
   const lock = spec.targetLockoutTicks;
   const binding: SecondAttack['binding'] =
     lock >= recovery && lock >= cycle ? 'targetLockout' : cycle >= recovery ? 'dazeImmunity' : 'recovery';
@@ -389,7 +432,11 @@ export function scrum(attack: AttackKind, profile: CombatProfile, enemies: 1 | 2
     p.protectedUntil = 0;
   }
   place(s, 0, cx, cy, 'right');
-  const spots: [number, number, Dir][] = [[cx + 1, cy, 'left'], [cx - 1, cy, 'right'], [cx, cy - 1, 'down']];
+  const spots: [number, number, Dir][] = [
+    [cx + 1, cy, 'left'],
+    [cx - 1, cy, 'right'],
+    [cx, cy - 1, 'down'],
+  ];
   for (let i = 1; i <= 3; i++) {
     if (i <= enemies) place(s, i, spots[i - 1]![0], spots[i - 1]![1], spots[i - 1]![2]);
     else s.players[i]!.alive = false;
@@ -414,7 +461,8 @@ export function scrum(attack: AttackKind, profile: CombatProfile, enemies: 1 | 2
         worst[id] = Math.max(worst[id]!, run[id]!);
       } else {
         run[id] = 0;
-        if (p.x !== spots[id - 1]![0] || p.y !== spots[id - 1]![1]) if (p.stepRemaining === 0) place(s, id, spots[id - 1]![0], spots[id - 1]![1], spots[id - 1]![2]);
+        if (p.x !== spots[id - 1]![0] || p.y !== spots[id - 1]![1])
+          if (p.stepRemaining === 0) place(s, id, spots[id - 1]![0], spots[id - 1]![1], spots[id - 1]![2]);
       }
     }
   }
@@ -423,5 +471,124 @@ export function scrum(attack: AttackKind, profile: CombatProfile, enemies: 1 | 2
     hits,
     worstRivalControlShare: Math.max(...total.slice(1, enemies + 1)) / (seconds * HZ),
     longestRun: Math.max(...worst),
+  };
+}
+
+// ---------------------------------------------------------------- whole bot matches
+
+export interface BotMatch {
+  format: 'rumble' | 'squad' | 'junction';
+  profile: CombatProfile;
+  seed: number;
+  seconds: number;
+  /** Elimination counts and assists summed over the teams. */
+  kills: number;
+  assists: number;
+  /** Eliminations that had at least one assist credited (teamwork). */
+  killsPerMinute: number;
+  /** Winning team, or null for a draw / no result. */
+  winner: number | null;
+  draw: boolean;
+  /** Final team scores (points in Hold the Junction, eliminations otherwise). */
+  scores: number[];
+  /** Hold the Junction: share of the match the zone was held, contested and empty. */
+  held: number;
+  contested: number;
+  empty: number;
+  /** Melee: connected hits and the share of fighter-seconds spent dazed. */
+  meleeHits: number;
+  controlShare: number;
+  /** Eliminations by a generator whose owner was a teammate of someone who dazed or pushed the victim in the 3 s before (a trap). */
+  trapKills: number;
+}
+
+const CHARS = ['streetBaller', 'lekkiBoy', 'campusQueen'] as const;
+
+/** One whole team match played by Standard bots through the real sim; stage hazards off, so only the team rules differ. */
+export function botMatch(
+  format: TeamFormat,
+  profile: CombatProfile,
+  seed: number,
+  arenaId = 'rumbleOjuelegba',
+): BotMatch {
+  const n = format === 'junction' ? 8 : format === 'squad' ? 16 : 16;
+  const s = createGame({
+    seed,
+    arenaId,
+    players: Array.from({ length: n }, (_, i) => ({
+      name: `B${i}`,
+      characterId: CHARS[(i + seed) % CHARS.length]!,
+      isBot: true,
+      difficulty: 'standard' as const,
+    })),
+    settings: {
+      game: 'team',
+      teamFormat: format,
+      combatProfile: profile,
+      stageHazards: false,
+      durationSec: format === 'squad' ? 180 : format === 'junction' ? 240 : 180,
+    },
+  });
+  const bots = s.players.map((_, i) =>
+    createBot({ difficulty: 'standard', seed: seed * 7919 + i * 104729 + 17, playerId: i }),
+  );
+  const intents: Intents = {};
+  let meleeHits = 0;
+  let controlTicks = 0;
+  let held = 0;
+  let contested = 0;
+  let empty = 0;
+  let playing = 0;
+  const lastControl = new Map<number, { tick: number; byTeam: number }>();
+  let trapKills = 0;
+  const cap = s.config.match.countdownTicks + s.config.match.durationTicks + 60 * 60;
+  while (s.match.phase !== 'ended' && s.tick < cap + 60 * 60 * 5) {
+    for (let i = 0; i < n; i++) intents[i] = bots[i]!.decide(observe(s, i));
+    const ev = tick(s, intents);
+    for (const e of ev) {
+      if (e.type === 'attackResolved' && e.hit) meleeHits++;
+      if ((e.type === 'playerDazed' || e.type === 'playerPushed') && e.byId !== null) {
+        const by = s.players[e.byId];
+        if (by) lastControl.set(e.playerId, { tick: s.tick, byTeam: by.team });
+      }
+      const ownerId = e.type === 'playerEliminated' && 'ownerId' in e.cause ? e.cause.ownerId : null;
+      if (e.type === 'playerEliminated' && ownerId !== null && ownerId !== e.playerId) {
+        const lc = lastControl.get(e.playerId);
+        const owner = s.players[ownerId];
+        if (lc && owner && s.tick - lc.tick <= 180 && lc.byTeam === owner.team) trapKills++;
+      }
+    }
+    if (s.match.phase === 'playing') {
+      playing++;
+      for (const p of s.players) if (p.alive && s.tick < p.dazedUntil) controlTicks++;
+      if (s.junction) {
+        if (s.junction.holder >= 0) held++;
+        else if (s.junction.holder === -2) contested++;
+        else empty++;
+      }
+    }
+  }
+  const teams = Math.max(...s.players.map((p) => p.team)) + 1;
+  const kills = Array.from({ length: teams }, (_, t) =>
+    s.players.filter((p) => p.team === t).reduce((a, p) => a + p.stats.kills, 0),
+  );
+  const r = s.match.result;
+  return {
+    format,
+    profile,
+    seed,
+    seconds: playing / HZ,
+    kills: kills.reduce((a, b) => a + b, 0),
+    assists: s.players.reduce((a, p) => a + p.stats.assists, 0),
+    killsPerMinute: (kills.reduce((a, b) => a + b, 0) / Math.max(1, playing / HZ)) * 60,
+    winner: r?.kind === 'teamWin' ? r.team : null,
+    draw: r?.kind === 'draw',
+    scores: s.junction ? [...s.junction.points] : kills,
+    held: playing ? held / playing : 0,
+    contested: playing ? contested / playing : 0,
+    empty: playing ? empty / playing : 0,
+    meleeHits,
+    controlShare: controlTicks / Math.max(1, playing * n),
+    trapKills,
   };
 }

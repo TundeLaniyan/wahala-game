@@ -24,7 +24,8 @@ import { endMatch } from './matchResult';
 export function createJunction(state: GameState, zone: Rect): JunctionState {
   const tiles: number[] = [];
   for (let y = zone[1]; y <= zone[3]; y++)
-    for (let x = zone[0]; x <= zone[2]; x++) if (state.tiles[tileIndex(state, x, y)] !== Tile.Hard) tiles.push(tileIndex(state, x, y));
+    for (let x = zone[0]; x <= zone[2]; x++)
+      if (state.tiles[tileIndex(state, x, y)] !== Tile.Hard) tiles.push(tileIndex(state, x, y));
   const teams = Math.max(2, ...state.players.map((p) => p.team + 1));
   return {
     zone: [zone[0], zone[1], zone[2], zone[3]],

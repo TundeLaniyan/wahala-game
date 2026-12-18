@@ -211,7 +211,12 @@ export function createGame(options: GameOptions): GameState {
     floorHazards: {},
     endgameTraps: { waves: [], liveAt: [], warned: 0, live: 0, warnings: [] },
     players: options.players.map((setup, id) =>
-      createPlayer(id, missionSeat({ ...setup, team: setup.team ?? teams[id]! }, settings), playArena, config),
+      createPlayer(
+        id,
+        missionSeat({ ...setup, team: setup.team ?? teams[id]! }, settings),
+        playArena,
+        config,
+      ),
     ),
     generators: [],
     flames: [],

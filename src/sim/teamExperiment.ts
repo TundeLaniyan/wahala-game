@@ -60,7 +60,8 @@ export const COMBAT_PROFILE_IDS: readonly CombatProfile[] = ['baseline', 'recove
 export function parseCombatProfile(text: string | null | undefined): CombatProfile | null {
   if (!text) return null;
   const t = text.trim().toLowerCase();
-  for (const id of COMBAT_PROFILE_IDS) if (t === id || t === COMBAT_PROFILES[id].letter.toLowerCase()) return id;
+  for (const id of COMBAT_PROFILE_IDS)
+    if (t === id || t === COMBAT_PROFILES[id].letter.toLowerCase()) return id;
   return null;
 }
 
@@ -269,8 +270,12 @@ function planJunction(arena: ArenaDef): FormatPlan {
   const walk = (p: TilePos): number => dist[p.y * w + p.x]!;
   const reachable = arena.spawns.filter((s) => walk(s) > 0);
   const ring = 14;
-  const west = reachable.filter((s) => s.x < c.x).sort((a, b) => Math.abs(walk(a) - ring) - Math.abs(walk(b) - ring));
-  const east = reachable.filter((s) => s.x >= c.x).sort((a, b) => Math.abs(walk(a) - ring) - Math.abs(walk(b) - ring));
+  const west = reachable
+    .filter((s) => s.x < c.x)
+    .sort((a, b) => Math.abs(walk(a) - ring) - Math.abs(walk(b) - ring));
+  const east = reachable
+    .filter((s) => s.x >= c.x)
+    .sort((a, b) => Math.abs(walk(a) - ring) - Math.abs(walk(b) - ring));
   if (west.length < 4 || east.length < 4) throw new Error(`${arena.id}: too few spawns around the zone`);
   const pool = 8;
   const combos = (list: TilePos[]): TilePos[][] => {
@@ -302,9 +307,7 @@ function planJunction(arena: ArenaDef): FormatPlan {
   // the human is seat 0, team 0 (Green) on the west side, matching the other stages' south-west start
   const spawns = [...wGroup, ...eGroup];
   const used = new Set(spawns.map((s) => `${s.x},${s.y}`));
-  const rest = reachable
-    .filter((s) => !used.has(`${s.x},${s.y}`))
-    .sort((a, b) => walk(a) - walk(b));
+  const rest = reachable.filter((s) => !used.has(`${s.x},${s.y}`)).sort((a, b) => walk(a) - walk(b));
   return {
     format: 'junction',
     spawns,
