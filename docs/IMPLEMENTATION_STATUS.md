@@ -2,6 +2,15 @@
 
 _Last updated at the end of the autonomous Phase 1 build session. Everything below was verified by the commands listed under "Verification". Nothing is claimed that was not run._
 
+## Team-combat experiment, round 2: same-target lockout A / B / C + phone preview (same branch, docs/TEAM_LOCKOUT_EXPERIMENT.md, decisions TL1-TL7)
+
+- **Experimental, local Test Lab only. Not merged, not deployed, no PR.** Round 1 (attacker recovery) did not test the founder's proposal; this round shortens the **same-target lockout**: A shipped (Punch 3.0 s, Shove 3.0 s, Daze Punch 4.0 s), B 2.0 / 2.5 / 3.0 s, C 1.5 / 2.0 / 2.5 s. Chosen by `settings.combatProfile` (server-chosen online, Test Lab card or pause menu locally, live without a rebuild); only a Team Rumble reads it.
+- **Audit (measured):** the lockout is per attacker per victim, not shared across teammates; the daze immunity IS shared; B has no input buffer; Daze Punch's own 4.0 s recovery binds, so its lockout alone changes nothing.
+- **New safeguard:** a shared 30-tick control-free window after any daze or carry (B and C only; stacking during control unchanged). Without it a mixed team of three left the defender 2-5 ticks between control runs (shipped game: 32); with it 34.
+- **Evidence:** `npm run team-lockout` (docs/TEAM_LOCKOUT_MEASUREMENTS.md), `tests/team-lockout.test.ts` (29 tests), `server/test/team-experiment.test.ts`, `e2e/team-experiment.spec.ts`. Result: B and C make a lone supporter re-hit sooner (Punch 1.3 to 1.6 to 2.0 hits per fuse) but do not change kill share, escape slack or a pair's output; no profile is adopted.
+- **Phone preview:** `npm run phone` builds the offline game, serves it on every network interface and prints the URL (`docs/PHONE_PLAYTEST.md`). Verified in the container only (LAN address, phone-sized browser, Test Lab card, A / B / C, live switch); not tried on a Mac or a real phone.
+- **Open:** CI `E2E shard 12/14` failed on the previous commit in `e2e/audio.spec.ts` (the known FC-6 issue); no human has played; the four-body block kill is reported, not changed.
+
 ## Team-combat experiment: melee recovery A / B / C, Squad Skirmish, Hold the Junction (branch `claude/wahala-team-combat-experiment-v1`, from the beta tip `364f1a4`, docs/TEAM_COMBAT_EXPERIMENT.md, decisions TC1-TC8)
 
 - **Experimental, local Test Lab only. Not merged, not deployed, no PR.** Nothing in the normal menu changes; the shipped 16 v 16 and the 32-fighter Free-for-All play exactly as before unless a match's settings name the experiment (`tests/team-combat.test.ts` pins the defaults).

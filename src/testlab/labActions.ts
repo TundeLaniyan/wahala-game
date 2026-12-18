@@ -53,10 +53,10 @@ export function experimentFeedbackSetup(): string {
 }
 
 /**
- * Live switch of the running experiment's recovery profile (no restart, no rebuild). The lab's set-up follows, so a
+ * Live switch of the running experiment's same-target lockout profile (no restart, no rebuild). The lab's set-up follows, so a
  * Restart Test keeps what the tester switched to. Returns false when the running match refuses it.
  */
-export function switchRecoveryLive(
+export function switchProfileLive(
   profile: ExperimentLabConfig['profile'],
   apply: (p: ExperimentLabConfig['profile']) => boolean,
 ): boolean {

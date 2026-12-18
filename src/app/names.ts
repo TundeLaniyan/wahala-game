@@ -173,7 +173,7 @@ export function buildMatchOptions(settings: GameSettings, seed: number): GameOpt
 }
 
 /**
- * A LOCAL team-combat experiment (docs/TEAM_COMBAT_EXPERIMENT.md): which team format on which stage, with which recovery
+ * A LOCAL team-combat experiment (docs/TEAM_COMBAT_EXPERIMENT.md): which team format on which stage, with which same-target lockout
  * profile. Only the Test Lab builds one; the normal menu never does, and an online client can never send one (the
  * server chooses the rules of a room).
  */

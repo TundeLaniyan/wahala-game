@@ -17,7 +17,7 @@ export interface LabRun {
   level: LabLevel;
 }
 
-/** The team-combat experiment's set-up (docs/TEAM_COMBAT_EXPERIMENT.md): recovery A / B / C, the stage, the stage's hazards. */
+/** The team-combat experiment's set-up (docs/TEAM_COMBAT_EXPERIMENT.md): same-target lockout A / B / C, the stage, the stage's hazards. */
 export interface ExperimentLabConfig {
   profile: CombatProfile;
   arenaId: string;
@@ -79,7 +79,7 @@ function initialLab(): LabState {
     rumble: realSettings ? rumbleConfigOf(realSettings) : defaultRumbleConfig(),
     rumbleSource: realSettings ? 'current' : 'defaults',
     experiment: {
-      // `?combat=A|B|C` pre-selects the recovery profile; no rebuild is ever needed to change it
+      // `?combat=A|B|C` pre-selects the lockout profile; no rebuild is ever needed to change it
       profile: parseCombatProfile(urlParam('combat')) ?? 'baseline',
       arenaId: RUMBLE_ARENA_IDS.includes('rumbleOjuelegba') ? 'rumbleOjuelegba' : RUMBLE_ARENA_IDS[0]!,
       stageHazards: false,

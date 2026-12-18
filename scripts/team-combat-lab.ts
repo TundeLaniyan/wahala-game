@@ -6,10 +6,14 @@
  * Prints Markdown: the real melee timings, which timer allows a second attack (profiles A / B / C), one attacker in a scrum,
  * scripted cooperative generator traps, and whole bot matches of the three formats. Everything runs through the real simulation.
  */
-import { ATTACK_DEFS, COMBAT_PROFILES, COMBAT_PROFILE_IDS, DEFAULT_CONFIG } from '../src/sim';
+import { ATTACK_DEFS, COMBAT_PROFILES, DEFAULT_CONFIG } from '../src/sim';
 import type { AttackKind, CombatProfile } from '../src/sim';
 import { botMatch, runTrap, scrum, secondAttack, sweep } from './lib/teamCombat';
 import type { TrapSpec } from './lib/teamCombat';
+
+/** ROUND 1 (docs/TEAM_COMBAT_EXPERIMENT.md): the attacker-recovery variants. Round 2 (same-target lockout) is `npm run team-lockout`. */
+const COMBAT_PROFILE_IDS: readonly CombatProfile[] = ['baseline', 'recovery25', 'recovery40'];
+const LETTER: Record<string, string> = { baseline: 'A', recovery25: 'B', recovery40: 'C' };
 
 const args = process.argv.slice(2);
 const matches = Number(args[args.indexOf('--matches') + 1] || 4);
@@ -55,7 +59,7 @@ for (const k of ATTACKS)
   for (const p of COMBAT_PROFILE_IDS) {
     const r = secondAttack(k, p);
     console.log(
-      `| ${k} | ${COMBAT_PROFILES[p].letter} | ${sec(r.otherRival)} | ${r.sameRival === null ? 'n/a (pushed out of reach)' : sec(r.sameRival)} | ${sec(r.afterWhiff)} | ${r.recoveryTicks} | ${r.lockoutTicks} | ${r.dazeCycleTicks} | ${r.binding} |`,
+      `| ${k} | ${LETTER[p]} | ${sec(r.otherRival)} | ${r.sameRival === null ? 'n/a (pushed out of reach)' : sec(r.sameRival)} | ${sec(r.afterWhiff)} | ${r.recoveryTicks} | ${r.lockoutTicks} | ${r.dazeCycleTicks} | ${r.binding} |`,
     );
   }
 
@@ -175,7 +179,7 @@ if (!skipMatches) {
       const avg = (g: (r: (typeof runs)[number]) => number): number =>
         runs.reduce((a, r) => a + g(r), 0) / runs.length;
       console.log(
-        `| ${format} | ${COMBAT_PROFILES[profile].letter} | ${f1(avg((r) => r.killsPerMinute))} | ${f1(avg((r) => r.assists))} | ${f1(avg((r) => r.meleeHits))} | ${pct(avg((r) => r.controlShare))} | ${f1(avg((r) => r.trapKills))} | ${runs.filter((r) => r.draw).length}/${runs.length} | ${pct(avg((r) => r.held))} / ${pct(avg((r) => r.contested))} / ${pct(avg((r) => r.empty))} | ${runs.map((r) => r.scores.join('-')).join(', ')} |`,
+        `| ${format} | ${LETTER[profile]} | ${f1(avg((r) => r.killsPerMinute))} | ${f1(avg((r) => r.assists))} | ${f1(avg((r) => r.meleeHits))} | ${pct(avg((r) => r.controlShare))} | ${f1(avg((r) => r.trapKills))} | ${runs.filter((r) => r.draw).length}/${runs.length} | ${pct(avg((r) => r.held))} / ${pct(avg((r) => r.contested))} / ${pct(avg((r) => r.empty))} | ${runs.map((r) => r.scores.join('-')).join(', ')} |`,
       );
     }
 }

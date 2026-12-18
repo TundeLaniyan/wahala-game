@@ -39,7 +39,7 @@ export type LabLaunch =
   | { kind: 'teamBlast'; variant: 'ffOff' | 'ffOn' | 'overlap' }
   /**
    * A local team-combat experiment (docs/TEAM_COMBAT_EXPERIMENT.md): the human at seat 0, the rest bots, a team format on a
-   * City Rumble stage and a recovery profile A / B / C chosen on the card or live in the pause menu. Lab only.
+   * City Rumble stage and a same-target lockout profile A / B / C chosen on the card or live in the pause menu. Lab only.
    */
   | { kind: 'teamExperiment'; format: TeamFormat }
   /** A prepared raid (`scenarios/defs.ts`). */
@@ -151,9 +151,9 @@ export const LAB_ENTRIES: readonly LabEntry[] = [
     group: 'review',
     title: 'Team Combat: Squad Skirmish',
     objective:
-      'Play four squads of four (you, three allies, twelve rivals) for three minutes. Pick Recovery A, B or C and judge how a teammate’s generator plus your follow-up feels.',
+      'Play four squads of four (you, three allies, twelve rivals) for three minutes. Pick same-target lockout A, B or C and judge how a teammate’s generator plus your follow-up feels.',
     lookFor:
-      'Allies wear a green triangle marker and a squad stripe, rivals a hollow red diamond; the minimap shows allies as discs and rivals as squares. Daze or push a rival next to an ally’s generator and see whether they can still walk out. Switch A / B / C in the pause menu without restarting.',
+      'Allies wear a green triangle marker and a squad stripe, rivals a hollow red diamond; the minimap shows allies as discs and rivals as squares. Daze or push a rival next to an ally’s generator and see whether they can still walk out. Switch A / B / C in the pause menu without restarting: B lets you Punch the same rival again after 2 s (A: 3 s), C after 1.5 s.',
     launches:
       'A real City Rumble Team match through the normal start, with the Squad Skirmish format: 16 fighters, four squads, bots fill 15 seats, most squad eliminations at 3:00 wins. Friendly fire off. The Combat Lab is off while this runs.',
     levels: false,
@@ -181,7 +181,7 @@ export const LAB_ENTRIES: readonly LabEntry[] = [
     group: 'review',
     title: 'Team Combat: 16 v 16 baseline',
     objective:
-      'The shipped Team Rumble with the new team markers, for comparison. Recovery A / B / C applies here too.',
+      'The shipped Team Rumble with the new team markers, for comparison. Same-target lockout A / B / C applies here too.',
     lookFor:
       'The same ally / rival markers and minimap shapes as the new formats, in the big match. Compare how crowded the board feels.',
     launches:

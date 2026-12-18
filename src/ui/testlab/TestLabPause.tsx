@@ -10,7 +10,7 @@ import { restartRun, returnToLab } from '../../testlab/controller';
 import { LEVEL_LABEL } from '../../testlab/feedback';
 import { useLab } from '../../testlab/labStore';
 import { entryById } from '../../testlab/registry';
-import { RecoveryPicker } from './ExperimentSetup';
+import { LockoutPicker } from './ExperimentSetup';
 import { useMenuNav } from '../menu/focusNav';
 import { SettingsPanel } from '../menu/SettingsScreen';
 import type { SettingsTab } from '../menu/SettingsScreen';
@@ -133,7 +133,7 @@ export function TestLabPause() {
               {entry?.objective}
               {run && entry?.levels ? ` · ${LEVEL_LABEL[run.level]}` : ''}
             </p>
-            {entry?.launch.kind === 'teamExperiment' && <RecoveryPicker live />}
+            {entry?.launch.kind === 'teamExperiment' && <LockoutPicker live />}
           </aside>
           {confirm && (
             <div className="mn-confirm" role="alertdialog" aria-modal="true" data-testid="testlab-confirm">

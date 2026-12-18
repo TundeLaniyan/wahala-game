@@ -2,7 +2,10 @@
 
 Branch `claude/wahala-team-combat-experiment-v1` (from the beta tip `364f1a4`). Decisions TC1-TC8 in `docs/DECISIONS.md`.
 Measurements (generated, reproducible): `docs/TEAM_COMBAT_MEASUREMENTS.md` (`npm run team-combat -- --matches 6`).
-Phone screenshots: `docs/screenshots/team-combat/`. **Experimental and local: not merged, not deployed, the shipped 16 v 16
+Phone screenshots: `docs/screenshots/team-combat/`.
+
+> **Round 1.** The A / B / C of this report are the *attacker-recovery* variants (now the profiles `recovery25` / `recovery40`, kept in the sim and reachable by name). Round 2, the founder's actual proposal, the **same-target lockout**, uses A / B / C for new profiles: `docs/TEAM_LOCKOUT_EXPERIMENT.md`. `npm run team-combat` still reproduces round 1.
+ **Experimental and local: not merged, not deployed, the shipped 16 v 16
 and the 32-fighter Free-for-All are unchanged until a human has played the alternatives.**
 
 ## 1. What was asked, in one paragraph

@@ -88,7 +88,7 @@ function launch(entry: LabEntry, level: LabLevel): boolean {
       commands.start('suddenDeathTest');
       return true;
     case 'teamExperiment': {
-      // the normal match start with the experiment's format, stage and recovery profile (decision TC7): lab only
+      // the normal match start with the experiment's format, stage and same-target lockout profile (decision TC7): lab only
       const e = useLab.getState().experiment;
       if (entry.fighter) commands.updateSettings({ character: fighterChoice() });
       commands.start(undefined, {

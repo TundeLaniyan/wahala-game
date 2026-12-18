@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { runTrap, secondAttack } from '../scripts/lib/teamCombat';
 import {
+  ALL_COMBAT_PROFILE_IDS,
   COMBAT_PROFILES,
-  COMBAT_PROFILE_IDS,
   DEFAULT_CONFIG,
   JUNCTION_RULES,
   RUMBLE_ARENA_IDS,
@@ -25,6 +25,9 @@ import {
   zoneAnchor,
 } from '../src/sim';
 import type { CharacterId, GameState, MatchSettings, PlayerSetup } from '../src/sim';
+
+/** ROUND 1 (attacker recovery): A / B / C there. Round 2 (same-target lockout) is tests/team-lockout.test.ts. */
+const R1_PROFILES = ['baseline', 'recovery25', 'recovery40'] as const;
 
 const humans = (n: number): PlayerSetup[] =>
   Array.from({ length: n }, (_, i) => ({
@@ -101,9 +104,10 @@ describe('recovery profiles', () => {
   });
   it('parse the founder’s letters and ids', () => {
     expect(parseCombatProfile('a')).toBe('baseline');
-    expect(parseCombatProfile('B')).toBe('recovery25');
-    expect(parseCombatProfile('c')).toBe('recovery40');
+    expect(parseCombatProfile('B')).toBe('lockout20');
+    expect(parseCombatProfile('c')).toBe('lockout15');
     expect(parseCombatProfile('recovery40')).toBe('recovery40');
+    expect(parseCombatProfile('recovery25')).toBe('recovery25');
     expect(parseCombatProfile('D')).toBeNull();
     expect(parseCombatProfile(null)).toBeNull();
   });
@@ -121,12 +125,12 @@ describe('recovery profiles', () => {
 
   for (const attack of ['push', 'daze', 'shove'] as const) {
     describe(`${attack}: measured through the simulation`, () => {
-      const m = Object.fromEntries(COMBAT_PROFILE_IDS.map((p) => [p, secondAttack(attack, p)])) as Record<
-        (typeof COMBAT_PROFILE_IDS)[number],
+      const m = Object.fromEntries(R1_PROFILES.map((p) => [p, secondAttack(attack, p)])) as Record<
+        (typeof R1_PROFILES)[number],
         ReturnType<typeof secondAttack>
       >;
       it('startup, target lockout and the daze cycle are identical in A, B and C', () => {
-        for (const p of COMBAT_PROFILE_IDS) {
+        for (const p of R1_PROFILES) {
           expect(m[p].startupTicks).toBe(m.baseline.startupTicks);
           expect(m[p].lockoutTicks).toBe(m.baseline.lockoutTicks);
           expect(m[p].dazeCycleTicks).toBe(m.baseline.dazeCycleTicks);
@@ -141,7 +145,7 @@ describe('recovery profiles', () => {
       });
       it('a second attack at the SAME rival is not sped up (the per-target lockout / daze immunity binds)', () => {
         if (m.baseline.sameRival === null) return; // a shove carries its rival out of reach: nothing to compare
-        for (const p of COMBAT_PROFILE_IDS) expect(m[p].sameRival).toBe(m.baseline.sameRival);
+        for (const p of R1_PROFILES) expect(m[p].sameRival).toBe(m.baseline.sameRival);
         expect(m.baseline.binding).not.toBe('recovery');
       });
     });
@@ -152,7 +156,7 @@ describe('cooperative generator traps: no profile creates an unavoidable or endl
   const base = { supporters: 2, presses: 'repeat', offset: 0, geometry: 'ambush', reaction: 60 } as const;
   for (const attack of ['push', 'daze', 'shove'] as const) {
     it(`${attack}: control never chains past one effect, and the rival is never trapped by hits alone`, () => {
-      for (const profile of COMBAT_PROFILE_IDS) {
+      for (const profile of ALL_COMBAT_PROFILE_IDS) {
         const r = runTrap({ ...base, profile, attack });
         // one control effect is at most a daze (60 ticks); a second hit on the same rival is locked out and immune
         expect(r.longestControlRun).toBeLessThanOrEqual(60);
@@ -162,7 +166,7 @@ describe('cooperative generator traps: no profile creates an unavoidable or endl
     });
   }
   it('a mixed team (Punch, Daze Punch and Shove fighters together) cannot chain control past about a second, and only bodies kill', () => {
-    for (const profile of COMBAT_PROFILE_IDS)
+    for (const profile of ALL_COMBAT_PROFILE_IDS)
       for (const supporters of [1, 2, 3]) {
         const r = runTrap({ ...base, profile, attack: 'mixed', supporters });
         expect(r.longestControlRun).toBeLessThanOrEqual(70);
@@ -170,13 +174,13 @@ describe('cooperative generator traps: no profile creates an unavoidable or endl
       }
   });
   it('control per fuse never rises with the profile for a single supporter (no profile adds a second hit on the same rival)', () => {
-    const run = (profile: (typeof COMBAT_PROFILE_IDS)[number]) =>
+    const run = (profile: (typeof R1_PROFILES)[number]) =>
       runTrap({ ...base, supporters: 1, profile, attack: 'push' }).controlTicks;
     expect(run('recovery40')).toBe(run('baseline'));
     expect(run('recovery25')).toBe(run('baseline'));
   });
   it('the only unavoidable trap is bodies, and it is the shipped game’s: four neighbours blocked kill without any attack, in every profile', () => {
-    for (const profile of COMBAT_PROFILE_IDS) {
+    for (const profile of ALL_COMBAT_PROFILE_IDS) {
       const r = runTrap({
         profile,
         attack: 'push',

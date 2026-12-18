@@ -117,7 +117,7 @@ function positiveNumber(raw: string | undefined, fallback: number, min: number, 
   return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
 }
 
-/** `squad`, `junction:C`, `rumble:recovery25` ... (a bare profile such as `B` keeps the shipped 16 v 16); anything else = null. */
+/** `squad`, `junction:C`, `rumble:lockout20` ... (a bare profile such as `B` keeps the shipped 16 v 16); anything else = null. */
 export function parseTeamExperiment(raw: string | undefined): TeamExperiment | null {
   const text = raw?.trim().toLowerCase();
   if (!text) return null;

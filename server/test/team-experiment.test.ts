@@ -1,6 +1,6 @@
 /**
  * The team-combat experiment online (docs/TEAM_COMBAT_EXPERIMENT.md, decision TC7): ONLY the server chooses the format and
- * the recovery profile. The operator's env var is parsed and refused in production; the match puts the choice into the
+ * the same-target lockout profile. The operator's env var is parsed and refused in production; the match puts the choice into the
  * descriptor so every client rebuilds the same rules; no client message can carry it.
  */
 import { describe, expect, it } from 'vitest';
@@ -32,9 +32,9 @@ const seats = (n: number): SeatSpec[] =>
 describe('RUMBLE_TEAM_EXPERIMENT', () => {
   it('parses a format, a format with a profile, and a bare profile', () => {
     expect(parseTeamExperiment('squad')).toEqual({ format: 'squad', profile: 'baseline' });
-    expect(parseTeamExperiment('junction:C')).toEqual({ format: 'junction', profile: 'recovery40' });
+    expect(parseTeamExperiment('junction:C')).toEqual({ format: 'junction', profile: 'lockout15' });
     expect(parseTeamExperiment('rumble:recovery25')).toEqual({ format: 'rumble', profile: 'recovery25' });
-    expect(parseTeamExperiment('B')).toEqual({ format: 'rumble', profile: 'recovery25' });
+    expect(parseTeamExperiment('B')).toEqual({ format: 'rumble', profile: 'lockout20' });
   });
   it('ignores nonsense, empty and unset values', () => {
     for (const bad of [undefined, '', '  ', 'chaos', 'squad:Z', 'squad:', 'x:y']) {
@@ -46,7 +46,7 @@ describe('RUMBLE_TEAM_EXPERIMENT', () => {
     expect(loadRuntimeConfig({}).teamExperiment).toBeNull();
     expect(loadRuntimeConfig({ RUMBLE_TEAM_EXPERIMENT: 'junction:B' }).teamExperiment).toEqual({
       format: 'junction',
-      profile: 'recovery25',
+      profile: 'lockout20',
     });
   });
   it('is refused with NODE_ENV=production', () => {
@@ -71,14 +71,14 @@ describe('the server-chosen experiment in a match', () => {
       game: 'team',
       durationSec: 180,
       teamFormat: 'squad',
-      combatProfile: 'recovery25',
+      combatProfile: 'lockout20',
       seats: seats(16),
       seed: 7,
     });
     expect(m.descriptor.settings).toMatchObject({
       game: 'team',
       teamFormat: 'squad',
-      combatProfile: 'recovery25',
+      combatProfile: 'lockout20',
     });
     const teams = m.descriptor.players.map((p) => p.team);
     expect([0, 1, 2, 3].map((t) => teams.filter((x) => x === t).length)).toEqual([4, 4, 4, 4]);
@@ -89,7 +89,8 @@ describe('the server-chosen experiment in a match', () => {
       players: m.descriptor.players,
       settings: m.descriptor.settings,
     });
-    expect(rebuilt.config.skills.recoveryScale).toBe(0.75);
+    expect(rebuilt.config.skills.attacks.push.targetLockoutTicks).toBe(120);
+    expect(rebuilt.config.skills.controlGuard).toEqual({ freeTicks: 30 });
     expect(rebuilt.format?.id).toBe('squad');
     expect(rebuilt.players.map((p) => p.team)).toEqual(teams);
   });
@@ -100,13 +101,13 @@ describe('the server-chosen experiment in a match', () => {
       game: 'team',
       durationSec: 180,
       teamFormat: 'junction',
-      combatProfile: 'recovery40',
+      combatProfile: 'lockout15',
       seats: seats(8),
       seed: 7,
     });
-    expect(m.descriptor.settings).toMatchObject({ teamFormat: 'junction', combatProfile: 'recovery40' });
+    expect(m.descriptor.settings).toMatchObject({ teamFormat: 'junction', combatProfile: 'lockout15' });
     expect(m.state.junction?.zone).toHaveLength(4);
-    expect(m.state.config.skills.recoveryScale).toBe(0.6);
+    expect(m.state.config.skills.attacks.push.targetLockoutTicks).toBe(90);
   });
   it('without an experiment the match is the shipped one (no format, scale 1)', () => {
     const m = new RumbleMatch({
@@ -120,7 +121,8 @@ describe('the server-chosen experiment in a match', () => {
     expect(m.descriptor.settings).not.toHaveProperty('teamFormat');
     expect(m.descriptor.settings).not.toHaveProperty('combatProfile');
     expect(m.state.junction).toBeUndefined();
-    expect(m.state.config.skills.recoveryScale).toBe(1);
+    expect(m.state.config.skills.attacks.push.targetLockoutTicks).toBe(180);
+    expect(m.state.config.skills.controlGuard).toBeUndefined();
   });
   it('the experiment never applies to Free-for-All', () => {
     const m = new RumbleMatch({
@@ -129,13 +131,14 @@ describe('the server-chosen experiment in a match', () => {
       game: 'deathmatch',
       durationSec: 180,
       teamFormat: 'squad',
-      combatProfile: 'recovery40',
+      combatProfile: 'lockout15',
       seats: seats(32),
       seed: 7,
     });
     expect(m.descriptor.settings).not.toHaveProperty('teamFormat');
     expect(m.descriptor.settings).not.toHaveProperty('combatProfile');
-    expect(m.state.config.skills.recoveryScale).toBe(1);
+    expect(m.state.config.skills.attacks.push.targetLockoutTicks).toBe(180);
+    expect(m.state.config.skills.controlGuard).toBeUndefined();
   });
 });
 
@@ -143,10 +146,11 @@ describe('no client can choose the combat rules', () => {
   it('a settings message with the experiment keys is rejected', () => {
     for (const msg of [
       { teamFormat: 'squad' },
-      { combatProfile: 'recovery40' },
+      { combatProfile: 'lockout15' },
       { game: 'team', teamFormat: 'junction' },
-      { arenaId: 'rumbleOjuelegba', combatProfile: 'recovery25' },
+      { arenaId: 'rumbleOjuelegba', combatProfile: 'lockout20' },
       { recoveryScale: 0.1 },
+      { lockoutTicks: 1 },
     ]) {
       expect(validateSettingsMsg(msg)).toBeNull();
     }
@@ -154,7 +158,7 @@ describe('no client can choose the combat rules', () => {
   });
   it('room and settings options carry no experiment field, even when a client sends one', () => {
     const rt = { ...DEFAULT_RUNTIME, fast: true };
-    const sent = { private: true, game: 'team', teamFormat: 'squad', combatProfile: 'recovery40' };
+    const sent = { private: true, game: 'team', teamFormat: 'squad', combatProfile: 'lockout15' };
     const room = parseRoomOptions(sent, rt);
     expect(room.ok).toBe(true);
     if (room.ok) {

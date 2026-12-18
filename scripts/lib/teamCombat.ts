@@ -34,7 +34,12 @@ export interface TrapSpec {
   reaction: number;
   /** Optional extra layer (the report's "recommended alternative"): scale of every attack's per-target lockout. */
   lockoutScale?: number;
+  /** A change to the freshly built match (a diagnostic: switch the shared Shove guard off, shorten one recovery, ...). */
+  tweak?: Tweak;
 }
+
+/** A diagnostic change to a freshly built harness match; the report names each one it uses. */
+export type Tweak = (s: GameState) => void;
 
 export interface TrapResult {
   killed: boolean;
@@ -51,6 +56,14 @@ export interface TrapResult {
   decidedByFirstHit: boolean;
   /** True when, in the last 1.5 s of the fuse, every tile beside the rival was blocked (concrete, a generator or a body): no way out. */
   boxedIn: boolean;
+  /** Separate stretches of control the rival went through before the blast (or its death). */
+  controlRuns: number;
+  /** The shortest free stretch BETWEEN two control runs (ticks the rival could act); null with fewer than two runs. A 0 would be a chain. */
+  minGap: number | null;
+  /** The rival's longest stretch free to act after the first control began (its best chance to leave). */
+  longestFree: number;
+  /** Ticks between the rival standing clear of the blast for good and the detonation (a survivor's slack); null when it died or never was in the blast. */
+  escapeMargin: number | null;
 }
 
 const idx = (s: GameState, x: number, y: number): number => y * s.width + x;
@@ -61,6 +74,7 @@ function openField(
   attack: AttackKind | 'mixed',
   supporters: number,
   lockoutScale?: number,
+  tweak?: Tweak,
 ): GameState {
   const count = 2 + supporters;
   const s = createGame({
@@ -96,6 +110,7 @@ function openField(
       s.config.skills.attacks[k].targetLockoutTicks = Math.round(
         s.config.skills.attacks[k].targetLockoutTicks * lockoutScale,
       );
+  tweak?.(s);
   return s;
 }
 
@@ -149,7 +164,7 @@ const controlled = (s: GameState, id: number, pushedUntil: number): boolean => {
 };
 
 export function runTrap(spec: TrapSpec): TrapResult {
-  const s = openField(spec.profile, spec.attack, spec.supporters, spec.lockoutScale);
+  const s = openField(spec.profile, spec.attack, spec.supporters, spec.lockoutScale, spec.tweak);
   const cx = Math.floor(s.width / 2);
   const cy = Math.floor(s.height / 2);
   const owner = 0;
@@ -188,7 +203,14 @@ export function runTrap(spec: TrapSpec): TrapResult {
     idlePresses: 0,
     decidedByFirstHit: false,
     boxedIn: false,
+    controlRuns: 0,
+    minGap: null,
+    longestFree: 0,
+    escapeMargin: null,
   };
+  let lastInDanger = -1;
+  let explodedAt: number | null = null;
+  const runSpans: { from: number; to: number }[] = [];
   let run = 0;
   let pushedUntil = 0;
   const startTick = s.tick;
@@ -243,7 +265,13 @@ export function runTrap(spec: TrapSpec): TrapResult {
     const before = s.players.map((p) => p.attack !== null);
     const events = tick(s, intents);
     if (laidAt < 0 && s.generators.length > 0) laidAt = s.tick;
+    if (laidAt >= 0 && s.players[victim]!.alive && s.generators.length > 0) {
+      const v = s.players[victim]!;
+      const inBlast = s.generators.some((g) => previewBlast(s, g).has(idx(s, v.x, v.y)));
+      if (inBlast) lastInDanger = s.tick - laidAt;
+    }
     for (const e of events) {
+      if (e.type === 'generatorExploded' && explodedAt === null) explodedAt = s.tick - laidAt;
       if (e.type === 'attackResolved' && e.hit && e.targetId === victim)
         out.hits.push({ tick: s.tick - (laidAt < 0 ? s.tick : laidAt), by: e.playerId });
       if (e.type === 'playerPushed' && e.playerId === victim)
@@ -266,7 +294,9 @@ export function runTrap(spec: TrapSpec): TrapResult {
     if (laidAt >= 0 && s.players[victim]!.alive) {
       if (controlled(s, victim, pushedUntil)) {
         out.controlTicks++;
+        if (run === 0) runSpans.push({ from: s.tick - laidAt, to: s.tick - laidAt });
         run++;
+        runSpans[runSpans.length - 1]!.to = s.tick - laidAt;
         out.longestControlRun = Math.max(out.longestControlRun, run);
       } else run = 0;
     }
@@ -285,6 +315,18 @@ export function runTrap(spec: TrapSpec): TrapResult {
     if (out.killed) break;
   }
   out.decidedByFirstHit = out.killed && out.hits.length <= 1;
+  out.controlRuns = runSpans.length;
+  if (!out.killed && explodedAt !== null && lastInDanger >= 0)
+    out.escapeMargin = explodedAt - (lastInDanger + 1);
+  for (let i = 1; i < runSpans.length; i++) {
+    const gap = runSpans[i]!.from - runSpans[i - 1]!.to - 1;
+    out.minGap = out.minGap === null ? gap : Math.min(out.minGap, gap);
+    out.longestFree = Math.max(out.longestFree, gap);
+  }
+  if (runSpans.length > 0) {
+    const end = out.killTick ?? s.tick - laidAt;
+    out.longestFree = Math.max(out.longestFree, end - runSpans[runSpans.length - 1]!.to);
+  }
   return out;
 }
 
@@ -300,6 +342,17 @@ export interface Sweep {
   killsNeedingRepeat: number;
   /** Share of the kills where the rival was boxed in by bodies (obstruction) at the end. */
   killsBoxedIn: number;
+  /** Share of the kills where at least one melee hit connected first (the melee assisted the generator); the rest are the generator alone. */
+  killsMeleeAssisted: number;
+  /** The most separate control runs any offset produced. */
+  maxControlRuns: number;
+  /** The shortest free stretch between two control runs over every offset (null: no offset gave two runs). */
+  minGap: number | null;
+  /** The mean of the rival's longest free stretches over the offsets in which it was controlled at all. */
+  meanLongestFree: number;
+  /** Survivors that were controlled at least once: the mean and the smallest slack between standing clear of the blast and the detonation (ticks; null: none). */
+  meanEscapeMargin: number | null;
+  minEscapeMargin: number | null;
 }
 
 /** One configuration over every starting offset 0..180 ticks in steps of 6 (the whole 3 s fuse). */
@@ -316,6 +369,28 @@ export function sweep(base: Omit<TrapSpec, 'offset'>): Sweep {
     killsNeedingRepeat:
       kills.length === 0 ? 0 : kills.filter((r) => !r.decidedByFirstHit).length / kills.length,
     killsBoxedIn: kills.length === 0 ? 0 : kills.filter((r) => r.boxedIn).length / kills.length,
+    killsMeleeAssisted: kills.length === 0 ? 0 : kills.filter((r) => r.hits.length > 0).length / kills.length,
+    maxControlRuns: Math.max(...results.map((r) => r.controlRuns)),
+    minGap: results.reduce<number | null>(
+      (m, r) => (r.minGap === null ? m : m === null ? r.minGap : Math.min(m, r.minGap)),
+      null,
+    ),
+    meanEscapeMargin: (() => {
+      const m = results
+        .filter((r) => r.controlRuns > 0 && r.escapeMargin !== null)
+        .map((r) => r.escapeMargin!);
+      return m.length === 0 ? null : m.reduce((a, b) => a + b, 0) / m.length;
+    })(),
+    minEscapeMargin: (() => {
+      const m = results
+        .filter((r) => r.controlRuns > 0 && r.escapeMargin !== null)
+        .map((r) => r.escapeMargin!);
+      return m.length === 0 ? null : Math.min(...m);
+    })(),
+    meanLongestFree: (() => {
+      const ctl = results.filter((r) => r.controlRuns > 0);
+      return ctl.length === 0 ? 0 : ctl.reduce((a, r) => a + r.longestFree, 0) / ctl.length;
+    })(),
   };
 }
 
@@ -330,6 +405,8 @@ export interface SecondAttack {
   otherRival: number | null;
   /** The timer that decided `sameRival`: the largest of the three. */
   binding: 'recovery' | 'targetLockout' | 'dazeImmunity';
+  /** Every timer tied for the largest (a tie means shortening any one of them alone changes nothing). */
+  bindingAll: ('recovery' | 'targetLockout' | 'dazeImmunity')[];
   recoveryTicks: number;
   lockoutTicks: number;
   /** Ticks from the hit until a pure daze can land again (daze + its immunity); 0 for an attack that does not daze. */
@@ -350,9 +427,9 @@ function pressUntil(s: GameState, ticks: number, each?: (e: ReturnType<typeof ti
 }
 
 /** Real measurements through the simulation: the attacker presses B every tick, the rivals never move. */
-export function secondAttack(attack: AttackKind, profile: CombatProfile): SecondAttack {
+export function secondAttack(attack: AttackKind, profile: CombatProfile, tweak?: Tweak): SecondAttack {
   const field = (rivals: number): GameState => {
-    const s = openField(profile, attack, 2);
+    const s = openField(profile, attack, 2, undefined, tweak);
     const cx = Math.floor(s.width / 2);
     const cy = Math.floor(s.height / 2);
     for (const p of s.players) {
@@ -390,17 +467,29 @@ export function secondAttack(attack: AttackKind, profile: CombatProfile): Second
       }
     }
   }
-  const spec = openField(profile, attack, 2).config.skills.attacks[attack];
-  const scale = openField(profile, attack, 2).config.skills.recoveryScale;
+  const probe = openField(profile, attack, 2, undefined, tweak);
+  const spec = probe.config.skills.attacks[attack];
+  const scale = probe.config.skills.recoveryScale;
   const recovery = Math.max(1, Math.round(spec.hitRecoveryTicks * scale));
   const cycle =
     spec.dazeTicks > 0 && spec.displacementTiles === 0 ? spec.dazeTicks + spec.dazeImmunityTicks : 0;
   const lock = spec.targetLockoutTicks;
   const binding: SecondAttack['binding'] =
     lock >= recovery && lock >= cycle ? 'targetLockout' : cycle >= recovery ? 'dazeImmunity' : 'recovery';
+  const longest = Math.max(lock, cycle, recovery);
+  const bindingAll = (
+    [
+      ['targetLockout', lock],
+      ['dazeImmunity', cycle],
+      ['recovery', recovery],
+    ] as const
+  )
+    .filter(([, n]) => n === longest)
+    .map(([k]) => k);
   return {
     attack,
     profile,
+    bindingAll,
     sameRival: one.length > 1 ? one[1]! - one[0]! : null,
     otherRival: two.length > 1 ? two[1]! - two[0]! : null,
     binding,
@@ -475,6 +564,114 @@ export function scrum(attack: AttackKind, profile: CombatProfile, enemies: 1 | 2
     worstRivalControlShare: Math.max(...total.slice(1, enemies + 1)) / (seconds * HZ),
     longestRun: Math.max(...worst),
   };
+}
+
+// ---------------------------------------------------------------- the pile-on: several attackers, one defender
+
+export interface Pile {
+  attackers: number;
+  attack: AttackKind | 'mixed';
+  /** Connected hits in `seconds`, in order: the tick each landed and who threw it. */
+  hits: { tick: number; by: number }[];
+  /** Hits per attacker (the same attacker hitting the same defender again is what the lockout limits). */
+  hitsBy: number[];
+  /** Shortest wait between two hits by the SAME attacker on the defender, in ticks (start to resolve), or null. */
+  sameAttackerGap: number | null;
+  /** Share of the time the defender could not act (dazed, rooted or being carried). */
+  controlShare: number;
+  /** Longest unbroken stretch of control, in ticks. */
+  longestRun: number;
+  /** Separate stretches of control. */
+  runs: number;
+  /** Shortest and mean free stretch between two control runs, in ticks (null: fewer than two runs). 0 would be a chain. */
+  minGap: number | null;
+  meanGap: number | null;
+}
+
+/**
+ * 1-3 attackers of the same team press B every tick against ONE defender who never moves of their own accord (a pushed
+ * defender is put back beside them once the carry is over): the pile-on with no generator, so the control chain itself is
+ * what is measured. `tweak` switches a safeguard off (or changes one number) for an ablation.
+ */
+export function pile(
+  attack: AttackKind | 'mixed',
+  profile: CombatProfile,
+  attackers: 1 | 2 | 3,
+  seconds = 12,
+  tweak?: Tweak,
+): Pile {
+  const s = openField(profile, attack, attackers, undefined, tweak);
+  const cx = Math.floor(s.width / 2);
+  const cy = Math.floor(s.height / 2);
+  const victim = attackers; // the field has `attackers + 2` seats; the last seat is the defender, the spare one is removed
+  for (const p of s.players) {
+    p.armour = 99;
+    p.team = p.id === victim ? 1 : 0;
+    p.protectedUntil = 0;
+  }
+  const spots: [number, number, Dir][] = [
+    [cx - 1, cy, 'right'],
+    [cx + 1, cy, 'left'],
+    [cx, cy - 1, 'down'],
+  ];
+  place(s, victim, cx, cy, 'left');
+  for (let i = 0; i < attackers; i++) place(s, i, spots[i]![0], spots[i]![1], spots[i]![2]);
+  s.players[attackers + 1]!.alive = false;
+  const out: Pile = {
+    attackers,
+    attack,
+    hits: [],
+    hitsBy: Array.from({ length: attackers }, () => 0),
+    sameAttackerGap: null,
+    controlShare: 0,
+    longestRun: 0,
+    runs: 0,
+    minGap: null,
+    meanGap: null,
+  };
+  let pushedUntil = 0;
+  let run = 0;
+  let total = 0;
+  const spans: { from: number; to: number }[] = [];
+  const lastBy = new Map<number, number>();
+  for (let i = 0; i < seconds * HZ; i++) {
+    const intents: Intents = {};
+    for (let a = 0; a < attackers; a++) intents[a] = { special: true };
+    for (const e of tick(s, intents)) {
+      if (e.type === 'attackResolved' && e.hit && e.targetId === victim) {
+        out.hits.push({ tick: s.tick, by: e.playerId });
+        out.hitsBy[e.playerId]!++;
+        const prev = lastBy.get(e.playerId);
+        if (prev !== undefined) {
+          const gap = s.tick - prev;
+          out.sameAttackerGap = out.sameAttackerGap === null ? gap : Math.min(out.sameAttackerGap, gap);
+        }
+        lastBy.set(e.playerId, s.tick);
+      }
+      if (e.type === 'playerPushed' && e.playerId === victim)
+        pushedUntil = s.tick + s.players[victim]!.stepRemaining;
+    }
+    const v = s.players[victim]!;
+    if (controlled(s, victim, pushedUntil)) {
+      total++;
+      if (run === 0) spans.push({ from: i, to: i });
+      run++;
+      spans[spans.length - 1]!.to = i;
+      out.longestRun = Math.max(out.longestRun, run);
+    } else {
+      run = 0;
+      if ((v.x !== cx || v.y !== cy) && v.stepRemaining === 0) place(s, victim, cx, cy, 'left');
+    }
+  }
+  out.controlShare = total / (seconds * HZ);
+  out.runs = spans.length;
+  const gaps: number[] = [];
+  for (let i = 1; i < spans.length; i++) gaps.push(spans[i]!.from - spans[i - 1]!.to - 1);
+  if (gaps.length > 0) {
+    out.minGap = Math.min(...gaps);
+    out.meanGap = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- whole bot matches

@@ -26,7 +26,7 @@
  */
 import type { DeepPartial, GameConfig } from './config';
 import { CAMPAIGN_CONFIG, RUMBLE_ECONOMY, mergeLayers, ticks } from './config';
-import { COMBAT_PROFILES, TEAM_FORMATS } from './teamExperiment';
+import { COMBAT_PROFILES, TEAM_FORMATS, profileApplies, profileLayer } from './teamExperiment';
 import type { ArenaDef } from './arenas/types';
 import type { GameKind, MatchSettings, TeamFormat, TilePos } from './types';
 import type { BombRule } from './campaign/types';
@@ -88,13 +88,17 @@ function formatDuration(settings: Pick<MatchSettings, 'game' | 'teamFormat'>): n
 
 /**
  * Config overrides for a ruleset, merged over the arena's own config (tests may override on top). The experiment's
- * combat profile (teamExperiment.ts) is a further layer on the City Rumble rulesets only; 'baseline' adds nothing.
+ * combat profile (teamExperiment.ts) is a further layer on the Team Rumble ruleset only; 'baseline' adds nothing.
  */
 export function modeConfig(settings: MatchSettings, arena: ArenaDef): DeepPartial<GameConfig> {
   const base = rulesetConfig(settings, arena);
-  const scale = COMBAT_PROFILES[settings.combatProfile ?? 'baseline'].recoveryScale;
-  if (scale === 1 || !RUMBLE_MODES.includes(settings.game)) return base;
-  return mergeLayers<GameConfig>(base, { skills: { recoveryScale: scale } }) ?? base;
+  const profile = settings.combatProfile ?? 'baseline';
+  if (profile === 'baseline' || !profileApplies(settings)) return base;
+  const def = COMBAT_PROFILES[profile];
+  const layer = mergeLayers<GameConfig>(profileLayer(profile), {
+    skills: def.controlGuard ? { controlGuard: def.controlGuard } : {},
+  });
+  return mergeLayers<GameConfig>(base, layer) ?? base;
 }
 
 function rulesetConfig(settings: MatchSettings, arena: ArenaDef): DeepPartial<GameConfig> {

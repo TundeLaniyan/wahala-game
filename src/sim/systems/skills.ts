@@ -85,7 +85,12 @@ export function attackable(
   state: { readonly tick?: number; readonly config: GameState['config'] },
   tick: number,
   attacker: Attacker,
-  victim: Readonly<Pick<Player, 'id' | 'dazeImmuneUntil' | 'slowImmuneUntil' | 'enemyKind'>>,
+  victim: Readonly<
+    Pick<
+      Player,
+      'id' | 'dazeImmuneUntil' | 'slowImmuneUntil' | 'enemyKind' | 'controlGuardFrom' | 'controlGuardUntil'
+    >
+  >,
   kind: AttackKind = primaryOf(attacker),
 ): boolean {
   if (tick < (attacker.meleeLock[victim.id] ?? 0)) return false; // the per-target lockout
@@ -96,6 +101,15 @@ export function attackable(
     humanOnEnemy(attacker, victim) &&
     (tacticsCombat(state.config) !== undefined || campaignConfig(state.config).playerDamage[kind] > 0);
   if (spec.dazeTicks > 0 && spec.displacementTiles === 0 && tick < victim.dazeImmuneUntil && !segment)
+    return false;
+  // team-combat experiment (`config.skills.controlGuard`): the control-free window after any daze or carry, whoever threw it
+  // (a hit that lands WHILE the victim is still controlled stacks as in the shipped game; it only moves the window)
+  if (
+    state.config.skills.controlGuard &&
+    (spec.dazeTicks > 0 || spec.displacementTiles > 0) &&
+    tick >= (victim.controlGuardFrom ?? Infinity) &&
+    tick < (victim.controlGuardUntil ?? 0)
+  )
     return false;
   // ... and neither has a pure slow
   if (
@@ -412,12 +426,15 @@ function resolveAttack(state: GameState, p: Player, events: SimEvent[]): void {
     if (landing) {
       const fromX = target.x;
       const fromY = target.y;
-      beginStep(target, landing.x, landing.y, state.config.movement.pushStepTicks * landing.tiles);
+      const carry = state.config.movement.pushStepTicks * landing.tiles;
+      beginStep(target, landing.x, landing.y, carry);
+      guardControl(state, target, state.tick + carry);
       events.push({ type: 'playerPushed', playerId: target.id, byId: p.id, fromX, fromY });
     }
     if (dazes) {
       target.dazedUntil = Math.max(target.dazedUntil, state.tick + daze);
       target.dazeImmuneUntil = Math.max(target.dazeImmuneUntil, target.dazedUntil + spec.dazeImmunityTicks);
+      guardControl(state, target, target.dazedUntil);
       target.entryUntil = null; // a dazed player drops out of vehicle-entry mode
       events.push({ type: 'playerDazed', playerId: target.id, byId: p.id });
     }
@@ -584,7 +601,18 @@ function campaignMelee(
   );
 }
 
-/** The attacker's recovery: global (`skillReadyTick`) and for this attack on its own (`attackRecovery`). */
+/**
+ * Team-combat experiment: a control effect that ends at `endTick` moves the victim's control-free window (see
+ * `config.skills.controlGuard`) to start there. Inert (nothing is written) in every match without the guard.
+ */
+function guardControl(state: GameState, victim: Player, endTick: number): void {
+  const guard = state.config.skills.controlGuard;
+  if (!guard) return;
+  const from = Math.max(victim.controlGuardFrom ?? 0, endTick);
+  victim.controlGuardFrom = from;
+  victim.controlGuardUntil = from + guard.freeTicks;
+}
+
 /** The attacker's recovery in ticks after the experiment's `recoveryScale` (identity at 1, so the deployed game is unchanged). */
 export function scaledRecovery(config: Pick<GameState['config'], 'skills'>, ticks: number): number {
   const k = config.skills.recoveryScale;

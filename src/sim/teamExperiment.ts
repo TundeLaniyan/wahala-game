@@ -14,21 +14,42 @@
  * tick are `systems/junction.ts`. Nothing here draws a random number, so a plan is a function of the stage alone.
  */
 import type { ArenaDef } from './arenas/types';
-import type { CombatProfile, GameState, TeamFormat, TilePos } from './types';
+import { DEFAULT_CONFIG } from './config';
+import type { DeepPartial, GameConfig } from './config';
+import type { CombatProfile, GameState, MatchSettings, TeamFormat, TilePos } from './types';
 
 export type { CombatProfile, TeamFormat };
 
 // ---------------------------------------------------------------- the combat profile
 
+/** The three attacks whose SAME-TARGET lockout the experiment tunes (the fighters' own Punch, Shove and Daze Punch). */
+export type LockoutKind = 'push' | 'shove' | 'daze';
+export const LOCKOUT_KINDS: readonly LockoutKind[] = ['push', 'shove', 'daze'];
+
 export interface CombatProfileDef {
   id: CombatProfile;
-  /** The letter the founder's test card uses. */
-  letter: 'A' | 'B' | 'C';
+  /** The letter the founder's test card uses; null for a first-round variant kept for comparison only. */
+  letter: 'A' | 'B' | 'C' | null;
   name: string;
   /** Multiplier on the attacker's own recovery after a hit or a miss (1 = shipped). */
   recoveryScale: number;
+  /**
+   * The same attacker may not affect the same victim again for this long after a hit, per attack, in ticks (the shipped
+   * `targetLockoutTicks`: Punch 180, Shove 180, Daze Punch 240). The lockout is per attacker and per victim: a teammate
+   * has a lockout of their own, which is why the shared safeguard below exists.
+   */
+  lockoutTicks: Readonly<Record<LockoutKind, number>>;
+  /** The shared per-victim control guard (`config.skills.controlGuard`, systems/skills.ts), or null for none. */
+  controlGuard: { freeTicks: number } | null;
   summary: string;
 }
+
+/** What the shipped game uses (config.ts): the numbers a baseline match and a switch back to A restore. */
+const SHIPPED_LOCKOUT: Readonly<Record<LockoutKind, number>> = {
+  push: DEFAULT_CONFIG.skills.attacks.push.targetLockoutTicks,
+  shove: DEFAULT_CONFIG.skills.attacks.shove.targetLockoutTicks,
+  daze: DEFAULT_CONFIG.skills.attacks.daze.targetLockoutTicks,
+};
 
 export const COMBAT_PROFILES: Readonly<Record<CombatProfile, CombatProfileDef>> = {
   baseline: {
@@ -36,47 +57,99 @@ export const COMBAT_PROFILES: Readonly<Record<CombatProfile, CombatProfileDef>> 
     letter: 'A',
     name: 'A: Baseline',
     recoveryScale: 1,
-    summary: 'The shipped game: your next attack waits the full recovery.',
+    lockoutTicks: SHIPPED_LOCKOUT,
+    controlGuard: null,
+    summary:
+      'The shipped game. Punch 3.0 s, Shove 3.0 s, Daze Punch 4.0 s before you can hit the same rival again.',
   },
+  lockout20: {
+    id: 'lockout20',
+    letter: 'B',
+    name: 'B: Balanced lockout',
+    recoveryScale: 1,
+    lockoutTicks: { push: 120, shove: 150, daze: 180 },
+    controlGuard: { freeTicks: 30 },
+    summary:
+      'Same rival again after: Punch 2.0 s, Shove 2.5 s, Daze Punch 3.0 s. Startup, reach, daze, recovery and immunity are unchanged.',
+  },
+  lockout15: {
+    id: 'lockout15',
+    letter: 'C',
+    name: 'C: Aggressive lockout',
+    recoveryScale: 1,
+    lockoutTicks: { push: 90, shove: 120, daze: 150 },
+    controlGuard: { freeTicks: 30 },
+    summary:
+      'Same rival again after: Punch 1.5 s, Shove 2.0 s, Daze Punch 2.5 s. Startup, reach, daze, recovery and immunity are unchanged.',
+  },
+  // the first round (docs/TEAM_COMBAT_EXPERIMENT.md): only the attacker's own recovery is shorter; kept so it can be compared
   recovery25: {
     id: 'recovery25',
-    letter: 'B',
-    name: 'B: Recovery -25%',
+    letter: null,
+    name: 'Recovery -25% (round 1)',
     recoveryScale: 0.75,
-    summary: 'Your next attack is ready a quarter sooner. Startup, reach, daze and lockouts are unchanged.',
+    lockoutTicks: SHIPPED_LOCKOUT,
+    controlGuard: null,
+    summary: 'Round 1: your next attack is ready a quarter sooner. Lockouts are unchanged.',
   },
   recovery40: {
     id: 'recovery40',
-    letter: 'C',
-    name: 'C: Recovery -40%',
+    letter: null,
+    name: 'Recovery -40% (round 1)',
     recoveryScale: 0.6,
-    summary: 'Your next attack is ready 40% sooner. Startup, reach, daze and lockouts are unchanged.',
+    lockoutTicks: SHIPPED_LOCKOUT,
+    controlGuard: null,
+    summary: 'Round 1: your next attack is ready 40% sooner. Lockouts are unchanged.',
   },
 };
 
-export const COMBAT_PROFILE_IDS: readonly CombatProfile[] = ['baseline', 'recovery25', 'recovery40'];
+/** The three profiles the founder's cards offer: A, B, C. */
+export const COMBAT_PROFILE_IDS: readonly CombatProfile[] = ['baseline', 'lockout20', 'lockout15'];
+/** Every profile the simulation accepts, the round-1 recovery variants included (a server or a link may still name them). */
+export const ALL_COMBAT_PROFILE_IDS = Object.keys(COMBAT_PROFILES) as CombatProfile[];
 
-/** The profile a letter ("a" / "B" / "recovery25" ...) names, or null. Used by the Test Lab and the debug handle. */
+/** The profile a letter ("a" / "B") or an id ("lockout20", "recovery25") names, or null. Used by the Test Lab and the debug handle. */
 export function parseCombatProfile(text: string | null | undefined): CombatProfile | null {
   if (!text) return null;
   const t = text.trim().toLowerCase();
-  for (const id of COMBAT_PROFILE_IDS)
-    if (t === id || t === COMBAT_PROFILES[id].letter.toLowerCase()) return id;
+  for (const id of ALL_COMBAT_PROFILE_IDS) if (t === id) return id;
+  for (const id of COMBAT_PROFILE_IDS) if (t === COMBAT_PROFILES[id].letter!.toLowerCase()) return id;
   return null;
 }
 
 /**
+ * The config a profile sets, as a layer over a Team Rumble's own: every number the profile owns, EXPLICIT (so the same layer
+ * also takes a running match back to the shipped numbers). `modeConfig` leaves the baseline out, so a baseline match's config
+ * is identical to one with no profile at all.
+ */
+export function profileLayer(profile: CombatProfile): DeepPartial<GameConfig> {
+  const p = COMBAT_PROFILES[profile];
+  const attacks: Record<string, { targetLockoutTicks: number }> = {};
+  for (const k of LOCKOUT_KINDS) attacks[k] = { targetLockoutTicks: p.lockoutTicks[k] };
+  return { skills: { recoveryScale: p.recoveryScale, attacks } };
+}
+
+/** Is `settings` a match the profiles may change: a Team Rumble, and nothing else (never Free-for-All, Survival or the campaign)? */
+export const profileApplies = (settings: Pick<MatchSettings, 'game'>): boolean => settings.game === 'team';
+
+/**
  * Switches a RUNNING local match to `profile`, between ticks (the Test Lab's "without rebuilding"). An attack already
- * recovering keeps the number it started with; the next one uses the new scale. Local only: an online match's profile is
- * chosen by the server at creation and no client path reaches this. Returns false (nothing changed) for a campaign
- * mission, a raid, a non-Rumble ruleset or a match that plays the Combat Lab.
+ * recovering keeps the number it started with and a lockout already running keeps its end tick; the next one uses the new
+ * numbers. Local only: an online match's profile is chosen by the server at creation and no client path reaches this.
+ * Returns false (nothing changed) for a campaign mission, a raid, a match that is not a Team Rumble or one that plays the
+ * Combat Lab.
  */
 export function setCombatProfile(state: GameState, profile: CombatProfile): boolean {
   const s = state.settings;
   if (state.mission || state.raid || state.combatLab?.level) return false;
-  if (s.game !== 'team' && s.game !== 'deathmatch' && s.game !== 'survival') return false;
+  if (!profileApplies(s)) return false;
   s.combatProfile = profile;
-  state.config.skills.recoveryScale = COMBAT_PROFILES[profile].recoveryScale;
+  const p = COMBAT_PROFILES[profile];
+  const skills = state.config.skills;
+  skills.recoveryScale = p.recoveryScale;
+  for (const k of LOCKOUT_KINDS) skills.attacks[k].targetLockoutTicks = p.lockoutTicks[k];
+  if (p.controlGuard) skills.controlGuard = { ...p.controlGuard };
+  else delete skills.controlGuard;
   return true;
 }
 

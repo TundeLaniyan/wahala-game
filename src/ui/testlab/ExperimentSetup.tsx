@@ -1,20 +1,20 @@
 /**
- * The team-combat experiment's set-up on a Test Lab card (docs/TEAM_COMBAT_EXPERIMENT.md): recovery profile A / B / C, the
- * stage and the stage hazards. The same profile can be switched live from the pause menu (`RecoveryPicker`), so a tester
+ * The team-combat experiment's set-up on a Test Lab card (docs/TEAM_COMBAT_EXPERIMENT.md): same-target lockout A / B / C, the
+ * stage and the stage hazards. The same profile can be switched live from the pause menu (`LockoutPicker`), so a tester
  * compares A, B and C inside one match without rebuilding or restarting.
  */
 import { commands } from '../../app/session';
 import { COMBAT_PROFILES, COMBAT_PROFILE_IDS, RUMBLE_ARENA_IDS, getArena } from '../../sim';
-import { setExperimentField, switchRecoveryLive } from '../../testlab/labActions';
+import { setExperimentField, switchProfileLive } from '../../testlab/labActions';
 import { useLab } from '../../testlab/labStore';
 
-/** Recovery A / B / C chips. `live`: switch the running match too (the pause menu). */
-export function RecoveryPicker(props: { live?: boolean }) {
+/** Same-target lockout A / B / C chips. `live`: switch the running match too (the pause menu). */
+export function LockoutPicker(props: { live?: boolean }) {
   const profile = useLab((s) => s.experiment.profile);
   return (
     <>
-      <h4>Recovery</h4>
-      <div className="mn-opts" role="group" aria-label="Recovery">
+      <h4>Same-target lockout</h4>
+      <div className="mn-opts" role="group" aria-label="Same-target lockout">
         {COMBAT_PROFILE_IDS.map((id) => (
           <button
             key={id}
@@ -25,7 +25,7 @@ export function RecoveryPicker(props: { live?: boolean }) {
             title={COMBAT_PROFILES[id].summary}
             onClick={() => {
               commands.click();
-              if (props.live) switchRecoveryLive(id, (p) => commands.setCombatProfile(p));
+              if (props.live) switchProfileLive(id, (p) => commands.setCombatProfile(p));
               else setExperimentField('profile', id);
             }}
           >
@@ -45,7 +45,7 @@ export function ExperimentSetup() {
   return (
     <div className="tl-rumble" data-testid="experiment-setup">
       <h4>Set-up</h4>
-      <RecoveryPicker />
+      <LockoutPicker />
       <h4>Stage</h4>
       <div className="mn-opts" role="group" aria-label="Stage">
         {RUMBLE_ARENA_IDS.map((id) => (

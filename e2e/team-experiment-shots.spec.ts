@@ -117,11 +117,11 @@ test.describe('Team combat screenshots', () => {
     await page.screenshot({ path: `${OUT}/testlab-card-mobile.png` });
   });
 
-  test('Pause menu: recovery A / B / C switch', async ({ page }) => {
+  test('Pause menu: lockout A / B / C switch', async ({ page }) => {
     await start(page, 'teamSquadSkirmish');
     await page.getByTestId('pause-button').tap();
     await expect(page.getByTestId('pause-overlay')).toBeVisible();
     await page.getByTestId('experiment-profile-C').tap();
-    await page.screenshot({ path: `${OUT}/pause-recovery-switch-mobile.png` });
+    await page.screenshot({ path: `${OUT}/pause-lockout-switch-mobile.png` });
   });
 });

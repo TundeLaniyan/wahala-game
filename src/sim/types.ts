@@ -371,6 +371,13 @@ export interface Player {
    */
   meleeLock: Record<number, number>;
   /**
+   * Team-combat experiment (`config.skills.controlGuard`): the victim's control-free window is the ticks from
+   * `controlGuardFrom` (when the last daze or carry on them ends) to `controlGuardUntil`; no daze or displacement lands inside
+   * it. Both absent in every other match.
+   */
+  controlGuardFrom?: number;
+  controlGuardUntil?: number;
+  /**
    * Overrides of the attacks this fighter throws (a mission / test / balance run). Empty = the character's
    * `FighterDef` (read live, `loadoutOf` in `systems/skills.ts`), so the deployed fighters need no entry.
    */
@@ -879,8 +886,11 @@ export interface MatchSettings {
   teamFormat?: TeamFormat;
 }
 
-/** TEAM-COMBAT EXPERIMENT (teamExperiment.ts): A = baseline, B = recovery -25 %, C = recovery -40 %. */
-export type CombatProfile = 'baseline' | 'recovery25' | 'recovery40';
+/**
+ * TEAM-COMBAT EXPERIMENT (teamExperiment.ts): A = baseline, B = same-target lockout (Punch 2.0 s), C = same-target lockout
+ * (Punch 1.5 s); 'recovery25' / 'recovery40' are the first round's attacker-recovery variants, kept for comparison.
+ */
+export type CombatProfile = 'baseline' | 'lockout20' | 'lockout15' | 'recovery25' | 'recovery40';
 /** TEAM-COMBAT EXPERIMENT: the team format of a Team match ('rumble' = the shipped 16 v 16). */
 export type TeamFormat = 'rumble' | 'squad' | 'junction';
 
