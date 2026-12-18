@@ -161,6 +161,14 @@ describe('cooperative generator traps: no profile creates an unavoidable or endl
       }
     });
   }
+  it('a mixed team (Punch, Daze Punch and Shove fighters together) cannot chain control past about a second, and only bodies kill', () => {
+    for (const profile of COMBAT_PROFILE_IDS)
+      for (const supporters of [1, 2, 3]) {
+        const r = runTrap({ ...base, profile, attack: 'mixed', supporters });
+        expect(r.longestControlRun).toBeLessThanOrEqual(70);
+        if (r.killed) expect(r.boxedIn).toBe(true);
+      }
+  });
   it('control per fuse never rises with the profile for a single supporter (no profile adds a second hit on the same rival)', () => {
     const run = (profile: (typeof COMBAT_PROFILE_IDS)[number]) =>
       runTrap({ ...base, supporters: 1, profile, attack: 'push' }).controlTicks;

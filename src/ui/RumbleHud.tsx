@@ -116,7 +116,7 @@ export function TeamBar({
           )}
         </div>
       ))}
-      {teams.length === 2 && (
+      {teams.length === 2 && !junction && (
         <span className="rh-vs" style={{ order: 1 }}>
           v
         </span>

@@ -88,6 +88,7 @@ test.describe('Team combat screenshots', () => {
         p.x = p.stepFromX = z[0] - 4;
         p.y = p.stepFromY = Math.round((z[1] + z[3]) / 2);
         p.stepRemaining = 0;
+        p.rootedUntil = s.tick + 100000; // they stay out for the shot
       });
     });
     await settle(page, 130);
@@ -111,6 +112,16 @@ test.describe('Team combat screenshots', () => {
   test('Test Lab card', async ({ page }) => {
     await page.goto(LAB);
     await page.getByTestId('testlab-entry-teamHoldJunction').tap();
+    await page.getByTestId('experiment-profile-B').tap();
+    await page.getByTestId('experiment-setup').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${OUT}/testlab-card-mobile.png` });
+  });
+
+  test('Pause menu: recovery A / B / C switch', async ({ page }) => {
+    await start(page, 'teamSquadSkirmish');
+    await page.getByTestId('pause-button').tap();
+    await expect(page.getByTestId('pause-overlay')).toBeVisible();
+    await page.getByTestId('experiment-profile-C').tap();
+    await page.screenshot({ path: `${OUT}/pause-recovery-switch-mobile.png` });
   });
 });

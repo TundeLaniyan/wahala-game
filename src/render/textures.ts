@@ -377,13 +377,13 @@ export function dashedRingTexture(): CanvasTexture {
 export function zoneTexture(kind: 'solid' | 'dashed' | 'dotted'): CanvasTexture {
   return cached(`zone-${kind}`, () => {
     const [c, g] = canvas(256, 256);
-    g.fillStyle = kind === 'solid' ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.16)';
+    g.fillStyle = kind === 'solid' ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.26)';
     g.fillRect(0, 0, 256, 256);
     g.strokeStyle = 'rgba(255,255,255,1)';
-    g.lineWidth = 18;
+    g.lineWidth = 26;
     g.lineCap = 'butt';
     g.setLineDash(kind === 'solid' ? [] : kind === 'dashed' ? [34, 22] : [6, 18]);
-    g.strokeRect(9, 9, 238, 238);
+    g.strokeRect(13, 13, 230, 230);
     g.setLineDash([]);
     // the middle: a cross-hair so the centre of the zone is easy to aim a generator at
     g.lineWidth = 6;

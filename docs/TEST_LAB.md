@@ -38,6 +38,20 @@ off), and for the overlap entry three at once. A fallen fighter respawns as in a
 in `docs/DECISIONS.md` (TB1-TB4); `tests/testlab/team-blast.test.ts` runs every wave through the real tick and checks the
 labels against real damage; `e2e/team-blast.spec.ts` checks what the real renderer draws.
 
+### Team Combat Experiment (decisions TC1-TC8, docs/TEAM_COMBAT_EXPERIMENT.md)
+Three more entries at the end of **Tests Requiring Review**: **Squad Skirmish** (`teamSquadSkirmish`: 16 fighters, four squads
+of four, 3:00), **Hold the Junction** (`teamHoldJunction`: 8 fighters, two teams of four, one capture zone, 4:00, first to 60
+points or the leader at the clock; equal points is a draw) and **16 v 16 baseline** (`teamRumbleBaseline`: the shipped Team
+Deathmatch, 32 fighters, for comparison). Each starts a real Team Rumble through `commands.start` with the lab's
+`MatchExperiment` (format, stage, recovery profile, stage hazards); the human is seat 0, the others are Standard-level bots
+(your fighter choice applies). The card holds the set-up: **Recovery A / B / C** (A: the shipped game; B: your own next attack
+ready 25% sooner; C: 40% sooner; startup, reach, damage, daze, per-target lockouts and immunities never change), the stage
+(all seven City Rumble stages; each has its own balanced spawns and zone) and the stage hazards (off by default, so the format
+and the recovery are the only variables). `?combat=A|B|C` pre-selects the profile. **In a running test the pause menu shows
+the same A / B / C buttons: the switch is live (between ticks, no restart, nobody moves).** The Combat Lab is switched off in
+these matches. Friendly fire is off. The pure rules are in `src/sim/teamExperiment.ts` and `src/sim/systems/junction.ts`;
+nothing of this is in the normal menu, and an online match cannot choose any of it (the server does: decision TC7).
+
 ### City Rumble set-up (TL6)
 The card holds the same choices a normal match reads: mode (Free-for-All, Team Deathmatch, Last Player Standing), stage (every
 City Rumble stage), fighters (8 / 16 / 24 / 32), **bot level (all seven, Rookie first)**, one level or a mixed roster, 3 or

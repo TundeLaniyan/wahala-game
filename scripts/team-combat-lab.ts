@@ -120,6 +120,31 @@ for (const attack of ATTACKS)
   }
 
 console.log(
+  '\n### 4b2. Crowd-control chaining across DIFFERENT attacks (a mixed team: Punch, Daze Punch and Shove fighters together)\n',
+);
+console.log(
+  'Owner + 1..3 supporters cycling push / daze / shove, every supporter pressing B each tick ("repeat"), ambush geometry. "Longest control run" is the longest unbroken stretch the rival could not act or walk; a rival is never held for a whole 3 s fuse by hits alone.\n',
+);
+console.log(
+  '| rival reacts after | supporters | A kill share | B | C | mean hits (A / B / C) | longest control run (A / B / C) | control per 3 s fuse, ticks (A / B / C) | kills with the rival boxed in |',
+);
+console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+for (const reaction of [20, 60, 110])
+  for (const supporters of [1, 2, 3]) {
+    const base = {
+      attack: 'mixed' as const,
+      supporters,
+      presses: 'repeat' as const,
+      geometry: 'ambush' as const,
+      reaction,
+    };
+    const rows = COMBAT_PROFILE_IDS.map((profile) => sweep({ ...base, profile }));
+    console.log(
+      `| ${reaction} (${f1(reaction / 60)} s) | ${supporters} | ${pct(rows[0]!.killRate)} | ${pct(rows[1]!.killRate)} | ${pct(rows[2]!.killRate)} | ${rows.map((r) => f1(r.meanHits)).join(' / ')} | ${rows.map((r) => r.longestControlRun).join(' / ')} | ${rows.map((r) => Math.round(r.meanControlTicks)).join(' / ')} | ${pct(rows[0]!.killsBoxedIn)} |`,
+    );
+  }
+
+console.log(
   '\n### 4c. A trap with nothing but bodies: the rival boxed in on four sides (no attack thrown)\n',
 );
 const boxed = runTrap({

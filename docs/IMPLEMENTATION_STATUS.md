@@ -2,6 +2,14 @@
 
 _Last updated at the end of the autonomous Phase 1 build session. Everything below was verified by the commands listed under "Verification". Nothing is claimed that was not run._
 
+## Team-combat experiment: melee recovery A / B / C, Squad Skirmish, Hold the Junction (branch `claude/wahala-team-combat-experiment-v1`, from the beta tip `364f1a4`, docs/TEAM_COMBAT_EXPERIMENT.md, decisions TC1-TC8)
+
+- **Experimental, local Test Lab only. Not merged, not deployed, no PR.** Nothing in the normal menu changes; the shipped 16 v 16 and the 32-fighter Free-for-All play exactly as before unless a match's settings name the experiment (`tests/team-combat.test.ts` pins the defaults).
+- Root cause of the perceived melee delay (measured, not assumed): the attacker's own recovery after a Punch hit is 1 s; what a player feels as "about 3 s" is the per-target lockout (3 s Punch and Shove, 4 s Daze) plus the daze immunity, and a B press during any of these is dropped (no input buffering in the shipped game). The recovery profiles therefore speed attacks at OTHER rivals only; a second attack at the same rival is unchanged in A, B and C.
+- Built: `skills.recoveryScale` (attacker's recovery only) with profiles A 1.0 / B 0.75 / C 0.6 switchable in the lab card, by `?combat=`, and live from the pause menu; the Squad Skirmish and Hold the Junction formats (spawn plans for all seven stages, junction rules, bot zone objective via the existing `guard` directive); ally / rival shape marks, minimap shapes, squad and junction HUD, the zone on the floor; server-chosen format and profile (`RUMBLE_TEAM_EXPERIMENT`, refused in production, no client message can carry it).
+- Evidence: `npm run team-combat` (docs/TEAM_COMBAT_MEASUREMENTS.md): true timings, second-attack table, scrums, scripted cooperative traps, whole bot matches; `tests/team-combat.test.ts`, `server/test/team-experiment.test.ts`, `e2e/team-experiment.spec.ts` and phone screenshots in `docs/screenshots/team-combat/`.
+- **Open:** no human has played either format yet (the bots' play is evidence about the rules, not about fun); the boxed-in "four bodies" kill is the shipped game's own behaviour and is reported, not changed; online play of the formats needs a server restart with the env var and a lobby of exactly the format's seat count.
+
 ## Final private-multiplayer consolidation (branch `claude/wahala-final-private-beta-v1`, docs/FINAL_INTEGRATION.md, decisions FC-1 to FC-7)
 
 - Production `10d0b26` (live build `d164e45`) + the private multiplayer branch (`60c1a46`) + Backend Ops (`16231ba`), no textual conflicts; the semantic ones are listed in `docs/FINAL_INTEGRATION.md`. **Not merged into the publishing branch, not deployed.**

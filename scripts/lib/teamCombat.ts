@@ -16,8 +16,8 @@ const DIRS: Dir[] = ['up', 'right', 'down', 'left'];
 
 export interface TrapSpec {
   profile: CombatProfile;
-  /** The attack every supporter throws (their fighter's own: Punch = push, Shove, Daze Punch). */
-  attack: AttackKind;
+  /** The attack every supporter throws (their fighter's own: Punch = push, Shove, Daze Punch); 'mixed' = the seats cycle push, daze, shove. */
+  attack: AttackKind | 'mixed';
   /** Teammates who throw support attacks (the generator's owner never does). 0 = the generator alone. */
   supporters: number;
   /** 'once' = each supporter presses B once at `offset`; 'repeat' = presses B every tick from `offset` (the resolver ignores a press that cannot start). */
@@ -58,7 +58,7 @@ const idx = (s: GameState, x: number, y: number): number => y * s.width + x;
 /** A square board of open floor on the middle of Ojuelegba: no crates, no hazards, nothing to hide behind. */
 function openField(
   profile: CombatProfile,
-  attack: AttackKind,
+  attack: AttackKind | 'mixed',
   supporters: number,
   lockoutScale?: number,
 ): GameState {
@@ -71,7 +71,10 @@ function openField(
       characterId: 'streetBaller' as const,
       isBot: false,
       // the victim (the last seat) throws nothing; the supporters and the owner throw the tested attack
-      attacks: { primary: attack, secondary: null },
+      attacks: {
+        primary: attack === 'mixed' ? (['push', 'daze', 'shove'] as const)[i % 3]! : attack,
+        secondary: null,
+      },
     })),
     settings: {
       game: 'team',
