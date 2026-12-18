@@ -14,7 +14,7 @@
  * tick are `systems/junction.ts`. Nothing here draws a random number, so a plan is a function of the stage alone.
  */
 import type { ArenaDef } from './arenas/types';
-import type { CombatProfile, TeamFormat, TilePos } from './types';
+import type { CombatProfile, GameState, TeamFormat, TilePos } from './types';
 
 export type { CombatProfile, TeamFormat };
 
@@ -65,6 +65,21 @@ export function parseCombatProfile(text: string | null | undefined): CombatProfi
   return null;
 }
 
+/**
+ * Switches a RUNNING local match to `profile`, between ticks (the Test Lab's "without rebuilding"). An attack already
+ * recovering keeps the number it started with; the next one uses the new scale. Local only: an online match's profile is
+ * chosen by the server at creation and no client path reaches this. Returns false (nothing changed) for a campaign
+ * mission, a raid, a non-Rumble ruleset or a match that plays the Combat Lab.
+ */
+export function setCombatProfile(state: GameState, profile: CombatProfile): boolean {
+  const s = state.settings;
+  if (state.mission || state.raid || state.combatLab?.level) return false;
+  if (s.game !== 'team' && s.game !== 'deathmatch' && s.game !== 'survival') return false;
+  s.combatProfile = profile;
+  state.config.skills.recoveryScale = COMBAT_PROFILES[profile].recoveryScale;
+  return true;
+}
+
 // ---------------------------------------------------------------- the team format
 
 export interface TeamFormatDef {
@@ -74,8 +89,12 @@ export interface TeamFormatDef {
   perTeam: number;
   /** Competitors in the match (humans + bots). 0 = the caller's choice (the deployed Team Deathmatch). */
   fighters: number;
+  /** Match length when the settings name none (the deployed team game keeps the game's own default). */
+  durationSec: number | null;
   summary: string;
 }
+
+const JUNCTION_RULES_DURATION = 240;
 
 export const TEAM_FORMATS: Readonly<Record<TeamFormat, TeamFormatDef>> = {
   rumble: {
@@ -84,6 +103,7 @@ export const TEAM_FORMATS: Readonly<Record<TeamFormat, TeamFormatDef>> = {
     teams: 2,
     perTeam: 16,
     fighters: 0,
+    durationSec: null,
     summary: 'The shipped team game: two big teams, most eliminations wins.',
   },
   squad: {
@@ -92,6 +112,7 @@ export const TEAM_FORMATS: Readonly<Record<TeamFormat, TeamFormatDef>> = {
     teams: 4,
     perTeam: 4,
     fighters: 16,
+    durationSec: 180,
     summary: 'Four squads of four: three allies, twelve opponents. Most squad eliminations wins.',
   },
   junction: {
@@ -100,6 +121,7 @@ export const TEAM_FORMATS: Readonly<Record<TeamFormat, TeamFormatDef>> = {
     teams: 2,
     perTeam: 4,
     fighters: 8,
+    durationSec: JUNCTION_RULES_DURATION,
     summary: 'Four against four for one capture zone. Hold it alone to score; contested, nobody scores.',
   },
 };
@@ -107,9 +129,9 @@ export const TEAM_FORMATS: Readonly<Record<TeamFormat, TeamFormatDef>> = {
 /** The numbers of Hold the Junction (one object, so a tuning pass is one edit and one decision). */
 export const JUNCTION_RULES = {
   /** Points that win at once (1 point per full second a team holds the zone ALONE). */
-  targetPoints: 100,
+  targetPoints: 60,
   /** Match length when the settings name none. */
-  durationSec: 240,
+  durationSec: JUNCTION_RULES_DURATION,
   /** Side of the square capture zone, in tiles. */
   zoneSize: 5,
   /** The zone must have at least this many tiles that are not concrete. */

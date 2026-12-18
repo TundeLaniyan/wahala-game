@@ -308,6 +308,95 @@ export function starTexture(): CanvasTexture {
   });
 }
 
+/**
+ * Team relation marks (docs/TEAM_COMBAT_EXPERIMENT.md, decision TC6): drawn white with a dark outline and tinted by the
+ * team colour, so the SHAPE says ally or rival even to a colour-blind player. An ally is a FILLED triangle; a rival a
+ * HOLLOW diamond.
+ */
+export function allyMarkTexture(): CanvasTexture {
+  return cached('allyMark', () => {
+    const [c, g] = canvas(64, 64);
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(8, 12);
+    g.lineTo(56, 12);
+    g.lineTo(32, 56);
+    g.closePath();
+    g.strokeStyle = '#10151c';
+    g.lineWidth = 10;
+    g.stroke();
+    g.fillStyle = '#ffffff';
+    g.fill();
+    return tex(c);
+  });
+}
+
+export function rivalMarkTexture(): CanvasTexture {
+  return cached('rivalMark', () => {
+    const [c, g] = canvas(64, 64);
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(32, 5);
+    g.lineTo(58, 32);
+    g.lineTo(32, 59);
+    g.lineTo(6, 32);
+    g.closePath();
+    g.strokeStyle = '#10151c';
+    g.lineWidth = 16;
+    g.stroke();
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 7;
+    g.stroke();
+    return tex(c);
+  });
+}
+
+/** A DASHED floor ring (rivals); allies keep the solid ring, so the ring too differs by pattern and not only by colour. */
+export function dashedRingTexture(): CanvasTexture {
+  return cached('dashedRing', () => {
+    const [c, g] = canvas(128, 128);
+    g.strokeStyle = 'rgba(255,255,255,1)';
+    g.lineWidth = 12;
+    g.setLineDash([22, 14]);
+    g.beginPath();
+    g.arc(64, 64, 52, 0, Math.PI * 2);
+    g.stroke();
+    g.setLineDash([]);
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(64, 64, 38, 0, Math.PI * 2);
+    g.stroke();
+    return tex(c);
+  });
+}
+
+/**
+ * Hold the Junction's floor mark (decision TC6), white so the holder's colour can tint it: a solid border = held, a dashed
+ * border = contested, a dotted border = empty. The state is readable by pattern, not only by colour.
+ */
+export function zoneTexture(kind: 'solid' | 'dashed' | 'dotted'): CanvasTexture {
+  return cached(`zone-${kind}`, () => {
+    const [c, g] = canvas(256, 256);
+    g.fillStyle = kind === 'solid' ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.16)';
+    g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = 'rgba(255,255,255,1)';
+    g.lineWidth = 18;
+    g.lineCap = 'butt';
+    g.setLineDash(kind === 'solid' ? [] : kind === 'dashed' ? [34, 22] : [6, 18]);
+    g.strokeRect(9, 9, 238, 238);
+    g.setLineDash([]);
+    // the middle: a cross-hair so the centre of the zone is easy to aim a generator at
+    g.lineWidth = 6;
+    g.beginPath();
+    g.moveTo(112, 128);
+    g.lineTo(144, 128);
+    g.moveTo(128, 112);
+    g.lineTo(128, 144);
+    g.stroke();
+    return tex(c);
+  });
+}
+
 /** Chevron arrow used for vehicle lanes and entry markers (points up). */
 export function chevronTexture(): CanvasTexture {
   return cached('chevron', () => {

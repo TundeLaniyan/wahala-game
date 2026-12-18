@@ -51,8 +51,10 @@ import {
   parseRoomOptions,
   parseSettingsPatch,
 } from '../core/options';
-import type { RuntimeConfig } from '../core/options';
+import type { RuntimeConfig, TeamExperiment } from '../core/options';
 import { RumbleMatch } from '../core/RumbleMatch';
+import type { SeatSpec } from '../core/RumbleMatch';
+import { TEAM_FORMATS } from '../../../src/sim';
 import { TickLoop } from '../core/TickLoop';
 import type { TestRegistry } from '../core/testRegistry';
 import { drawArena, evaluateStart } from '../core/testSession';
@@ -825,9 +827,34 @@ export class RumbleRoom extends Room {
     void this.unlock();
   }
 
+  /**
+   * The operator's team-combat experiment (`RUMBLE_TEAM_EXPERIMENT`, decision TC7) for this match, or null. It only ever
+   * applies to a Team Rumble. A format with its own fighter count (squad 16, junction 8) trims the bot seats to it; if more
+   * humans than that are seated the match plays the shipped rules instead (a human is never dropped). Mutates `seats`.
+   */
+  private teamExperimentFor(game: string, seats: SeatSpec[]): TeamExperiment | null {
+    const e = this.rt.teamExperiment;
+    if (!e || game !== 'team') return null;
+    const want = TEAM_FORMATS[e.format].fighters;
+    if (want > 0) {
+      const humans = seats.filter((x) => x.kind === 'human').length;
+      if (humans > want) {
+        this.deps?.log?.(
+          `room ${this.tag}: ${humans} humans exceed the ${e.format} format's ${want} seats; shipped rules`,
+        );
+        return null;
+      }
+      // drop trailing bots only
+      for (let i = seats.length - 1; i >= 0 && seats.length > want; i--)
+        if (seats[i]!.kind === 'bot') seats.splice(i, 1);
+    }
+    return e;
+  }
+
   private beginMatch(): void {
     const seats = this.lobby.begin();
     const s = this.lobby.settings;
+    const experiment = this.teamExperimentFor(s.game, seats);
     this.matchCount++;
     let match: RumbleMatch;
     try {
@@ -837,6 +864,7 @@ export class RumbleRoom extends Room {
         game: s.game,
         durationSec: s.durationSec,
         friendlyFire: s.friendlyFire === true,
+        ...(experiment ? { teamFormat: experiment.format, combatProfile: experiment.profile } : {}),
         seats,
         seed: randomInt(1, 2 ** 31 - 1),
         graceSeconds: this.rt.graceSeconds,

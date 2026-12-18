@@ -6,6 +6,7 @@ import {
   raidView,
   secondsRemaining,
   teamStandings,
+  activeFormat,
 } from '../sim';
 import type {
   CharacterId,
@@ -415,6 +416,17 @@ export interface TeamScore {
   mine: boolean;
   /** 1 = leading (equal kills and deaths share the place). */
   place: number;
+  /** Hold the Junction: this team's points (null in every other match). */
+  points: number | null;
+}
+
+/** Hold the Junction, as the HUD shows it. `holder`: a team index, -1 = nobody in the zone, -2 = contested. */
+export interface JunctionHud {
+  target: number;
+  holder: number;
+  holderName: string;
+  /** Your own team's index (so the bar can say "YOUR TEAM holds it"), -1 when you have none. */
+  mine: number;
 }
 
 export interface FeedItem {
@@ -473,6 +485,10 @@ export interface RumbleSnapshot {
   leaderboard: RumbleEntry[];
   /** Team Rumble: the teams, leading team first (empty otherwise). */
   teams: TeamScore[];
+  /** The experimental team format of this match ('rumble' = the shipped 16 v 16). */
+  format: 'rumble' | 'squad' | 'junction';
+  /** Hold the Junction (null in every other match). */
+  junction: JunctionHud | null;
 }
 
 export const FEED_MAX = 4;
@@ -628,8 +644,12 @@ export function buildRumble(state: GameState, localId: number, spectateId: numbe
     members: t.members,
     alive: state.players.filter((p) => p.team === t.team && p.alive).length,
     mine: local?.team === t.team,
-    place:
-      1 + standings.filter((o) => o.kills > t.kills || (o.kills === t.kills && o.deaths < t.deaths)).length,
+    points: state.junction ? (state.junction.points[t.team] ?? 0) : null,
+    place: state.junction
+      ? 1 +
+        standings.filter((o) => (state.junction!.points[o.team] ?? 0) > (state.junction!.points[t.team] ?? 0))
+          .length
+      : 1 + standings.filter((o) => o.kills > t.kills || (o.kills === t.kills && o.deaths < t.deaths)).length,
   }));
   // fixed order on screen (Green left, White right); `place` says who leads
   teams.sort((a, b) => a.team - b.team);
@@ -657,6 +677,15 @@ export function buildRumble(state: GameState, localId: number, spectateId: numbe
       ? [...entries].sort((a, b) => (a.placement ?? 0) - (b.placement ?? 0) || a.id - b.id)
       : [],
     teams,
+    format: activeFormat(state.settings) ?? 'rumble',
+    junction: state.junction
+      ? {
+          target: state.junction.targetPoints,
+          holder: state.junction.holder,
+          holderName: TEAM_NAMES[state.junction.holder] ?? '',
+          mine: local?.team ?? -1,
+        }
+      : null,
   };
 }
 

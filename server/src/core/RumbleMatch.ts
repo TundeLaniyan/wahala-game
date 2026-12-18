@@ -29,6 +29,7 @@ import { publicState } from '../../../src/net/publicState';
 import type { PublicState } from '../../../src/net/publicState';
 import { matchResultFrom } from '../../../src/progression/matchResult';
 import { createGame, observe, tick } from '../../../src/sim';
+import type { CombatProfile, TeamFormat } from '../../../src/sim';
 import type {
   CharacterId,
   Difficulty,
@@ -60,6 +61,13 @@ export interface RumbleMatchOptions {
   /** Respawn modes only (deathmatch / team). Default 300. */
   durationSec?: number;
   friendlyFire?: boolean;
+  /**
+   * SERVER-CHOSEN team-combat experiment (docs/TEAM_COMBAT_EXPERIMENT.md, decision TC7), Team Rumble only: the format
+   * (its seat count must match: squad 16, junction 8) and the recovery profile. Put into the match settings, so the
+   * descriptor carries them and every client rebuilds the same rules; no client message can reach these fields.
+   */
+  teamFormat?: TeamFormat;
+  combatProfile?: CombatProfile;
   seats: SeatSpec[];
   /** Server-chosen, secret. */
   seed: number;
@@ -213,6 +221,8 @@ export class RumbleMatch {
       friendlyFire: opts.game === 'team' && (opts.friendlyFire ?? false),
       teamCount: 2,
       durationSec: timed ? (opts.durationSec ?? 300) : null,
+      ...(opts.game === 'team' && opts.teamFormat ? { teamFormat: opts.teamFormat } : {}),
+      ...(opts.game === 'team' && opts.combatProfile ? { combatProfile: opts.combatProfile } : {}),
     };
     const players: PlayerSetup[] = opts.seats.map((s) => ({
       name: s.name,

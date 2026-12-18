@@ -4,7 +4,7 @@
  * mechanics), and sits in one of two groups: "Tests Requiring Review" (shown first, in order) or "Completed Tests" (the
  * ones the founder already approved; still launchable). Data only: `controller.ts` knows how to launch each `launch` kind.
  */
-import type { Difficulty, MissionId, RaidId } from '../sim';
+import type { Difficulty, MissionId, RaidId, TeamFormat } from '../sim';
 import type { ScenarioId } from './scenarios/defs';
 
 export type EntrySection = 'playtest' | 'scenario';
@@ -37,6 +37,11 @@ export type LabLaunch =
   | { kind: 'suddenDeath' }
   /** A small real Team Rumble for the viewer-relative blast warnings (`teamBlast.ts`, decision TB4). */
   | { kind: 'teamBlast'; variant: 'ffOff' | 'ffOn' | 'overlap' }
+  /**
+   * A local team-combat experiment (docs/TEAM_COMBAT_EXPERIMENT.md): the human at seat 0, the rest bots, a team format on a
+   * City Rumble stage and a recovery profile A / B / C chosen on the card or live in the pause menu. Lab only.
+   */
+  | { kind: 'teamExperiment'; format: TeamFormat }
   /** A prepared raid (`scenarios/defs.ts`). */
   | { kind: 'scenario'; scenarioId: ScenarioId };
 
@@ -138,6 +143,52 @@ export const LAB_ENTRIES: readonly LabEntry[] = [
       'A small real Team Rumble on the Lagos Island stage (you, a teammate and two rivals, who stand still). The other seats lay generators with the real controls on a timer; lay your own with A.',
     levels: false,
     launch: { kind: 'teamBlast', variant: 'overlap' },
+  },
+  // ---------------------------------------------------------------- Team Combat Experiment (docs/TEAM_COMBAT_EXPERIMENT.md)
+  {
+    id: 'teamSquadSkirmish',
+    section: 'playtest',
+    group: 'review',
+    title: 'Team Combat: Squad Skirmish',
+    objective:
+      'Play four squads of four (you, three allies, twelve rivals) for three minutes. Pick Recovery A, B or C and judge how a teammate’s generator plus your follow-up feels.',
+    lookFor:
+      'Allies wear a green triangle marker and a squad stripe, rivals a hollow red diamond; the minimap shows allies as discs and rivals as squares. Daze or push a rival next to an ally’s generator and see whether they can still walk out. Switch A / B / C in the pause menu without restarting.',
+    launches:
+      'A real City Rumble Team match through the normal start, with the Squad Skirmish format: 16 fighters, four squads, bots fill 15 seats, most squad eliminations at 3:00 wins. Friendly fire off. The Combat Lab is off while this runs.',
+    levels: false,
+    fighter: true,
+    launch: { kind: 'teamExperiment', format: 'squad' },
+  },
+  {
+    id: 'teamHoldJunction',
+    section: 'playtest',
+    group: 'review',
+    title: 'Team Combat: Hold the Junction',
+    objective:
+      'Four against four for one marked zone. Stand in it alone (your team only) to score; if a rival is in it too, nobody scores.',
+    lookFor:
+      'The zone glows in the holder’s colour with a striped edge while contested; the score bar shows both teams; first to 60 points or the leader at 4:00 wins; equal points at the clock is a draw. Use generators and support attacks to clear rivals from the zone.',
+    launches:
+      'A real City Rumble Team match through the normal start, with the Hold the Junction format: 8 fighters, two teams of four, bots fill 7 seats. Spawns are balanced by walking distance to the zone. Friendly fire off.',
+    levels: false,
+    fighter: true,
+    launch: { kind: 'teamExperiment', format: 'junction' },
+  },
+  {
+    id: 'teamRumbleBaseline',
+    section: 'playtest',
+    group: 'review',
+    title: 'Team Combat: 16 v 16 baseline',
+    objective:
+      'The shipped Team Rumble with the new team markers, for comparison. Recovery A / B / C applies here too.',
+    lookFor:
+      'The same ally / rival markers and minimap shapes as the new formats, in the big match. Compare how crowded the board feels.',
+    launches:
+      'The shipped Team Deathmatch (32 fighters, two teams of 16, 3:00) started through the normal start. Free-for-All is unaffected.',
+    levels: false,
+    fighter: true,
+    launch: { kind: 'teamExperiment', format: 'rumble' },
   },
   // ---------------------------------------------------------------- Completed Tests (approved; still launchable)
   {

@@ -17,7 +17,7 @@ import { labPatch, levelOf, useLab, variantOf } from './labStore';
 import { normalGameUrl } from './params';
 import { LAB_ENTRIES, entryById, scenarioIdFor } from './registry';
 import type { LabEntry } from './registry';
-import { rumbleFeedbackSetup } from './labActions';
+import { experimentFeedbackSetup, rumbleFeedbackSetup } from './labActions';
 import { applyRumbleConfig } from './rumbleSetup';
 import { scenarioById } from './scenarios/defs';
 import { buildTeamBlastScene } from './teamBlast';
@@ -87,6 +87,18 @@ function launch(entry: LabEntry, level: LabLevel): boolean {
     case 'suddenDeath':
       commands.start('suddenDeathTest');
       return true;
+    case 'teamExperiment': {
+      // the normal match start with the experiment's format, stage and recovery profile (decision TC7): lab only
+      const e = useLab.getState().experiment;
+      if (entry.fighter) commands.updateSettings({ character: fighterChoice() });
+      commands.start(undefined, {
+        format: l.format,
+        profile: e.profile,
+        arenaId: e.arenaId,
+        stageHazards: e.stageHazards,
+      });
+      return true;
+    }
     case 'teamBlast': {
       // a small real Team Rumble: the player's own fighter, the other seats laying generators through the real intent
       const scene = buildTeamBlastScene(l.variant, useGameStore.getState().settings);
@@ -149,6 +161,7 @@ export function setFighter(character: CharacterId): void {
 /** The set-up a feedback entry is marked at: the City Rumble configuration, or the chosen one-hit enemy. */
 function setupDetail(entry: LabEntry): string | undefined {
   if (entry.launch.kind === 'rumbleConfigured') return rumbleFeedbackSetup();
+  if (entry.launch.kind === 'teamExperiment') return experimentFeedbackSetup();
   const label = entry.variants?.find((v) => v.id === variantOf(useLab.getState(), entry.id))?.label;
   return entry.variants ? (label ?? entry.variants[0]!.label) : undefined;
 }

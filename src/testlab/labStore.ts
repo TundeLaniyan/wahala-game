@@ -3,6 +3,8 @@
  * the level chosen per test, the feedback, the test that is running and the player-marker style.
  */
 import { create } from 'zustand';
+import { RUMBLE_ARENA_IDS, parseCombatProfile } from '../sim';
+import type { CombatProfile } from '../sim';
 import type { GameSettings } from '../app/settings';
 import { loadFeedback } from './feedback';
 import type { FeedbackMap, LabLevel } from './feedback';
@@ -13,6 +15,13 @@ import type { RumbleLabConfig, RumbleSource } from './rumbleSetup';
 export interface LabRun {
   entryId: string;
   level: LabLevel;
+}
+
+/** The team-combat experiment's set-up (docs/TEAM_COMBAT_EXPERIMENT.md): recovery A / B / C, the stage, the stage's hazards. */
+export interface ExperimentLabConfig {
+  profile: CombatProfile;
+  arenaId: string;
+  stageHazards: boolean;
 }
 
 export interface LabState {
@@ -32,6 +41,8 @@ export interface LabState {
   /** The City Rumble test's set-up (what a normal match would read from the settings). */
   rumble: RumbleLabConfig;
   rumbleSource: RumbleSource;
+  /** The team-combat experiment entries' set-up. */
+  experiment: ExperimentLabConfig;
   /** The Completed Tests list on Home is expanded. */
   completedOpen: boolean;
 }
@@ -39,6 +50,14 @@ export interface LabState {
 function storage(): Storage | null {
   try {
     return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function urlParam(name: string): string | null {
+  try {
+    return typeof location !== 'undefined' ? new URLSearchParams(location.search).get(name) : null;
   } catch {
     return null;
   }
@@ -59,6 +78,12 @@ function initialLab(): LabState {
     // parity with a normal match: start from what the player really plays with, else from the game's own defaults
     rumble: realSettings ? rumbleConfigOf(realSettings) : defaultRumbleConfig(),
     rumbleSource: realSettings ? 'current' : 'defaults',
+    experiment: {
+      // `?combat=A|B|C` pre-selects the recovery profile; no rebuild is ever needed to change it
+      profile: parseCombatProfile(urlParam('combat')) ?? 'baseline',
+      arenaId: RUMBLE_ARENA_IDS.includes('rumbleOjuelegba') ? 'rumbleOjuelegba' : RUMBLE_ARENA_IDS[0]!,
+      stageHazards: false,
+    },
     completedOpen: false,
   };
 }

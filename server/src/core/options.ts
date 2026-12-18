@@ -2,8 +2,8 @@
  * Validation of everything a client can put into room / join options, and the server's own runtime configuration.
  * Pure (no Colyseus import): unit-testable, and the single place where "what may a client ask for" is decided.
  */
-import { CHARACTER_IDS, DIFFICULTIES, RUMBLE_ARENA_IDS } from '../../../src/sim';
-import type { CharacterId, Difficulty } from '../../../src/sim';
+import { CHARACTER_IDS, DIFFICULTIES, RUMBLE_ARENA_IDS, parseCombatProfile } from '../../../src/sim';
+import type { CharacterId, CombatProfile, Difficulty, TeamFormat } from '../../../src/sim';
 import {
   DEFAULT_QUICK_MODE,
   GUEST_ID_RE,
@@ -33,7 +33,19 @@ export const ALLOWED_DURATIONS: readonly number[] = [180, 300];
 export type DropPolicy = 'bot' | 'idle';
 export const DROP_POLICIES: readonly DropPolicy[] = ['bot', 'idle'];
 
+/**
+ * The team-combat experiment a server may run (docs/TEAM_COMBAT_EXPERIMENT.md, decision TC7): the team FORMAT and the
+ * recovery PROFILE of every Team Rumble this server builds. Chosen by the operator (`RUMBLE_TEAM_EXPERIMENT`), never by a
+ * client: no room option, join option or settings message can carry it.
+ */
+export interface TeamExperiment {
+  format: TeamFormat;
+  profile: CombatProfile;
+}
+
 export interface RuntimeConfig {
+  /** `RUMBLE_TEAM_EXPERIMENT` ("squad", "junction:C", "rumble:B"); null = the shipped rules. Refused in production. */
+  teamExperiment: TeamExperiment | null;
   /**
    * The reserved window, counted from the moment the drop is noticed: the human may take back THE SAME fighter until it
    * ends; then the seat belongs to a bot for the rest of the match.
@@ -85,6 +97,7 @@ export const DEFAULT_GRACE_SECONDS = 5;
 export const MAX_GRACE_SECONDS = 60;
 
 export const DEFAULT_RUNTIME: RuntimeConfig = {
+  teamExperiment: null,
   reconnectSeconds: 30,
   graceSeconds: DEFAULT_GRACE_SECONDS,
   dropPolicy: 'bot',
@@ -104,6 +117,18 @@ function positiveNumber(raw: string | undefined, fallback: number, min: number, 
   return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
 }
 
+/** `squad`, `junction:C`, `rumble:recovery25` ... (a bare profile such as `B` keeps the shipped 16 v 16); anything else = null. */
+export function parseTeamExperiment(raw: string | undefined): TeamExperiment | null {
+  const text = raw?.trim().toLowerCase();
+  if (!text) return null;
+  const [first = '', second] = text.split(':');
+  const format = (['rumble', 'squad', 'junction'] as const).find((f) => f === first);
+  const profile = parseCombatProfile(second ?? (format ? undefined : first));
+  if (!format && !profile) return null;
+  if (second !== undefined && !profile) return null;
+  return { format: format ?? 'rumble', profile: profile ?? 'baseline' };
+}
+
 function parseDropPolicy(raw: string | undefined): DropPolicy {
   const v = raw?.trim().toLowerCase();
   return (DROP_POLICIES as readonly (string | undefined)[]).includes(v)
@@ -118,11 +143,13 @@ function parseDropPolicy(raw: string | undefined): DropPolicy {
  */
 export function loadRuntimeConfig(env: Record<string, string | undefined> = process.env): RuntimeConfig {
   const fast = env.RUMBLE_TEST_FAST === '1';
+  const teamExperiment = parseTeamExperiment(env.RUMBLE_TEAM_EXPERIMENT);
   // the test-only mode must be impossible in production: refuse here, at configuration time, not only at server start
-  assertProductionSafe({ ...DEFAULT_RUNTIME, fast }, env.NODE_ENV !== 'production');
+  assertProductionSafe({ ...DEFAULT_RUNTIME, fast, teamExperiment }, env.NODE_ENV !== 'production');
   return {
     ...DEFAULT_RUNTIME,
     fast,
+    teamExperiment,
     reconnectSeconds: positiveNumber(
       env.RUMBLE_RECONNECT_SECONDS,
       DEFAULT_RUNTIME.reconnectSeconds,
@@ -157,6 +184,10 @@ export function assertProductionSafe(runtime: RuntimeConfig, development: boolea
   if (!development && runtime.fast)
     throw new Error(
       'RUMBLE_TEST_FAST is a test-only mode and cannot run with NODE_ENV=production: unset it (startup refused)',
+    );
+  if (!development && runtime.teamExperiment)
+    throw new Error(
+      'RUMBLE_TEAM_EXPERIMENT is a test-only experiment and cannot run with NODE_ENV=production: unset it (startup refused)',
     );
 }
 

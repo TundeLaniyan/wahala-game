@@ -26,7 +26,7 @@
  */
 import type { DeepPartial, GameConfig } from './config';
 import { CAMPAIGN_CONFIG, RUMBLE_ECONOMY, mergeLayers, ticks } from './config';
-import { COMBAT_PROFILES, JUNCTION_RULES } from './teamExperiment';
+import { COMBAT_PROFILES, TEAM_FORMATS } from './teamExperiment';
 import type { ArenaDef } from './arenas/types';
 import type { GameKind, MatchSettings, TeamFormat, TilePos } from './types';
 import type { BombRule } from './campaign/types';
@@ -80,6 +80,12 @@ export function activeFormat(
     : null;
 }
 
+/** The default clock of the experimental format a match plays (null: the game's own default). */
+function formatDuration(settings: Pick<MatchSettings, 'game' | 'teamFormat'>): number | null {
+  const format = activeFormat(settings);
+  return format ? TEAM_FORMATS[format].durationSec : null;
+}
+
 /**
  * Config overrides for a ruleset, merged over the arena's own config (tests may override on top). The experiment's
  * combat profile (teamExperiment.ts) is a further layer on the City Rumble rulesets only; 'baseline' adds nothing.
@@ -109,10 +115,7 @@ function rulesetConfig(settings: MatchSettings, arena: ArenaDef): DeepPartial<Ga
       return {
         ...blast,
         match: {
-          durationTicks: ticks(
-            settings.durationSec ??
-              (activeFormat(settings) === 'junction' ? JUNCTION_RULES.durationSec : DEFAULT_TIMED_SECONDS),
-          ),
+          durationTicks: ticks(settings.durationSec ?? formatDuration(settings) ?? DEFAULT_TIMED_SECONDS),
         },
         pickups: { hiddenChance: 0 },
         drops: { maxDeathDrops: 0 },

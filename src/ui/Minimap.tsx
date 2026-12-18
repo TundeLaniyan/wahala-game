@@ -7,7 +7,7 @@ import { useGameStore } from '../app/store';
 import { minimapCrop, minimapGeometry, minimapLayers, tileToMinimap } from './minimapModel';
 import { discoveryFor } from './minimapDiscovery';
 import type { MinimapDiscovery } from './minimapDiscovery';
-import type { MinimapGeometry, MinimapMission } from './minimapModel';
+import type { MinimapGeometry, MinimapJunction, MinimapMission } from './minimapModel';
 import { rootSize } from '../platform/viewport';
 import './Minimap.css';
 
@@ -130,6 +130,7 @@ function draw(
     );
     g.setLineDash([]);
   }
+  if (L.junction) drawJunction(g, L.junction, geo, time);
   if (L.mission) drawMission(g, L.mission, geo, W, time);
   for (const f of L.flames) {
     const p = tileToMinimap(geo, f.x, f.y);
@@ -163,7 +164,15 @@ function draw(
     // Team Rumble: dots take the team colour (Green / White) with a dark rim so white reads on the map
     g.fillStyle = playerCss(pl.slot, pl.team);
     g.beginPath();
-    g.arc(p.x, p.y, r, 0, Math.PI * 2);
+    if (pl.relation === 'rival') {
+      // a rival is a DIAMOND (an ally and you stay discs): the shape tells friend from foe without the colour
+      const d = r * 1.25;
+      g.moveTo(p.x, p.y - d);
+      g.lineTo(p.x + d, p.y);
+      g.lineTo(p.x, p.y + d);
+      g.lineTo(p.x - d, p.y);
+      g.closePath();
+    } else g.arc(p.x, p.y, r, 0, Math.PI * 2);
     g.fill();
     if (pl.team >= 0 && pl.kind === 'rival') {
       g.lineWidth = 1;
@@ -178,6 +187,38 @@ function draw(
     }
   }
   if (L.mission?.boss) drawBoss(g, L.mission.boss, geo, time);
+}
+
+/** Hold the Junction: the zone as a rectangle in the holder's colour (dashed while contested, plain white when empty). */
+function drawJunction(
+  g: CanvasRenderingContext2D,
+  j: MinimapJunction,
+  geo: MinimapGeometry,
+  time: number,
+): void {
+  const s = geo.cell;
+  const [x0, y0, x1, y1] = j.zone;
+  const x = (x0 - geo.x0) * s;
+  const y = (y0 - geo.y0) * s;
+  const w = (x1 - x0 + 1) * s;
+  const h = (y1 - y0 + 1) * s;
+  const held = j.holder >= 0;
+  const colour = held ? playerCss(0, j.holder) : j.holder === -2 ? '#ff7a1a' : '#ffffff';
+  g.save();
+  g.globalAlpha = held ? 0.42 : 0.2;
+  g.fillStyle = colour;
+  g.fillRect(x, y, w, h);
+  g.globalAlpha = 1;
+  g.lineWidth = 2;
+  g.strokeStyle = '#10151c';
+  g.strokeRect(x, y, w, h);
+  g.lineWidth = 1.2;
+  g.strokeStyle = colour;
+  // contested: marching dashes; held: solid; empty: fine dashes (three states that differ by pattern, not colour alone)
+  g.setLineDash(j.holder === -2 ? [4, 3] : j.holder === -1 ? [2, 2] : []);
+  g.lineDashOffset = j.holder === -2 ? -time * 12 : 0;
+  g.strokeRect(x, y, w, h);
+  g.restore();
 }
 
 /** Warning tiles (red strikes and convoys, amber rail lanes, blue reinforcements) and the objective nodes. */

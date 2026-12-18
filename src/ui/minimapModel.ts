@@ -66,6 +66,18 @@ export interface MinimapPlayer {
   x: number;
   y: number;
   kind: 'local' | 'focus' | 'rival';
+  /**
+   * Team matches, relative to the viewer (the local fighter): 'self', an 'ally' (drawn as a disc) or a 'rival' (drawn as a
+   * diamond), so the SHAPE says who is who without the colour (docs/TEAM_COMBAT_EXPERIMENT.md, decision TC6). null outside
+   * team matches.
+   */
+  relation: 'self' | 'ally' | 'rival' | null;
+}
+
+/** Hold the Junction: the capture zone and who holds it (team index; -1 empty, -2 contested). */
+export interface MinimapJunction {
+  zone: readonly [number, number, number, number];
+  holder: number;
 }
 
 /** A campaign mission's picture for the map: its objective nodes, telegraphed warning tiles and the boss. */
@@ -139,6 +151,8 @@ export interface MinimapLayers {
   core: { x0: number; y0: number; w: number; h: number } | null;
   /** Campaign mission: objective nodes, warning tiles and the boss (null outside a mission). */
   mission: MinimapMission | null;
+  /** Hold the Junction: the zone (null in every other match). */
+  junction: MinimapJunction | null;
 }
 
 /** Hazards and generators further than this (Chebyshev tiles) from the followed player are left out. */
@@ -172,6 +186,7 @@ export function minimapLayers(
   for (const p of state.players) {
     if (!p.alive) continue;
     if (p.id !== localId && p.id !== focusId && !seen(p.x, p.y)) continue;
+    const viewerTeam = state.players[localId]?.team ?? -1;
     players.push({
       id: p.id,
       slot: p.slot,
@@ -179,6 +194,14 @@ export function minimapLayers(
       x: p.x,
       y: p.y,
       kind: p.id === localId ? 'local' : p.id === focusId ? 'focus' : 'rival',
+      relation:
+        p.team < 0 || viewerTeam < 0
+          ? null
+          : p.id === localId
+            ? 'self'
+            : p.team === viewerTeam
+              ? 'ally'
+              : 'rival',
     });
   }
   // local and watched players are drawn last (on top)
@@ -238,5 +261,6 @@ export function minimapLayers(
     hazards,
     core,
     mission: minimapMission(state),
+    junction: state.junction ? { zone: state.junction.zone, holder: state.junction.holder } : null,
   };
 }

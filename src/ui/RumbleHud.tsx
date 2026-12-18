@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { isLightTeam, playerCss, playerDotStyle, playerTextStyle } from '../assets/palette';
 import { commands } from '../app/session';
-import type { RumbleEntry, RumbleSnapshot, TeamScore } from '../app/hud';
+import type { JunctionHud, RumbleEntry, RumbleSnapshot, TeamScore } from '../app/hud';
 import { useGameStore } from '../app/store';
 import { KillFeed } from './KillFeed';
 import './RumbleHud.css';
@@ -71,29 +71,82 @@ function Roster({ r, onClose }: { r: RumbleSnapshot; onClose: () => void }) {
   );
 }
 
-/** Team Rumble: the two team totals side by side (the local team marked). */
-export function TeamBar({ teams, big }: { teams: TeamScore[]; big?: boolean }) {
+/**
+ * Team Rumble: the team totals side by side (the local team marked). Squad Skirmish shows four small squad cards with how
+ * many of the squad are up; Hold the Junction shows POINTS and a zone status in words (HOLDING / CONTESTED / EMPTY), so
+ * nothing depends on colour alone.
+ */
+export function TeamBar({
+  teams,
+  big,
+  junction,
+  squad,
+}: {
+  teams: TeamScore[];
+  big?: boolean;
+  junction?: JunctionHud | null;
+  squad?: boolean;
+}) {
+  const lead = (t: TeamScore): boolean =>
+    t.place === 1 &&
+    teams.length > 1 &&
+    (t.points !== null
+      ? teams.filter((o) => (o.points ?? 0) === (t.points ?? 0)).length === 1 && (t.points ?? 0) > 0
+      : teams[0]!.kills > 0);
   return (
-    <div className={`rh-teams${big ? ' big' : ''}`} data-testid="team-scores">
+    <div
+      className={`rh-teams${big ? ' big' : ''}${squad ? ' squad' : ''}`}
+      data-testid="team-scores"
+      data-teams={teams.length}
+    >
       {teams.map((t, i) => (
         <div
           key={t.team}
-          className={`rh-team${isLightTeam(t.team) ? ' light' : ''}${t.mine ? ' mine' : ''}${t.place === 1 && teams.length > 1 && teams[0]!.kills > 0 ? ' lead' : ''}`}
+          className={`rh-team${isLightTeam(t.team) ? ' light' : ''}${t.mine ? ' mine' : ''}${lead(t) ? ' lead' : ''}`}
           style={{ ['--team' as string]: playerCss(0, t.team), order: i * 2 }}
           data-team={t.team}
         >
-          <span className="tn">{t.name}</span>
-          <b data-testid={`team-${t.team}-kills`}>{t.kills}</b>
-          {big && (
+          <span className="tn">{squad ? (t.mine ? 'YOUR SQUAD' : t.name) : t.name}</span>
+          <b data-testid={`team-${t.team}-kills`}>{t.points ?? t.kills}</b>
+          {junction && <small className="pts">/{junction.target}</small>}
+          {(big || squad) && (
             <small>
-              {t.deaths} down · {t.members} fighters
+              {squad && !big ? `${t.alive}/${t.members} up` : `${t.deaths} down · ${t.members} fighters`}
             </small>
           )}
         </div>
       ))}
-      <span className="rh-vs" style={{ order: 1 }}>
-        v
-      </span>
+      {teams.length === 2 && (
+        <span className="rh-vs" style={{ order: 1 }}>
+          v
+        </span>
+      )}
+      {junction && <ZoneStatus j={junction} />}
+    </div>
+  );
+}
+
+/** Hold the Junction: who holds the zone, said in words with a shape (filled square held, dashed contested, empty hollow). */
+function ZoneStatus({ j }: { j: JunctionHud }) {
+  const state = j.holder >= 0 ? 'held' : j.holder === -2 ? 'contested' : 'empty';
+  const text =
+    state === 'held'
+      ? j.holder === j.mine
+        ? 'YOUR TEAM HOLDS THE ZONE'
+        : `${j.holderName.toUpperCase()} HOLDS THE ZONE`
+      : state === 'contested'
+        ? 'ZONE CONTESTED · NO POINTS'
+        : 'ZONE EMPTY';
+  return (
+    <div
+      className={`rh-zone ${state}`}
+      style={state === 'held' ? { ['--team' as string]: playerCss(0, j.holder) } : undefined}
+      data-testid="zone-status"
+      data-state={state}
+      data-holder={j.holder}
+    >
+      <i aria-hidden />
+      {text}
     </div>
   );
 }
@@ -179,7 +232,8 @@ function RespawnBar({ r }: { r: RumbleSnapshot }) {
 
 /** The headline counter: survivors (Survival), the local rank and score (Deathmatch), team totals (Team). */
 function Headline({ r }: { r: RumbleSnapshot }) {
-  if (r.mode === 'team') return <TeamBar teams={r.teams} />;
+  if (r.mode === 'team')
+    return <TeamBar teams={r.teams} junction={r.junction} squad={r.format === 'squad'} />;
   if (r.mode === 'deathmatch') {
     const me = r.local;
     return (
@@ -207,7 +261,9 @@ export function RumbleResults({ r }: { r: RumbleSnapshot }) {
     const top = r.leaderboard.slice(0, 3);
     return (
       <div className={`rr rr-${r.mode}`} data-testid="rumble-results" data-mode={r.mode}>
-        {r.mode === 'team' && <TeamBar teams={r.teams} big />}
+        {r.mode === 'team' && (
+          <TeamBar teams={r.teams} big junction={r.junction} squad={r.format === 'squad'} />
+        )}
         <div className="stats">
           <div>
             <b data-testid="placement">

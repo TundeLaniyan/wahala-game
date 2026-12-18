@@ -55,6 +55,7 @@ import { OverlayViews } from './views/OverlayViews';
 import { PickupViews } from './views/PickupViews';
 import { SupplyMarkViews } from './views/SupplyMarkViews';
 import { PlayerViews } from './views/PlayerViews';
+import { JunctionViews } from './views/JunctionViews';
 import { KnockdownViews } from './views/KnockdownViews';
 import { CombatPilotViews, hasCombatPilot } from './views/CombatPilotViews';
 import { EnemyTelegraphViews, hasEnemyTelegraphs } from './views/EnemyTelegraphViews';
@@ -366,6 +367,9 @@ export class GameRenderer {
       this.scene.add(this.pins.group);
       this.pins.group.userData.grit = 'none';
     }
+    // Hold the Junction only: the capture zone on the floor (docs/TEAM_COMBAT_EXPERIMENT.md)
+    const junction = state.junction ? new JunctionViews() : null;
+    if (junction) this.views.push(junction);
     this.living = this.createLiving(state);
     if (this.living) this.views.push(this.living);
     this.scene.add(
@@ -383,6 +387,10 @@ export class GameRenderer {
       this.stage.group,
       this.effects.group,
     );
+    if (junction) {
+      this.scene.add(junction.group);
+      junction.group.userData.grit = 'none';
+    }
     if (this.living) this.scene.add(this.living.group);
     if (this.missionMarkers) this.scene.add(this.missionMarkers.group);
     if (this.raid) this.scene.add(this.raid.group);

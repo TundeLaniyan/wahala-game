@@ -122,19 +122,22 @@ test.describe('Test Lab', () => {
     // decision TL7: "Tests Requiring Review" is the prominent list, in the founder's order; Completed Tests are folded away
     await expect(page.getByRole('heading', { name: /Tests Requiring Review/ })).toBeVisible();
     const review = page.getByTestId('testlab-list-review').locator('[data-testid^="testlab-entry-"]');
-    await expect(review).toHaveCount(5);
+    await expect(review).toHaveCount(8);
     expect(await review.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual([
       'testlab-entry-suddenDeath',
       'testlab-entry-identifyPlayer',
       'testlab-entry-teamBlastFfOff',
       'testlab-entry-teamBlastFfOn',
       'testlab-entry-teamBlastOverlap',
+      'testlab-entry-teamSquadSkirmish',
+      'testlab-entry-teamHoldJunction',
+      'testlab-entry-teamRumbleBaseline',
     ]);
     await expect(page.getByTestId('testlab-completed-toggle')).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByTestId('testlab-list-completed')).toHaveCount(0);
     await page.getByTestId('testlab-completed-toggle').tap();
     await expect(page.getByTestId('testlab-list-completed').locator('button')).toHaveCount(15);
-    await expect(page.locator('[data-testid^="testlab-entry-"]')).toHaveCount(20);
+    await expect(page.locator('[data-testid^="testlab-entry-"]')).toHaveCount(23);
     await page.getByTestId('testlab-completed-toggle').tap();
     await expect(page.getByTestId('testlab-list-completed')).toHaveCount(0);
     await expect(page.getByTestId('testlab-isolation-warning')).toHaveCount(0);

@@ -153,6 +153,7 @@ export {
   TEAM_FORMATS,
   junctionZone,
   parseCombatProfile,
+  setCombatProfile,
   planFormat,
   walkDistances,
   zoneAnchor,

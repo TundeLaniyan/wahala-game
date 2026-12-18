@@ -1,5 +1,6 @@
 import type {
   CharacterId,
+  CombatProfile,
   DeepPartial,
   Difficulty,
   GameConfig,
@@ -7,10 +8,12 @@ import type {
   GameOptions,
   MatchSettings,
   PlayerSetup,
+  TeamFormat,
 } from '../sim';
 import {
   CHARACTER_IDS,
   DIFFICULTIES,
+  TEAM_FORMATS,
   SUDDEN_DEATH_TEST_ARENA,
   SUDDEN_DEATH_TEST_CONFIG,
   SUDDEN_DEATH_TEST_PLAYERS,
@@ -166,5 +169,55 @@ export function buildMatchOptions(settings: GameSettings, seed: number): GameOpt
     arenaId: matchArenaId(settings),
     players: buildPlayers(settings, seed),
     settings: matchRules(settings),
+  };
+}
+
+/**
+ * A LOCAL team-combat experiment (docs/TEAM_COMBAT_EXPERIMENT.md): which team format on which stage, with which recovery
+ * profile. Only the Test Lab builds one; the normal menu never does, and an online client can never send one (the
+ * server chooses the rules of a room).
+ */
+export interface MatchExperiment {
+  format: TeamFormat;
+  profile: CombatProfile;
+  arenaId: string;
+  /** The stage's own hazards (oil, potholes ...). Off by default so the experiment is the only variable. */
+  stageHazards: boolean;
+}
+
+/**
+ * The settings and `createGame` options of `experiment`: a normal Team Rumble through `buildMatchOptions` (so the roster,
+ * bots and rules are the ordinary ones) with the format's fighter count and the two experiment switches. The deployed
+ * 16 v 16 keeps its 32 fighters. Friendly fire is off in every format.
+ */
+export function experimentSetup(
+  settings: GameSettings,
+  experiment: MatchExperiment,
+  seed: number,
+): { settings: GameSettings; options: GameOptions } {
+  const fighters = TEAM_FORMATS[experiment.format].fighters || 32;
+  const base: GameSettings = {
+    ...settings,
+    play: 'rumble',
+    rumbleMode: 'team',
+    rumbleArenaId: experiment.arenaId,
+    rumbleCompetitors: fighters as unknown as GameSettings['rumbleCompetitors'],
+    rumbleMixed: false,
+    friendlyFire: false,
+  };
+  const options = buildMatchOptions(base, seed);
+  return {
+    settings: base,
+    options: {
+      ...options,
+      settings: {
+        ...options.settings,
+        teamFormat: experiment.format,
+        combatProfile: experiment.profile,
+        stageHazards: experiment.stageHazards,
+        // the format's own clock; the deployed 16 v 16 keeps the game's 3 minutes
+        durationSec: TEAM_FORMATS[experiment.format].durationSec ?? 180,
+      },
+    },
   };
 }
