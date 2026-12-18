@@ -269,6 +269,8 @@ export const SAMPLES: Record<SimEvent['type'], SimEvent> = {
     byId: 0,
   },
   sectorGateOpened: { type: 'sectorGateOpened', gateId: 'g1', tiles: [20, 21] },
+  junctionHolder: { type: 'junctionHolder', holder: 0 },
+  junctionPoint: { type: 'junctionPoint', team: 0, points: 1 },
   raidRoomOpened: { type: 'raidRoomOpened', id: 'r1' },
   raidWaveStarted: { type: 'raidWaveStarted', index: 1, total: 3 },
   raidExtractionOpened: { type: 'raidExtractionOpened', x: 5, y: 5 },

@@ -844,6 +844,13 @@ export interface GameConfig {
     stepGrace: { enabled: boolean; maxShare: number };
     /** Daze immunity after the crowd's bottle (the attacks carry their own, `AttackSpec.dazeImmunityTicks`). */
     dazeImmunityTicks: number;
+    /**
+     * TEAM-COMBAT EXPERIMENT (docs/TEAM_COMBAT_EXPERIMENT.md): a multiplier on the ATTACKER'S OWN recovery after an
+     * attack resolves (`whiffRecoveryTicks` / `hitRecoveryTicks`), nothing else. 1 = the deployed game. The startup, reach,
+     * damage, daze / slow / displacement, the per-target lockout, every immunity and the roots (`whiffRootTicks`,
+     * `hitRootTicks`, `cooldownTicks`) are NOT scaled. Set only by a `combatProfile` (modes.ts), never by a client.
+     */
+    recoveryScale: number;
   };
   vehicles: {
     entryWindowTicks: number;
@@ -2176,6 +2183,7 @@ export const DEFAULT_CONFIG: GameConfig = {
     followUpGapTicks: 30,
     stepGrace: { enabled: true, maxShare: 0.5 },
     dazeImmunityTicks: ticks(2),
+    recoveryScale: 1,
   },
   vehicles: {
     entryWindowTicks: ticks(8),

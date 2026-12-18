@@ -697,6 +697,10 @@ export interface GameState {
    * (src/sim/mission/sector.ts). ABSENT (the key does not exist) in every match without one.
    */
   sector?: SectorState;
+  /** TEAM-COMBAT EXPERIMENT: the spawn plan of a Squad Skirmish / Hold the Junction match (absent in every other match). */
+  format?: FormatState;
+  /** TEAM-COMBAT EXPERIMENT: Hold the Junction's zone and score (absent in every other match). */
+  junction?: JunctionState;
   /** Thrown objects in flight (src/sim/systems/projectiles.ts). ABSENT in every normal match. */
   projectiles?: Projectile[];
   /** Enemy attack rate limits, calls and tactics data (campaign only). ABSENT in every normal match. */
@@ -866,6 +870,42 @@ export interface MatchSettings {
    * are separate and can never be disabled.
    */
   stageHazards: boolean;
+  /**
+   * TEAM-COMBAT EXPERIMENT (src/sim/teamExperiment.ts): how long a fighter's own next attack waits after an attack. Absent =
+   * 'baseline' (the shipped game). Chosen by the host of a LOCAL test or by the authoritative SERVER, never by an online client.
+   */
+  combatProfile?: CombatProfile;
+  /** TEAM-COMBAT EXPERIMENT: 'rumble' (absent: the shipped team ruleset), 'squad' or 'junction'. Only meaningful with `game: 'team'`. */
+  teamFormat?: TeamFormat;
+}
+
+/** TEAM-COMBAT EXPERIMENT (teamExperiment.ts): A = baseline, B = recovery -25 %, C = recovery -40 %. */
+export type CombatProfile = 'baseline' | 'recovery25' | 'recovery40';
+/** TEAM-COMBAT EXPERIMENT: the team format of a Team match ('rumble' = the shipped 16 v 16). */
+export type TeamFormat = 'rumble' | 'squad' | 'junction';
+
+/** The plan a team format made at creation: where each competitor starts and where respawns may happen (all arena spawns). */
+export interface FormatState {
+  id: Exclude<TeamFormat, 'rumble'>;
+  /** Competitor `i` starts on `spawns[i]`; the rest are further respawn points. */
+  spawns: TilePos[];
+}
+
+/** Hold the Junction (systems/junction.ts): one capture zone, points for holding it alone. */
+export interface JunctionState {
+  /** Inclusive [x0, y0, x1, y1]. */
+  zone: [number, number, number, number];
+  /** Indices of the zone's tiles that are not concrete. */
+  tiles: number[];
+  targetPoints: number;
+  /** Uncontested ticks each team has held the zone. */
+  heldTicks: number[];
+  /** Whole points per team: floor(heldTicks / ticksPerPoint). */
+  points: number[];
+  /** Living fighters of each team inside the zone this tick. */
+  present: number[];
+  /** Team holding it alone, -1 empty, -2 contested. */
+  holder: number;
 }
 
 export interface GameOptions {
@@ -935,6 +975,10 @@ export type Intents = Record<number, Intent>;
 export type SimEvent =
   | { type: 'matchStarted' }
   | { type: 'matchEnded'; result: MatchResult }
+  /** Hold the Junction: who holds the zone changed (a team index, -1 nobody, -2 contested). */
+  | { type: 'junctionHolder'; holder: number }
+  /** Hold the Junction: a team scored a whole point. */
+  | { type: 'junctionPoint'; team: number; points: number }
   /** Rumble: the tied contenders are placed in the compacted area (the SUDDEN DEATH title card). */
   | {
       type: 'suddenDeathStarted';

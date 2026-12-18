@@ -57,6 +57,16 @@ export interface Observation {
   readonly sector?: Readonly<SectorState>;
 }
 
+/**
+ * Hold the Junction (team-combat experiment): every bot is told to GUARD the capture zone - walk to it, stay within a few
+ * tiles of it and fight whoever comes in - through the same directive the campaign crews use, so a bot sees and obeys
+ * exactly the rules a human does and no new AI exists. Public information only: the zone is drawn on the board.
+ */
+function junctionDirective(state: GameState): NpcDirective {
+  const z = state.junction!.zone;
+  return { kind: 'guard', x: Math.round((z[0] + z[2]) / 2), y: Math.round((z[1] + z[3]) / 2), radius: 3 };
+}
+
 export function observe(state: GameState, selfId: number): Observation {
   // a mission role's directive first, then a raid role's; a campaign enemy seat without one takes its group tactic
   // (campaign/tactics.ts)
@@ -64,7 +74,8 @@ export function observe(state: GameState, selfId: number): Observation {
     (state.mission ? directiveFor(state, selfId) : undefined) ??
     (state.raid ? raidDirectiveFor(state, selfId) : undefined) ??
     (state.territory ? territoryDirective(state, selfId) : undefined) ??
-    (state.players[selfId]?.enemyKind !== undefined ? enemyGroupDirective(state, selfId) : undefined);
+    (state.players[selfId]?.enemyKind !== undefined ? enemyGroupDirective(state, selfId) : undefined) ??
+    (state.junction ? junctionDirective(state) : undefined);
   return {
     selfId,
     tick: state.tick,

@@ -625,6 +625,14 @@ const handlers: Handlers = {
     const i = e.tiles[0] ?? 0;
     sfx(c, 'gen_kick', panOf(c, i % Math.max(1, c.state.width)), 0.8, 0.6);
   },
+  // Hold the Junction (team-combat experiment): existing cues only, quiet - a tick per scored second, a cue when the zone changes hands
+  junctionHolder: (e, c) => {
+    if (e.holder >= 0) sfx(c, 'ui_go', 0, 0.3, 1.2);
+    else if (e.holder === -2) sfx(c, 'ui_count', 0, 0.35, 0.7);
+  },
+  junctionPoint: (_e, c) => {
+    sfx(c, 'ui_count', 0, 0.18, 1.3);
+  },
   raidDoorOpened: (e, c) => {
     sfx(c, 'gen_kick', panOf(c, e.x), 0.9, 0.7);
     sfx(c, 'ui_go', panOf(c, e.x), 0.45, 1.1, 0.1);

@@ -25,9 +25,10 @@
  * | teams             | no      | no       | no         | 2 (or more)|
  */
 import type { DeepPartial, GameConfig } from './config';
-import { CAMPAIGN_CONFIG, RUMBLE_ECONOMY, ticks } from './config';
+import { CAMPAIGN_CONFIG, RUMBLE_ECONOMY, mergeLayers, ticks } from './config';
+import { COMBAT_PROFILES, JUNCTION_RULES } from './teamExperiment';
 import type { ArenaDef } from './arenas/types';
-import type { GameKind, MatchSettings, TilePos } from './types';
+import type { GameKind, MatchSettings, TeamFormat, TilePos } from './types';
 import type { BombRule } from './campaign/types';
 import { NO_TEAM } from './types';
 
@@ -70,8 +71,25 @@ export function blastConfig(game: GameKind, arena: ArenaDef): DeepPartial<GameCo
   return { generator: { blastMode: own === 'fullLine' ? 'fullLine' : 'plus' } };
 }
 
-/** Config overrides for a ruleset, merged over the arena's own config (tests may override on top). */
+/** The experimental team format a match plays ('squad' / 'junction'), or null for every shipped ruleset. */
+export function activeFormat(settings: Pick<MatchSettings, 'game' | 'teamFormat'>): Exclude<TeamFormat, 'rumble'> | null {
+  return settings.game === 'team' && (settings.teamFormat === 'squad' || settings.teamFormat === 'junction')
+    ? settings.teamFormat
+    : null;
+}
+
+/**
+ * Config overrides for a ruleset, merged over the arena's own config (tests may override on top). The experiment's
+ * combat profile (teamExperiment.ts) is a further layer on the City Rumble rulesets only; 'baseline' adds nothing.
+ */
 export function modeConfig(settings: MatchSettings, arena: ArenaDef): DeepPartial<GameConfig> {
+  const base = rulesetConfig(settings, arena);
+  const scale = COMBAT_PROFILES[settings.combatProfile ?? 'baseline'].recoveryScale;
+  if (scale === 1 || !RUMBLE_MODES.includes(settings.game)) return base;
+  return mergeLayers<GameConfig>(base, { skills: { recoveryScale: scale } }) ?? base;
+}
+
+function rulesetConfig(settings: MatchSettings, arena: ArenaDef): DeepPartial<GameConfig> {
   const blast = blastConfig(settings.game, arena);
   switch (settings.game) {
     case 'classic':
@@ -88,7 +106,12 @@ export function modeConfig(settings: MatchSettings, arena: ArenaDef): DeepPartia
     case 'team':
       return {
         ...blast,
-        match: { durationTicks: ticks(settings.durationSec ?? DEFAULT_TIMED_SECONDS) },
+        match: {
+          durationTicks: ticks(
+            settings.durationSec ??
+              (activeFormat(settings) === 'junction' ? JUNCTION_RULES.durationSec : DEFAULT_TIMED_SECONDS),
+          ),
+        },
         pickups: { hiddenChance: 0 },
         drops: { maxDeathDrops: 0 },
         respawn: { enabled: true, resetOnDeath: true },
@@ -163,7 +186,7 @@ export function teamFor(settings: MatchSettings, id: number, count: number, aren
  * team has nobody.
  */
 export function teamHome(
-  arena: ArenaDef,
+  arena: { readonly spawns: readonly TilePos[] },
   players: readonly { team: number }[],
   team: number,
 ): { x: number; y: number } | null {

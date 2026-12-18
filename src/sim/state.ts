@@ -9,7 +9,9 @@ import type { ArenaDef, StageHazardDef } from './arenas';
 import { tileIndex } from './grid';
 import { nextFloat, nextInt, seedToState, weightedPick } from './rng';
 import { NO_TEAM, Tile } from './types';
-import { assignTeams, modeConfig, modeShrinks } from './modes';
+import { activeFormat, assignTeams, modeConfig, modeShrinks } from './modes';
+import { TEAM_FORMATS, planFormat } from './teamExperiment';
+import { createJunction } from './systems/junction';
 import { missionConfigLayer } from './mission/build';
 import { missionArenaId } from './mission/arena';
 import { createFieldMissionState } from './mission/fieldState';
@@ -185,7 +187,13 @@ export function createGame(options: GameOptions): GameState {
   if (!modeShrinks(settings)) settings.mode = 'classic';
   const width = arena.layout[0]!.length;
   const height = arena.layout.length;
-  const teams = assignTeams(settings, arena, options.players.length);
+  // TEAM-COMBAT EXPERIMENT: a Squad Skirmish / Hold the Junction match plans its own spawns, teams and zone (no RNG)
+  const format = activeFormat(settings);
+  const plan = format ? planFormat(format, arena) : null;
+  if (format && plan && options.players.length !== TEAM_FORMATS[format].fighters)
+    throw new Error(`${TEAM_FORMATS[format].name} is ${TEAM_FORMATS[format].fighters} fighters`);
+  const teams = plan ? plan.teams : assignTeams(settings, arena, options.players.length);
+  const playArena: ArenaDef = plan ? { ...arena, spawns: plan.respawnSpawns } : arena;
 
   const state: GameState = {
     tick: 0,
@@ -203,7 +211,7 @@ export function createGame(options: GameOptions): GameState {
     floorHazards: {},
     endgameTraps: { waves: [], liveAt: [], warned: 0, live: 0, warnings: [] },
     players: options.players.map((setup, id) =>
-      createPlayer(id, missionSeat({ ...setup, team: setup.team ?? teams[id]! }, settings), arena, config),
+      createPlayer(id, missionSeat({ ...setup, team: setup.team ?? teams[id]! }, settings), playArena, config),
     ),
     generators: [],
     flames: [],
@@ -215,7 +223,7 @@ export function createGame(options: GameOptions): GameState {
     stage: { nextAt: [], events: [], enabled: settings.stageHazards },
     nextId: 1,
     nextEventId: 1,
-    spawnUsedAt: arena.spawns.map(() => NEVER_USED),
+    spawnUsedAt: playArena.spawns.map(() => NEVER_USED),
     match: {
       phase: 'countdown',
       playTicks: 0,
@@ -260,6 +268,10 @@ export function createGame(options: GameOptions): GameState {
       ? createFieldMissionState(state, arena, options.mission)
       : createMissionState(state, arena, options.mission);
   if (options.raid) state.raid = createRaidState(state, arena, options.raid);
+  if (plan) {
+    state.format = { id: plan.format, spawns: plan.respawnSpawns };
+    if (plan.zone) state.junction = createJunction(state, plan.zone);
+  }
   return state;
 }
 

@@ -585,7 +585,14 @@ function campaignMelee(
 }
 
 /** The attacker's recovery: global (`skillReadyTick`) and for this attack on its own (`attackRecovery`). */
-function recover(state: GameState, p: Player, kind: AttackKind, ticks: number): void {
+/** The attacker's recovery in ticks after the experiment's `recoveryScale` (identity at 1, so the deployed game is unchanged). */
+export function scaledRecovery(config: Pick<GameState['config'], 'skills'>, ticks: number): number {
+  const k = config.skills.recoveryScale;
+  return k === 1 || ticks <= 0 ? ticks : Math.max(1, Math.round(ticks * k));
+}
+
+function recover(state: GameState, p: Player, kind: AttackKind, rawTicks: number): void {
+  const ticks = scaledRecovery(state.config, rawTicks);
   p.skillReadyTick = Math.max(p.skillReadyTick, state.tick + ticks);
   p.attackRecovery[kind] = Math.max(p.attackRecovery[kind] ?? 0, state.tick + ticks);
   p.lastAttack = { kind, endTick: state.tick };
