@@ -631,6 +631,35 @@ paths:
           '404': { $ref: '#/components/responses/Err' },
         }
 
+  /internal/v1/quick-match:
+    post:
+      security: [{ service: [] }]
+      summary: 'Match server: which casual Quick Match room is open now (or why none is)'
+      description: 'Body: { state: open|busy|paused|off, roomCode: 6 letters/digits | null, humans, maxPlayers, retryAfterSec }. Repeated every few seconds; an announcement older than 45 s is treated as off. Casual matches award no XP (docs/ops/HOSTED_QUICK_MATCH.md).'
+      responses:
+        {
+          '200': { description: Recorded },
+          '400': { $ref: '#/components/responses/Err' },
+          '401': { $ref: '#/components/responses/Err' },
+        }
+  /v1/quick-match:
+    get:
+      security: [{ player: [] }]
+      summary: 'Player: is a Quick Match open? Never returns the room code'
+      responses: { '200': { description: '{ state: open|busy|paused|off, humans, maxPlayers, retryAfterSec, xpAwarded: false }' } }
+  /v1/quick-match/ticket:
+    post:
+      security: [{ player: [] }]
+      summary: 'Player: a signed two-minute ticket for the open casual room'
+      description: '404 when Quick Match is not offered, 409 when every casual match is full or the host is running an organised test, 429 when the same player asks again within 4 seconds. The match server still checks the ticket (signature, audience, room, single use).'
+      responses:
+        {
+          '201': { description: '{ ticket (EdDSA JWT), roomCode, expiresAt, audience }' },
+          '404': { $ref: '#/components/responses/Err' },
+          '409': { $ref: '#/components/responses/Err' },
+          '429': { $ref: '#/components/responses/Err' },
+        }
+
   /v1/comms/signals:
     get:
       summary: The preset quick-chat, ping and emote catalogue (the only things players can send)

@@ -461,6 +461,58 @@ describe('the founder-controlled test session', () => {
   });
 });
 
+describe('Quick Match', () => {
+  it('is hidden where the platform does not offer it, and never names a room', async () => {
+    const fake = new FakePlatform();
+    const { c, s, room } = setup(fake);
+    await c.actions.open();
+    const hide = c.actions.show();
+    await settle();
+    expect(s().quickMatch).toBeNull();
+    await c.actions.joinQuickMatch();
+    expect(room.opened).toHaveLength(0);
+    hide();
+    c.actions.close();
+  });
+  it('an open Quick Match is joined with a ticket for exactly its room; a retry gets a new ticket', async () => {
+    const fake = new FakePlatform();
+    fake.quickMatch = { state: 'open', roomCode: 'Q7M2XA', humans: 2, maxPlayers: 16 };
+    const { c, s, room, timers } = setup(fake);
+    await c.actions.open();
+    const hide = c.actions.show();
+    await settle();
+    timers.fire(2000);
+    await settle();
+    expect(s().quickMatch).toMatchObject({ state: 'open', humans: 2, maxPlayers: 16, xpAwarded: false });
+    expect(JSON.stringify(s().quickMatch)).not.toContain('Q7M2XA');
+    await c.actions.joinQuickMatch();
+    expect(room.opened).toHaveLength(1);
+    expect(room.opened[0]!.req).toEqual({ kind: 'join', code: 'Q7M2XA' });
+    expect(room.opened[0]!.ticket).toMatch(/^qm\.Q7M2XA-/);
+    expect(await room.opened[0]!.refetch()).not.toBe(room.opened[0]!.ticket);
+    hide();
+    c.actions.close();
+  });
+  it('a full or paused Quick Match joins nothing, says why, and keeps the card with its new state', async () => {
+    const fake = new FakePlatform();
+    fake.quickMatch = { state: 'open', roomCode: 'Q7M2XA', humans: 15, maxPlayers: 16 };
+    const { c, s, room, timers } = setup(fake);
+    await c.actions.open();
+    const hide = c.actions.show();
+    await settle();
+    timers.fire(2000);
+    await settle();
+    fake.quickMatch = { state: 'paused', roomCode: 'Q7M2XA', humans: 0, maxPlayers: 16 };
+    await c.actions.joinQuickMatch();
+    expect(room.opened).toHaveLength(0);
+    expect(s().quickMatch?.state).toBe('paused');
+    expect(s().message?.text).toMatch(/full/);
+    expect(s().handoff).toBe('idle');
+    hide();
+    c.actions.close();
+  });
+});
+
 describe('words', () => {
   it('outages and refusals read plainly; codes are cleaned', () => {
     const e = (code: string, status: number, message = 'm', retryAfterMs: number | null = null) => ({

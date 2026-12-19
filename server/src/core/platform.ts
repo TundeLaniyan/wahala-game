@@ -264,6 +264,27 @@ export class PlatformLink {
     return false;
   }
 
+  /**
+   * Tells the platform what QUICK MATCH looks like right now (which casual room is open, or that none is and why). One quick signed call;
+   * the caller (the manager) repeats it every few seconds, and the platform treats a silent server as "off". Never throws.
+   */
+  async announceQuickMatch(body: {
+    state: 'open' | 'busy' | 'paused' | 'off';
+    roomCode: string | null;
+    humans: number;
+    maxPlayers: number;
+    retryAfterSec: number;
+  }): Promise<boolean> {
+    if (!this.reporting) return false;
+    try {
+      await this.post('/internal/v1/quick-match', body, 2000);
+      return true;
+    } catch (e) {
+      this.log(`platform quick-match notice failed: ${e instanceof Error ? e.message : String(e)}`);
+      return false;
+    }
+  }
+
   /** Test hook: resolves when every report in flight has finished. */
   async idle(): Promise<void> {
     while (this.pending.size > 0) await Promise.allSettled([...this.pending]);

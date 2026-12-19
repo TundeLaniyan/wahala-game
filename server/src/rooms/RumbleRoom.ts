@@ -56,6 +56,8 @@ import { RumbleMatch } from '../core/RumbleMatch';
 import { TickLoop } from '../core/TickLoop';
 import type { TestRegistry } from '../core/testRegistry';
 import { drawArena, evaluateStart } from '../core/testSession';
+import type { QuickMatchConfig, QuickRoomView } from '../core/quickMatch';
+import { DEFAULT_DIFFICULTY } from '../core/options';
 import type {
   MatchRecord,
   SessionMemberView,
@@ -118,6 +120,8 @@ export interface RoomDeps {
   usedCodes: Set<string>;
   /** The founder-controlled test session, when the control plane is enabled (docs/ops/CONTROL_CENTRE.md). */
   tests?: TestRegistry;
+  /** QUICK MATCH (docs/ops/HOSTED_QUICK_MATCH.md): the casual room the server itself opens for guests. Absent / disabled = no such room. */
+  quick?: QuickMatchConfig;
   log?: (message: string) => void;
 }
 
@@ -221,6 +225,8 @@ export class RumbleRoom extends Room {
   private filterAt = -Infinity;
   /** Set only in a founder-controlled test session. */
   private session: TestSession | null = null;
+  /** A casual QUICK MATCH room, opened by this server's own manager (never by a client, never by the control plane). */
+  private quick: QuickMatchConfig | null = null;
   private pendingStart: {
     override: { allowFewer: boolean; allowUnready: boolean };
     arena: string;
@@ -265,17 +271,32 @@ export class RumbleRoom extends Room {
     // the QUICK PLAY mode is what public rooms are matched on (`filterBy`); the room's own metadata carries it
     await this.setMetadata({ mode: opts.mode });
 
+    // a casual QUICK MATCH room: only the server's own manager can ask for one (`_quick` is stripped from every client's options and
+    // the call must carry no `_who`). It is reachable like a private room (by its code, with a platform ticket, nothing else) but behaves
+    // like a public lobby: nobody hosts it, its settings are the server's, it starts by itself and closes after the results.
+    const quick = this.quickConfigFor(options);
+    this.quick = quick;
     this.lobby = new Lobby(
       {
-        maxHumans: MAX_HUMANS,
+        maxHumans: quick ? quick.maxHumans : MAX_HUMANS,
         seats: MATCH_SEATS,
-        isPrivate: opts.private,
-        autoStartMs: opts.autoStartSec * 1000,
+        isPrivate: quick ? false : opts.private,
+        autoStartMs: quick ? quick.fillSec * 1000 : opts.autoStartSec * 1000,
         countdownMs: this.rt.countdownMs,
-        settings: opts.settings,
+        settings: quick
+          ? {
+              ...opts.settings,
+              game: 'deathmatch',
+              durationSec: quick.durationSec,
+              friendlyFire: false,
+              botDifficulty: DEFAULT_DIFFICULTY,
+            }
+          : opts.settings,
       },
       () => performance.now(),
     );
+    // an empty casual lobby stays open for the next player; once somebody has joined it follows the usual rule (it goes when the last leaves)
+    if (quick) this.autoDispose = false;
     this.attachTestSession(options);
     this.registerMessages();
     this.housekeeping = setInterval(() => this.lobbyTick(), 50);
@@ -293,6 +314,30 @@ export class RumbleRoom extends Room {
       deps.usedCodes.delete(code);
     }
     throw new ServerError(ErrorCode.APPLICATION_ERROR, 'could not allocate a room code');
+  }
+
+  private quickConfigFor(options: unknown): QuickMatchConfig | null {
+    const q = this.deps?.quick;
+    if (!q?.enabled) return null;
+    const flag = (options as { _quick?: unknown } | null)?._quick;
+    return flag === true && whoOf(options).internal ? q : null;
+  }
+
+  /** What the QUICK MATCH manager sees of this room (null for every other room). */
+  quickView(): QuickRoomView | null {
+    if (!this.quick || this.disposed) return null;
+    const phase = this.lobby.phase;
+    return {
+      code: this.code,
+      phase: phase === 'lobby' || phase === 'countdown' || phase === 'playing' ? phase : 'results',
+      humans: this.lobby.humanCount,
+      maxHumans: this.quick.maxHumans,
+    };
+  }
+
+  /** The manager closes an EMPTY casual lobby (an organised test opened, or the feature was switched off). */
+  quickCloseIfEmpty(): void {
+    if (this.quick && this.lobby.humanCount === 0 && this.lobby.phase === 'lobby') void this.disconnect();
   }
 
   /**
@@ -356,6 +401,7 @@ export class RumbleRoom extends Room {
       throw new ServerError(ErrorCode.APPLICATION_ERROR, joined.message);
     }
     this.touch();
+    if (this.quick) this.autoDispose = true;
     if (this.session) this.session.record('member_joined', this.session.memberId(client.sessionId));
     this.peers.set(client.sessionId, {
       client,
@@ -535,6 +581,8 @@ export class RumbleRoom extends Room {
       if (!peer) return;
       if (!validateEmptyMsg(raw)) return this.invalid(peer);
       this.touch();
+      if (this.quick)
+        return this.reject(peer, 'quick_match', 'Quick Match rooms close after the results: press Quick Match again');
       const res = this.lobby.rematch(client.sessionId);
       if (res.ok) this.afterRematch();
       this.lobbyAction(peer, res);
@@ -741,6 +789,7 @@ export class RumbleRoom extends Room {
     // a controlled test room lives until the founder closes it (the control plane owns its lifetime)
     if (
       !this.session &&
+      !(this.quick && this.lobby.humanCount === 0) &&
       (phase === 'lobby' || phase === 'results') &&
       performance.now() - this.lastActivityAt > idleMs
     ) {
@@ -826,6 +875,7 @@ export class RumbleRoom extends Room {
   }
 
   private beginMatch(): void {
+    if (this.quick) this.lobby.setArena(drawArena((n) => randomInt(n)));
     const seats = this.lobby.begin();
     const s = this.lobby.settings;
     this.matchCount++;
@@ -931,7 +981,11 @@ export class RumbleRoom extends Room {
       connectedAtEnd: this.lobby.members.filter((m) => m.connected).length,
     });
     this.broadcastLobby();
-    if (!this.session) this.lingerTimer = setTimeout(() => void this.disconnect(), RESULTS_LINGER_MS);
+    if (!this.session)
+      this.lingerTimer = setTimeout(
+        () => void this.disconnect(),
+        this.quick ? this.quick.resultsLingerSec * 1000 : RESULTS_LINGER_MS,
+      );
   }
 
   // ---------------------------------------------------------------- results to the platform (trusted, server-signed)
@@ -960,7 +1014,7 @@ export class RumbleRoom extends Room {
         matchId: `${match.descriptor.matchId}:${this.nonce}`,
         game: s.game,
         arenaId: s.arenaId,
-        ...(this.lobby.isPrivate ? { roomCode: this.code } : {}),
+        ...(this.lobby.isPrivate || this.quick ? { roomCode: this.code } : {}),
         seats: MATCH_SEATS,
         startedAt: this.matchStartedAt || new Date().toISOString(),
         participants,

@@ -6,6 +6,9 @@
  *   guest-flow.mjs flow    --url https://host[:port] [--invite CODE] [--expect-open true|false]
  *       guest account (nickname only) -> is a test open -> ticket for it -> WebSocket join over wss:// -> the connection is cut by force
  *       -> a fresh ticket -> join again. (Reconnection of a seat INSIDE a running match is proven by the Control Centre's simulated run, validate-hosted.sh.) Also proves what a guest can NOT do: no ticket of their own, no join without a ticket.
+ *   guest-flow.mjs quick   --url https://host[:port] [--invite CODE] [--expect open|paused|off] [--join true|false]
+ *       Quick Match (docs/ops/HOSTED_QUICK_MATCH.md): a guest, with NO test room opened by anybody, sees the casual match, gets a ticket for it and joins
+ *       it over wss://. --expect paused|off proves the state while an organised test is open (no ticket, 409) / Quick Match is switched off (404).
  *   guest-flow.mjs signup  --url URL --out FILE [--invite CODE]     create a guest and keep its tokens (to prove they survive a restart)
  *   guest-flow.mjs refresh --url URL --in FILE                      use the kept refresh token after a restart
  *
@@ -197,6 +200,70 @@ async function flow() {
   for (const s of live) s.destroy();
 }
 
+/** quick: the always-on casual match, as a brand-new guest meets it. */
+async function quick() {
+  const { Client } = require('@colyseus/sdk');
+  const expect = opt('--expect', 'open');
+  const g = await guest(`Quick${randomBytes(2).toString('hex')}`);
+  if (g.status !== 201) return row(false, 'a guest account is created with a nickname only', `status ${g.status}`);
+  const token = g.json.tokens.accessToken;
+  // the match server announces its lobby every few seconds: give a fresh stack up to 40 s
+  let st = null;
+  for (let i = 0; i < 40; i++) {
+    st = await api('GET', '/v1/quick-match', { token });
+    if (st.status === 200 && st.json?.state === expect) break;
+    await sleep(1000);
+  }
+  row(
+    st?.status === 200 ? st.json?.state === expect : expect === 'off' && st?.status === 404,
+    `Quick Match reports "${expect}" without anybody opening a test`,
+    JSON.stringify(st?.json),
+  );
+  row(
+    st?.json?.xpAwarded !== true && !JSON.stringify(st?.json ?? {}).match(/[A-Za-z0-9]{6}"/),
+    'the status never carries a room code and says casual matches award no XP',
+  );
+  const t = await api('POST', '/v1/quick-match/ticket', { token, body: {} });
+  if (expect !== 'open') {
+    row(
+      t.status === (expect === 'off' ? 404 : 409),
+      `no ticket while Quick Match is ${expect}`,
+      `status ${t.status}`,
+    );
+    return;
+  }
+  row(t.status === 201 && /^[A-Za-z0-9]{6}$/.test(t.json?.roomCode ?? ''), 'a ticket for the casual room is issued', `status ${t.status}`);
+  const again = await api('POST', '/v1/quick-match/ticket', { token, body: {} });
+  row(again.status === 429, 'asking again at once is rate limited (429)', `status ${again.status}`);
+  const party = await api('POST', '/v1/parties', { token, body: {} });
+  if (party.status === 201 || party.status === 200) {
+    const own = await api('POST', `/v1/parties/${party.json.party.id}/match/ticket`, { token, body: {} });
+    row(own.status === 403, 'a guest still cannot get a ticket for a room of their own', `status ${own.status}`);
+  }
+  if (t.status !== 201 || opt('--join', 'true') !== 'true') return;
+  const sdk = new Client(url);
+  let refused = null;
+  try {
+    (await sdk.joinById(t.json.roomCode, { name: 'NoTicket', characterId: 'streetBaller', gid: randomBytes(16).toString('base64url') })).leave();
+  } catch (e) {
+    refused = e;
+  }
+  row(refused !== null, 'joining the casual room WITHOUT a ticket is refused');
+  try {
+    const room = await sdk.joinById(t.json.roomCode, {
+      ticket: t.json.ticket,
+      name: 'Quick',
+      characterId: 'streetBaller',
+      gid: randomBytes(16).toString('base64url'),
+    });
+    row(true, 'the WebSocket join over wss:// with the Quick Match ticket works');
+    await sleep(1000);
+    await room.leave();
+  } catch (e) {
+    row(false, 'the WebSocket join over wss:// with the Quick Match ticket works', String(e?.message ?? e).slice(0, 120));
+  }
+}
+
 /** admit --expect open|code --invite GOOD: who can create a guest account right now. */
 async function admit() {
   const expect = opt('--expect', 'code');
@@ -216,10 +283,10 @@ async function admit() {
   }
 }
 
-if (!/^https:\/\/[^/]+$/.test(url) || !['flow', 'signup', 'refresh', 'admit'].includes(mode ?? '')) {
-  console.error('usage: guest-flow.mjs flow|signup|refresh|admit --url https://host[:port] ...');
+if (!/^https:\/\/[^/]+$/.test(url) || !['flow', 'quick', 'signup', 'refresh', 'admit'].includes(mode ?? '')) {
+  console.error('usage: guest-flow.mjs flow|quick|signup|refresh|admit --url https://host[:port] ...');
   process.exit(2);
 }
-await { flow, signup, refresh, admit }[mode]();
+await { flow, quick, signup, refresh, admit }[mode]();
 console.log(failed === 0 ? 'GUEST FLOW: all passed' : `GUEST FLOW: ${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

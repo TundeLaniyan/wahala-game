@@ -84,9 +84,18 @@ expect "with its token the panel answers and says it is hosted" hosted "$(panel 
 expect "the panel's token never appears in the panel's log" 0 "$(grep -c "$(cat "$BETA_STATE/secrets/panel_token")" "$V/panel.log")"
 cc="$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "http://127.0.0.1:$BRIDGE/control/v1/state")"; expect "the match server's control plane needs its bearer token (bridge, no token)" 401 "$cc"
 expect "and answers with it" 200 "$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat "$BETA_STATE/secrets/rumble_control_token")" "http://127.0.0.1:$BRIDGE/control/v1/state")"
+# QUICK MATCH: nobody has opened a test, yet a brand-new guest can play (the founder-reported gap). Then an organised test pauses it.
+"$W" access open >/dev/null 2>&1
+drv quick --url "$URL" --expect open >/dev/null && ok "QUICK MATCH: with NO test opened by anyone, a new guest sees the casual match, gets a ticket for it and joins over wss; a bare join and a party ticket are refused" || bad "quick match flow"
+"$W" quick status | grep -q ON && ok "quick match is ON by default in the hosted settings" || bad "quick match status"
 panel -X POST "http://127.0.0.1:$PANEL/api/session" -d '{"preset":"connectivity"}' >/dev/null
+sleep 4
+drv quick --url "$URL" --expect paused >/dev/null && ok "QUICK MATCH pauses while an organised Control Centre test is open (no ticket, 409): the separate tests keep priority" || bad "quick match pause"
 drv flow --url "$URL" --invite "$(firstcode)" >/dev/null && ok "guest flow over wss: nickname -> ticket for the open test room -> join -> cut -> fresh ticket -> join again; no ticket of their own, no join without a ticket" || bad "guest flow"
 panel -X POST "http://127.0.0.1:$PANEL/api/session/close" -d '{}' >/dev/null
+sleep 4
+drv quick --url "$URL" --expect open --join false >/dev/null && ok "QUICK MATCH returns by itself once the organised test is closed" || bad "quick match resume"
+"$W" access link >/dev/null 2>&1
 
 if [ $SIM -eq 1 ]; then
   step "6. a SIMULATED run driven from the Control Centre (headless clients, one forced drop): proves plumbing and reconnection, NOT human capacity"

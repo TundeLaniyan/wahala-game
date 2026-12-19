@@ -62,6 +62,8 @@ export class FakePlatform {
   tickets: { player: string; room: string; ticket: string }[] = [];
   /** The founder-controlled test (null = none open). */
   testSession: { roomCode: string; maxPlayers: number } | null = null;
+  /** The always-on casual match (null = not offered: 404). */
+  quickMatch: { state: 'open' | 'busy' | 'paused'; roomCode: string; humans: number; maxPlayers: number } | null = null;
   nameChanges = new Map<string, number>();
   private seq = 0;
 
@@ -399,6 +401,25 @@ export class FakePlatform {
         expiresAt: 'x',
         audience: 'wahala-rumble',
       });
+    }
+    if (path === '/v1/quick-match' && method === 'GET') {
+      const q = this.quickMatch;
+      if (!q) return this.err(404, 'not_found', 'Not offered.');
+      return this.json(200, {
+        state: q.state,
+        humans: q.humans,
+        maxPlayers: q.maxPlayers,
+        retryAfterSec: q.state === 'open' ? 0 : 30,
+        xpAwarded: false,
+      });
+    }
+    if (path === '/v1/quick-match/ticket' && method === 'POST') {
+      const q = this.quickMatch;
+      if (!q) return this.err(404, 'not_found', 'Not offered.');
+      if (q.state !== 'open') return this.err(409, 'conflict', 'Every Quick Match is full right now.');
+      const ticket = this.next(`qm.${q.roomCode}`);
+      this.tickets.push({ player: me.id, room: q.roomCode, ticket });
+      return this.json(201, { ticket, roomCode: q.roomCode, expiresAt: 'x', audience: 'wahala-rumble' });
     }
     if (path === '/v1/invites' && method === 'GET')
       return this.json(200, {

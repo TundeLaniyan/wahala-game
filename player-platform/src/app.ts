@@ -44,6 +44,8 @@ import { internalRoutes } from './routes/internal';
 import { socialRoutes } from './routes/social';
 import { testSessionRoutes } from './routes/testsessions';
 import { TestSessionService } from './testsessions/service';
+import { quickMatchRoutes } from './routes/quickmatch';
+import { QuickMatchService } from './quickmatch/service';
 import { createPresenceStore } from './social/presence';
 import type { PresenceStore } from './social/presence';
 import { SocialService } from './social/service';
@@ -144,6 +146,7 @@ export async function createPlatform(
   });
   const matches = new MatchService({ db, clock, presence, parties });
   const testSessions = new TestSessionService({ db, clock, identity, signer });
+  const quickMatch = new QuickMatchService({ db, clock, identity, signer });
   // account deletion erases every module's rows in the same transaction
   identity.registerErasure((q, id, now) => parties.erase(q, id, now));
   identity.registerErasure((q, id) => social.erase(q, id));
@@ -204,6 +207,7 @@ export async function createPlatform(
   router.addAll(socialRoutes(social, parties, matches, presence, signer, config.ticketScope));
   router.addAll(internalRoutes(matches));
   router.addAll(testSessionRoutes(testSessions));
+  router.addAll(quickMatchRoutes(quickMatch));
   router.addAll(commsRoutes(comms, reports, voice, chat));
   router.addAll(
     commerceRoutes({ catalog, commerce, providers: paymentProviders, mock: mockPayments, sandbox }),

@@ -108,6 +108,7 @@ const state = (over: Partial<PlatformState> = {}): PlatformState => ({
   history: [],
   handoff: 'idle',
   testSession: null,
+  quickMatch: null,
   ...over,
 });
 

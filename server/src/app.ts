@@ -27,7 +27,10 @@ import { LoopLagSensor } from './core/loopLag';
 import { ipKey, normaliseForwardedHeaders, parseTrustedProxies } from './core/clientIp';
 import { PlatformLink, loadPlatformConfig } from './core/platform';
 import type { PlatformConfig } from './core/platform';
+import { QuickMatchManager } from './core/quickMatch';
+import type { QuickMatchConfig } from './core/quickMatch';
 import { createRumbleRoomClass, toServerError } from './rooms/RumbleRoom';
+import type { RumbleRoom } from './rooms/RumbleRoom';
 import { DEFAULT_QUICK_MODE, encodeBusy, normalizeRoomCode, parseQuickMode } from '../../src/net/protocol';
 
 /** The slice of the express app / request / response that the two operational routes use. */
@@ -73,6 +76,13 @@ export interface RumbleServerOptions {
   controlToken?: string;
   controlPort?: number;
   controlHost?: string;
+  /**
+   * QUICK MATCH (docs/ops/HOSTED_QUICK_MATCH.md): the casual room this server opens by itself for guests (`RUMBLE_QUICK_MATCH=1`;
+   * `loadQuickMatchConfig`). Absent or disabled = no casual room ever exists. Needs the platform link to announce it.
+   */
+  quick?: QuickMatchConfig;
+  /** Test hook: how often the casual-room manager looks (ms). Default 1000. */
+  quickTickMs?: number;
   build?: { commit: string | null; version: string | null };
   log?: (message: string) => void;
 }
@@ -85,6 +95,8 @@ export interface RumbleServer {
   guard: Guard;
   platform: PlatformLink;
   tests: TestRegistry;
+  /** The casual-room manager, or null when QUICK MATCH is off. */
+  quick: QuickMatchManager | null;
   /** The control plane, or null when no `controlToken` was given (the default: nothing listens). */
   control: ControlServer | null;
   close(): Promise<void>;
@@ -291,6 +303,7 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
   }
 
   let closing: Promise<void> | null = null;
+  let quick: QuickMatchManager | null = null;
   const server = new Server({
     transport,
     gracefullyShutdown: opts.handleSignals ?? false,
@@ -315,7 +328,11 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
             res.status(401).json({ error: 'unauthorized' });
             return;
           }
-          res.json({ ...metrics.snapshot(), limits: guard.snapshot() });
+          res.json({
+            ...metrics.snapshot(),
+            limits: guard.snapshot(),
+            quickMatch: quick ? { ...quick.status(), ...quick.stats } : null,
+          });
         });
       }
     },
@@ -323,7 +340,16 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
   server
     .define(
       'rumble',
-      createRumbleRoomClass({ runtime, metrics, guard, platform, usedCodes: new Set(), tests, log }),
+      createRumbleRoomClass({
+        runtime,
+        metrics,
+        guard,
+        platform,
+        usedCodes: new Set(),
+        tests,
+        ...(opts.quick?.enabled ? { quick: opts.quick } : {}),
+        log,
+      }),
     )
     .filterBy(['mode']);
 
@@ -354,9 +380,47 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
       })
     : null;
 
+  // QUICK MATCH: the server keeps one casual lobby open for guests and tells the platform which room it is
+  let quickTimer: NodeJS.Timeout | null = null;
+  if (opts.quick?.enabled) {
+    const casual = new Set<string>();
+    const room = (code: string): RumbleRoom | null =>
+      (matchMaker.getLocalRoomById(code) as RumbleRoom | undefined) ?? null;
+    quick = new QuickMatchManager(opts.quick, {
+      now: () => performance.now(),
+      rooms: () => {
+        const views = [];
+        for (const code of [...casual]) {
+          const v = room(code)?.quickView() ?? null;
+          if (v) views.push(v);
+          else casual.delete(code);
+        }
+        return views;
+      },
+      create: async () => {
+        const r = await matchMaker.createRoom('rumble', { private: true, _quick: true });
+        casual.add(r.roomId);
+        return r.roomId;
+      },
+      closeEmpty: (code) => room(code)?.quickCloseIfEmpty(),
+      paused: () => tests.active !== null,
+      announce: (a) => platform.announceQuickMatch(a),
+      ...(log ? { log } : {}),
+    });
+    const beat = (): void => void quick?.tick();
+    quickTimer = setInterval(beat, opts.quickTickMs ?? 1000);
+    quickTimer.unref();
+    beat();
+  } else {
+    // a server that does not offer Quick Match says so, once, so a platform that remembers an older run stops advertising it
+    void platform.announceQuickMatch({ state: 'off', roomCode: null, humans: 0, maxPlayers: 0, retryAfterSec: 0 });
+  }
+
   const close = (): Promise<void> => {
     closing ??= (async () => {
       try {
+        if (quickTimer) clearInterval(quickTimer);
+        await quick?.shutdown();
         await control?.close();
         await server.gracefullyShutdown(false);
       } finally {
@@ -366,7 +430,7 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
     })();
     return closing;
   };
-  return { server, port, metrics, origins, guard, platform, tests, control, close };
+  return { server, port, metrics, origins, guard, platform, tests, quick, control, close };
 }
 
 type Invoke = (

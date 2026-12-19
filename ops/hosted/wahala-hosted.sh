@@ -34,6 +34,7 @@ WAHALA! hosted beta: operator commands  (everything else of the validated beta t
   build-web [--native]                   build the beta client page (dist-beta/) for this domain: in Docker (default) or with the Node on this machine
   up | down | status | logs [svc]        start / stop / look (players' data stays on `down`)
   access [open|link|invite|status]       who may enter:  open = nickname only;  link = a join link with a hidden code;  invite = players type a code
+  quick [on|off|status]                  Quick Match: one always-open casual lobby so guests can play without you opening a test (on by default)
   link new|list|revoke CODE              join links (access link): make one, show them, withdraw one
   panel [--show-link]                    start the Control Centre on THIS server's loopback (reach it with an SSH tunnel; it prints the command)
   check [--url URL] [--insecure]         from outside: the page, health, and proof that admin / control / metrics paths do not exist publicly
@@ -92,6 +93,11 @@ cmd_init() {
 INVITE_ONLY=1
 PLATFORM_TICKET_SCOPE=test-session
 PLATFORM_GUEST_HOURLY_CAP=300
+RUMBLE_QUICK_MATCH=1
+RUMBLE_QUICK_MAX_HUMANS=16
+RUMBLE_QUICK_MAX_PLAYING=1
+RUMBLE_QUICK_FILL_SEC=25
+RUMBLE_QUICK_DURATION_SEC=180
 SAMPLE_SECONDS=60
 SAMPLES_KEEP_DAYS=30
 CONTROL_RUMBLE_PORT=18090
@@ -151,11 +157,25 @@ cmd_access() {
   case "${1:-status}" in
     status) say "admission: $(cmd_access_status)";;
     open) setenv_ INVITE_ONLY 0; setenv_ PLATFORM_TICKET_SCOPE test-session; [ "$(getenv_ PLATFORM_GUEST_HOURLY_CAP)" != "0" ] || setenv_ PLATFORM_GUEST_HOURLY_CAP 300
-          apply_access; say "OPEN: anyone with the address can pick a nickname and play. They can only ever get a ticket for the test room YOU open in the Control Centre (never a room of their own); at most $(getenv_ PLATFORM_GUEST_HOURLY_CAP) new guests an hour in total; per-address limits at the edge and the platform.";;
+          apply_access; say "OPEN: anyone with the address can pick a nickname and play. They can only ever get a ticket for the Quick Match lobby the server keeps open, or for the test room YOU open in the Control Centre (never a room of their own); at most $(getenv_ PLATFORM_GUEST_HOURLY_CAP) new guests an hour in total; per-address limits at the edge and the platform.";;
     link) setenv_ INVITE_ONLY 1; setenv_ PLATFORM_TICKET_SCOPE test-session; apply_access
           say "LINK: a new guest needs a code, carried inside the join link. Make one:  ops/hosted/wahala-hosted.sh link new";;
     invite) setenv_ INVITE_ONLY 1; setenv_ PLATFORM_TICKET_SCOPE test-session; apply_access; say "INVITE: players type a code (ops/hosted/wahala-hosted.sh link new prints one too).";;
     *) die "usage: access open | link | invite | status";;
+  esac
+}
+
+cmd_quick() {
+  need_init
+  local on; on="$(getenv_ RUMBLE_QUICK_MATCH)"
+  case "${1:-status}" in
+    status) say "Quick Match: $([ "$on" = "1" ] && echo "ON (up to $(getenv_ RUMBLE_QUICK_MAX_HUMANS) humans a match, $(getenv_ RUMBLE_QUICK_MAX_PLAYING) casual match at a time, starts $(getenv_ RUMBLE_QUICK_FILL_SEC)s after the first player, $(getenv_ RUMBLE_QUICK_DURATION_SEC)s long, no XP)" || echo OFF)";;
+    on|off) local v=0; [ "$1" = on ] && v=1
+      setenv_ RUMBLE_QUICK_MATCH "$v"
+      for k in MAX_HUMANS:16 MAX_PLAYING:1 FILL_SEC:25 DURATION_SEC:180; do [ -n "$(getenv_ "RUMBLE_QUICK_${k%%:*}")" ] || setenv_ "RUMBLE_QUICK_${k%%:*}" "${k##*:}"; done
+      dc up -d --force-recreate rumble >/dev/null || die "the match server did not restart: ops/hosted/wahala-hosted.sh logs rumble"
+      say "Quick Match is now $1 (the match server was restarted; a match in progress was ended). It always pauses while a Control Centre test is open.";;
+    *) die "usage: quick on | off | status";;
   esac
 }
 
@@ -214,6 +234,7 @@ case "$c" in
   build-web) cmd_build_web "$@";;
   up) cmd_up;;
   access) cmd_access "$@";;
+  quick) cmd_quick "$@";;
   link) cmd_link "$@";;
   panel) cmd_panel "$@";;
   check) cmd_check "$@";;

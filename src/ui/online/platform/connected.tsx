@@ -79,6 +79,41 @@ function TestSessionCard() {
   );
 }
 
+/**
+ * Quick Match (docs/ops/HOSTED_QUICK_MATCH.md): on a hosted beta the server keeps one casual match open, so a guest can play without waiting for
+ * anyone. One button, no code, no settings. Casual matches award no XP; the card says so.
+ */
+function QuickMatchCard() {
+  const state = pf().useStore();
+  const q = state.quickMatch;
+  if (state.phase !== 'ready' || !q) return null;
+  const busy = state.handoff !== 'idle' || state.busy === 'handoff';
+  const open = q.state === 'open';
+  return (
+    <section className="ro-card pf-quick-card" aria-label="Quick Match" data-testid="pf-quick-card">
+      <small className="mn-kicker">Quick Match</small>
+      <h3>Jump into a casual match</h3>
+      <p className="ro-sub" data-testid="pf-quick-status">
+        {open
+          ? `${q.humans} of ${q.maxPlayers} players waiting. Bots fill the rest and it starts on its own.`
+          : q.state === 'paused'
+            ? 'The host is running an organised test right now. Quick Match returns afterwards.'
+            : `Every casual match is busy right now. Try again in ${Math.max(5, q.retryAfterSec)} seconds.`}
+      </p>
+      <p className="ro-sub">Casual practice: no XP, rank or rewards.</p>
+      <button
+        type="button"
+        className="mn-btn mn-primary"
+        data-testid="pf-join-quick"
+        disabled={busy || !open}
+        onClick={() => void pf().actions.joinQuickMatch()}
+      >
+        Quick Match
+      </button>
+    </section>
+  );
+}
+
 export function PlatformEntryScreen(props: EntryProps) {
   usePlatformVisible();
   const state = pf().useStore();
@@ -90,6 +125,7 @@ export function PlatformEntryScreen(props: EntryProps) {
       privateBeta={privateBeta()}
       extra={
         <>
+          <QuickMatchCard />
           <TestSessionCard />
           <PlatformPanel
             state={state}

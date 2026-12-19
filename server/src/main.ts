@@ -8,6 +8,7 @@
  *   RUMBLE_DROP_POLICY        `bot` (default) | `idle`
  *   RUMBLE_METRICS_TOKEN      bearer token for GET /metrics (in production /metrics does not exist without it)
  *   RUMBLE_CONTROL_TOKEN      enables the founder's control plane on RUMBLE_CONTROL_PORT (default 2568); unset = no such listener
+ *   RUMBLE_QUICK_MATCH        1 = the server opens a casual Quick Match lobby for guests by itself (docs/ops/HOSTED_QUICK_MATCH.md); default off
  *   RUMBLE_TRUSTED_PROXIES    IPs / CIDRs of reverse proxies whose X-Forwarded-For is believed (default none)
  *   RUMBLE_MAX_ROOMS, RUMBLE_MAX_PLAYING_ROOMS, RUMBLE_CPU_BUDGET, RUMBLE_MAX_CONNECTIONS, ...  capacity and abuse limits
  *                             (server/src/core/limits.ts, docs/ONLINE_OPS_LIMITS.md)
@@ -15,6 +16,7 @@
  */
 import { networkInterfaces } from 'node:os';
 import { startRumbleServer } from './app';
+import { loadQuickMatchConfig } from './core/quickMatch';
 import { lanAddresses, lanUrls } from './core/lan';
 import { installConsoleLimiter } from './core/logGuard';
 import { loadRuntimeConfig } from './core/options';
@@ -43,6 +45,7 @@ const running = await startRumbleServer({
       }
     : {}),
   trustedProxies: process.env.RUMBLE_TRUSTED_PROXIES,
+  quick: loadQuickMatchConfig(),
   handleSignals: true,
   log,
 });

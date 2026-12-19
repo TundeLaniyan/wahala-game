@@ -5,6 +5,7 @@
 # What changes compared with the validated private-beta stack, and nothing else:
 #   * the edge also serves the beta client page (same address as the WebSocket: ops/edge/nginx.hosted.conf); the page folder is mounted read-only;
 #   * the platform is told who may get a ticket (PLATFORM_TICKET_SCOPE) and the everyone-together guest cap (PLATFORM_GUEST_HOURLY_CAP);
+#   * the match server may keep one casual Quick Match lobby open (RUMBLE_QUICK_*; the platform only hands out tickets for the room it announces);
 #   * the match server gets the founder's control plane (a bearer-token listener on 2568 that the edge never proxies) and the build id;
 #   * a tiny forwarder publishes that control plane on THIS HOST'S 127.0.0.1 only (the match server sits on an internal Docker network);
 #   * the monitor also writes a persistent, downloadable sample every minute (state/samples).
@@ -31,6 +32,12 @@ services:
       - 'export RUMBLE_METRICS_TOKEN="$$(cat /run/secrets/rumble_metrics_token)" PLATFORM_MATCH_SERVER_SECRET="$$(cat /run/secrets/match_server_secret)" RUMBLE_CONTROL_TOKEN="$$(cat /run/secrets/rumble_control_token)"; exec node rumble-server.mjs'
     environment:
       RUMBLE_CONTROL_PORT: '2568'
+      # QUICK MATCH (docs/ops/HOSTED_QUICK_MATCH.md): the server keeps ONE casual lobby open so guests can play without an organised test.
+      RUMBLE_QUICK_MATCH: ${RUMBLE_QUICK_MATCH:-0}
+      RUMBLE_QUICK_MAX_HUMANS: ${RUMBLE_QUICK_MAX_HUMANS:-16}
+      RUMBLE_QUICK_MAX_PLAYING: ${RUMBLE_QUICK_MAX_PLAYING:-1}
+      RUMBLE_QUICK_FILL_SEC: ${RUMBLE_QUICK_FILL_SEC:-25}
+      RUMBLE_QUICK_DURATION_SEC: ${RUMBLE_QUICK_DURATION_SEC:-180}
       WAHALA_COMMIT: ${WAHALA_COMMIT:-}
       WAHALA_VERSION: ${WAHALA_VERSION:-}
     secrets: !override [rumble_metrics_token, match_server_secret, rumble_control_token]

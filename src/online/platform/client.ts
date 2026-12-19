@@ -21,6 +21,7 @@ import type {
   PartyView,
   ReportInput,
   RequestView,
+  QuickMatchStatus,
   TestSessionTicket,
   TicketView,
   Tokens,
@@ -377,6 +378,14 @@ export class PlatformClient {
   /** A fresh single-use ticket for the open test room (404 when none is open). */
   testSessionTicket(): Promise<Result<TestSessionTicket>> {
     return this.call('POST', '/v1/test-session/ticket');
+  }
+  /** Is the always-on casual Quick Match open? (never the room code; 404 on a platform that does not offer it) */
+  quickMatch(): Promise<Result<QuickMatchStatus>> {
+    return this.call('GET', '/v1/quick-match');
+  }
+  /** A fresh single-use ticket for the open Quick Match room (409 when full or paused, 404 when not offered). */
+  quickMatchTicket(): Promise<Result<TestSessionTicket>> {
+    return this.call('POST', '/v1/quick-match/ticket');
   }
   /** A fresh single-use ticket: a HOST ticket for the leader before the room exists, else one bound to the party's room. */
   ticket(partyId: string): Promise<Result<TicketView>> {

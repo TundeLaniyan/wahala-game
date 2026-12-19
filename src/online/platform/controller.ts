@@ -25,6 +25,7 @@ import type {
   MyProfile,
   PartyMode,
   PartyView,
+  QuickMatchStatus,
   ReportCategory,
   ReportContext,
   RequestView,
@@ -70,6 +71,8 @@ export interface PlatformState {
   handoff: HandoffState;
   /** A founder-controlled test session is open (asked while a platform panel is on screen); null = not asked yet / none. */
   testSession: { open: boolean; maxPlayers: number } | null;
+  /** The always-on casual Quick Match (docs/ops/HOSTED_QUICK_MATCH.md); null = not asked yet or not offered here. */
+  quickMatch: QuickMatchStatus | null;
 }
 
 /** What the controller may ask of the online flow (src/app/rumbleOnlineFlow.ts implements it). */
@@ -132,6 +135,7 @@ const INITIAL: PlatformState = {
   inviteRefused: false,
   handoff: 'idle',
   testSession: null,
+  quickMatch: null,
 };
 
 export const FRIEND_CODE_LENGTH = 8;
@@ -327,6 +331,9 @@ export function createPlatformController(deps: ControllerDeps) {
       const ts = await client.testSession();
       // a 404 / refusal simply means "no test open" (an invite-only build without the founder's session)
       set({ testSession: ts.ok ? ts.value : { open: false, maxPlayers: 0 } });
+      const qm = await client.quickMatch();
+      // 404 / refusal = this platform does not offer Quick Match (the public build never does): the card stays hidden
+      set({ quickMatch: qm.ok && qm.value.state !== 'off' ? qm.value : null });
       if (ticks % 3 === 0) {
         const inv = await client.invites();
         if (inv.ok) set({ invites: inv.value });
@@ -692,6 +699,33 @@ export function createPlatformController(deps: ControllerDeps) {
           { kind: 'join', code: t.value.roomCode },
           t.value.ticket,
           async () => (await fetchTicket())?.ticket ?? null,
+        );
+      } finally {
+        if (get().handoff === 'joining') set({ handoff: 'idle' });
+      }
+    },
+    /**
+     * Quick Match (docs/ops/HOSTED_QUICK_MATCH.md): a signed-in player asks for a ticket for the casual room the server keeps open and joins it.
+     * No code, no settings, no admin power; "full" or "paused" is said in plain words and nothing is joined.
+     */
+    async joinQuickMatch(): Promise<void> {
+      if (get().handoff !== 'idle' || !deps.room.atEntry()) return;
+      set({ handoff: 'joining' });
+      try {
+        await syncFighter();
+        const t = await act('handoff', () => client.quickMatchTicket());
+        if (!t.ok) {
+          const st = await client.quickMatch();
+          set({ quickMatch: st.ok && st.value.state !== 'off' ? st.value : null });
+          return;
+        }
+        deps.room.open(
+          { kind: 'join', code: t.value.roomCode },
+          t.value.ticket,
+          async () => {
+            const n = await client.quickMatchTicket();
+            return n.ok ? n.value.ticket : null;
+          },
         );
       } finally {
         if (get().handoff === 'joining') set({ handoff: 'idle' });
