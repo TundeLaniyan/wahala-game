@@ -29,7 +29,7 @@ Secrets are files in `ops/hosted/state/secrets/` (0644 inside a 0700 folder so t
 
 ## 2. What you need (the decisions only you can make)
 
-1. **A machine**: Linux with Docker, **2 vCPU / 4 GB RAM / 40 GB disk**, a public IPv4, ports 80 and 443 open. About €5–7 a month at the cheap end, $20–24 at the big-name end: [HOSTED_PROVIDERS.md](HOSTED_PROVIDERS.md). A machine that "sleeps" cannot run this: see that document.
+1. **A machine**: Linux with Docker, **2 vCPU / 4 GB RAM / 40 GB disk**, a public IPv4, ports 80 and 443 open. **Plan on about $20–25 a month if you leave it on** (a few cents an hour if you delete it after a test). The Hetzner CX23 once recommended here is **no longer orderable**; the corrected, orderable comparison (Vultr, DigitalOcean, Linode, Hetzner CPX22, Lightsail, Contabo) with full costs and payment requirements is in [HOSTED_PROVIDERS.md](HOSTED_PROVIDERS.md). A machine that "sleeps" cannot run this: see that document.
 2. **A domain name** you control (any registrar; about $10 a year) and one **A record** `beta.yourdomain.com → the machine's IP`. A free hostname that points at an IP (for example a DDNS name) also works for the certificate.
 3. **Authorisation to spend** on 1 and 2. This branch buys nothing.
 
@@ -65,6 +65,10 @@ ssh -N -L 18077:127.0.0.1:18077 you@beta.yourdomain.com
 ```
 
 then open the private link the panel prints (`http://127.0.0.1:18077/?k=<token from state/secrets/panel_token>`). The panel is **not** reachable from the internet, has its own token, rejects foreign Hosts/origins, and is the only place that can open rooms, start matches, kick, or read the control plane. Choose a preset (2 / 4 / 8 / 16 / 32 humans), open the test room, send testers the join link, start when they are ready, read the PASS / WARNING / FAIL report afterwards (also downloadable from the server: `wahala-hosted.sh report`).
+
+**Two ways in, same panel.** From a laptop: the SSH tunnel above (always available, the fallback). From a phone, with no laptop: `wahala-hosted.sh admin-web enable`, then `admin-web add NAME`, and open `https://beta.yourdomain.com:8444/`: a generated password plus an authenticator code, roles, lockouts and an audit log ([HOSTED_ADMIN_ACCESS.md](HOSTED_ADMIN_ACCESS.md)).
+
+**Players do not wait for you.** Guests can press **Quick Match** at any time: the server keeps a casual lobby open (capped, rate limited, no XP, paused while your organised test is open): [HOSTED_QUICK_MATCH.md](HOSTED_QUICK_MATCH.md).
 
 Simulated-client runs (headless clients inside the server's own Docker network) are available in the panel and are labelled **SIMULATED** everywhere: they test the plumbing, never human acceptance.
 

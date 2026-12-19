@@ -36,7 +36,9 @@ WAHALA! hosted beta: operator commands  (everything else of the validated beta t
   access [open|link|invite|status]       who may enter:  open = nickname only;  link = a join link with a hidden code;  invite = players type a code
   quick [on|off|status]                  Quick Match: one always-open casual lobby so guests can play without you opening a test (on by default)
   link new|list|revoke CODE              join links (access link): make one, show them, withdraw one
-  panel [--show-link]                    start the Control Centre on THIS server's loopback (reach it with an SSH tunnel; it prints the command)
+  panel [--show-link]                    start the Control Centre on THIS server's loopback (SSH tunnel) and, if switched on, its HTTPS sign-in for a phone
+  admin-web enable|disable|status        the phone entry: https://YOUR-DOMAIN:8444/ with a generated password + authenticator code (docs/ops/HOSTED_ADMIN_ACCESS.md)
+  admin-web add NAME [--role viewer]     create a web administrator (password and authenticator key are shown ONCE);  reset NAME | remove NAME | list | log [N]
   check [--url URL] [--insecure]         from outside: the page, health, and proof that admin / control / metrics paths do not exist publicly
   leaks                                  prove no secret of this server is in the client page, the logs or the saved reports
   report [FILE]                          one downloadable archive: monitoring samples, test reports, status (never secrets)
@@ -167,15 +169,38 @@ cmd_access() {
 
 cmd_quick() {
   need_init
-  local on; on="$(getenv_ RUMBLE_QUICK_MATCH)"
+  local on; on="$(getenv_ RUMBLE_QUICK_MATCH || true)"
   case "${1:-status}" in
     status) say "Quick Match: $([ "$on" = "1" ] && echo "ON (up to $(getenv_ RUMBLE_QUICK_MAX_HUMANS) humans a match, $(getenv_ RUMBLE_QUICK_MAX_PLAYING) casual match at a time, starts $(getenv_ RUMBLE_QUICK_FILL_SEC)s after the first player, $(getenv_ RUMBLE_QUICK_DURATION_SEC)s long, no XP)" || echo OFF)";;
     on|off) local v=0; [ "$1" = on ] && v=1
       setenv_ RUMBLE_QUICK_MATCH "$v"
-      for k in MAX_HUMANS:16 MAX_PLAYING:1 FILL_SEC:25 DURATION_SEC:180; do [ -n "$(getenv_ "RUMBLE_QUICK_${k%%:*}")" ] || setenv_ "RUMBLE_QUICK_${k%%:*}" "${k##*:}"; done
+      for k in MAX_HUMANS:16 MAX_PLAYING:1 FILL_SEC:25 DURATION_SEC:180; do [ -n "$(getenv_ "RUMBLE_QUICK_${k%%:*}" || true)" ] || setenv_ "RUMBLE_QUICK_${k%%:*}" "${k##*:}"; done
       dc up -d --force-recreate rumble >/dev/null || die "the match server did not restart: ops/hosted/wahala-hosted.sh logs rumble"
       say "Quick Match is now $1 (the match server was restarted; a match in progress was ended). It always pauses while a Control Centre test is open.";;
     *) die "usage: quick on | off | status";;
+  esac
+}
+
+cmd_admin_web() {
+  need_init; have node || die "node (22 or newer) is needed"
+  local sub="${1:-status}"; shift || true
+  local users="$HERE/../../scripts/hosted/admin-users.mjs" port; port="$(getenv_ ADMIN_WEB_PORT || true)"; port="${port:-8444}"
+  case "$sub" in
+    enable) [ "${1:-}" = "--port" ] && { port="$2"; shift 2; }
+      case "$port" in ''|*[!0-9]*) die "the port must be a number";; esac
+      setenv_ ADMIN_WEB 1; setenv_ ADMIN_WEB_PORT "$port"
+      local subj issr; subj="$(openssl x509 -in "$BETA_STATE/certs/fullchain.pem" -noout -subject 2>/dev/null | sed 's/^subject= *//')"; issr="$(openssl x509 -in "$BETA_STATE/certs/fullchain.pem" -noout -issuer 2>/dev/null | sed 's/^issuer= *//')"
+      say "HTTPS admin entry: ON at port $port. It starts with the panel:  ops/hosted/wahala-hosted.sh panel   (or: systemctl restart wahala-control-centre)"
+      [ "$(node "$users" --state "$BETA_STATE" list | grep -cE ' (owner|viewer) ')" -gt 0 ] || say "  next: create yourself:  ops/hosted/wahala-hosted.sh admin-web add YOURNAME"
+      say "  open TCP port $port in the provider's firewall (the game's 443 is already open; the panel's own 18077 must stay closed)."
+      [ -n "$subj" ] && [ "$subj" = "$issr" ] && say "  WARNING: the certificate is still the temporary self-signed one: get the real one first (cert --domain ...), or a phone browser will warn."
+      return 0;;
+    disable) setenv_ ADMIN_WEB 0; say "HTTPS admin entry: OFF. Restart the panel to close the port. SSH access is unchanged.";;
+    status) say "HTTPS admin entry: $([ "$(getenv_ ADMIN_WEB || true)" = "1" ] && echo "ON (port $port)" || echo OFF)"
+      node "$users" --state "$BETA_STATE" list; [ -s "$BETA_STATE/logs/admin-audit.ndjson" ] && say "audit log: $BETA_STATE/logs/admin-audit.ndjson ($(wc -l < "$BETA_STATE/logs/admin-audit.ndjson") lines; admin-web log shows the latest)";;
+    add|reset|remove|list) node "$users" --state "$BETA_STATE" "$sub" "$@";;
+    log) tail -n "${1:-30}" "$BETA_STATE/logs/admin-audit.ndjson" 2>/dev/null || say "no sign-ins recorded yet";;
+    *) die "usage: admin-web enable [--port N] | disable | status | add NAME [--role viewer] | reset NAME | remove NAME | list | log [N]";;
   esac
 }
 
@@ -234,6 +259,7 @@ case "$c" in
   build-web) cmd_build_web "$@";;
   up) cmd_up;;
   access) cmd_access "$@";;
+  admin-web) cmd_admin_web "$@";;
   quick) cmd_quick "$@";;
   link) cmd_link "$@";;
   panel) cmd_panel "$@";;

@@ -719,14 +719,10 @@ export function createPlatformController(deps: ControllerDeps) {
           set({ quickMatch: st.ok && st.value.state !== 'off' ? st.value : null });
           return;
         }
-        deps.room.open(
-          { kind: 'join', code: t.value.roomCode },
-          t.value.ticket,
-          async () => {
-            const n = await client.quickMatchTicket();
-            return n.ok ? n.value.ticket : null;
-          },
-        );
+        deps.room.open({ kind: 'join', code: t.value.roomCode }, t.value.ticket, async () => {
+          const n = await client.quickMatchTicket();
+          return n.ok ? n.value.ticket : null;
+        });
       } finally {
         if (get().handoff === 'joining') set({ handoff: 'idle' });
       }

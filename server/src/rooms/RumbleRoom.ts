@@ -582,7 +582,11 @@ export class RumbleRoom extends Room {
       if (!validateEmptyMsg(raw)) return this.invalid(peer);
       this.touch();
       if (this.quick)
-        return this.reject(peer, 'quick_match', 'Quick Match rooms close after the results: press Quick Match again');
+        return this.reject(
+          peer,
+          'quick_match',
+          'Quick Match rooms close after the results: press Quick Match again',
+        );
       const res = this.lobby.rematch(client.sessionId);
       if (res.ok) this.afterRematch();
       this.lobbyAction(peer, res);

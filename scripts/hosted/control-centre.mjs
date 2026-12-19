@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { startControlCentre } from '../beta-tunnel/control-centre.mjs';
 import { invitationText } from '../beta-tunnel/testers.mjs';
+import { createGate } from './admin-gate.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -147,6 +148,35 @@ async function main() {
     requestStop: () => void shutdown(),
     log,
   });
+  // The HTTPS entry for a phone (docs/ops/HOSTED_ADMIN_ACCESS.md): only when the founder switched it on (wahala-hosted.sh admin-web enable) and
+  // at least one administrator exists. It needs the real certificate; with the temporary one browsers warn, which is the point of the warning.
+  let gate = null;
+  if (envValue(env, 'ADMIN_WEB') === '1') {
+    const gatePort = Number(envValue(env, 'ADMIN_WEB_PORT') || 8444);
+    const domain = siteUrl.replace(/^https:\/\//, '').replace(/:\d+$/, '');
+    const g = createGate({
+      panelPort: port,
+      panelToken,
+      adminsFile: join(secrets, 'admins.json'),
+      stepsFile: join(state, 'admin-totp-steps.json'),
+      auditFile: join(state, 'logs/admin-audit.ndjson'),
+      hosts: [`${domain}:${gatePort}`.toLowerCase(), ...(gatePort === 443 ? [domain.toLowerCase()] : [])],
+    });
+    if (g.store.count() === 0) {
+      console.log(
+        'HTTPS admin entry: switched on, but there is no administrator yet. Create one:  ops/hosted/wahala-hosted.sh admin-web add NAME',
+      );
+    } else {
+      gate = await g.listenTls({
+        port: gatePort,
+        keyFile: join(state, 'certs/privkey.pem'),
+        certFile: join(state, 'certs/fullchain.pem'),
+      });
+      console.log(
+        `HTTPS admin entry: https://${domain}:${gatePort}/  (password + authenticator code; audit log ${join(state, 'logs/admin-audit.ndjson')})`,
+      );
+    }
+  }
   const link = `http://127.0.0.1:${port}/?k=${panelToken}`;
   console.log(`Control Centre listening on 127.0.0.1:${port} (this server only).`);
   console.log('From YOUR computer, open a tunnel first (leave it running):');
@@ -163,6 +193,7 @@ async function main() {
   async function shutdown() {
     if (stopping) return;
     stopping = true;
+    await gate?.close();
     await cc.stop();
     process.exit(0);
   }

@@ -1,4 +1,4 @@
-# Keeps the Control Centre running on the server (127.0.0.1 only; you reach it with an SSH tunnel). Optional: `wahala-hosted.sh panel` in tmux does the same.
+# Keeps the Control Centre running on the server: the panel on 127.0.0.1 only (SSH tunnel) and, if `wahala-hosted.sh admin-web enable` was run, its HTTPS sign-in for a phone (docs/ops/HOSTED_ADMIN_ACCESS.md).
 # Install (as root, after editing User and WorkingDirectory):
 #   cp ops/hosted/systemd/wahala-control-centre.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now wahala-control-centre
 # The private link is NOT in the journal; read the token from  <repo>/ops/hosted/state/secrets/panel_token  and open  http://127.0.0.1:18077/?k=<token>  through the tunnel.

@@ -31,6 +31,14 @@ export function secretNeedles(files) {
                 .join(''),
             ]
           : [t];
+    if (name === 'admins.json') {
+      // the web administrators' password hashes and authenticator keys (docs/ops/HOSTED_ADMIN_ACCESS.md)
+      try {
+        for (const u of Object.values(JSON.parse(t).users ?? {})) values.push(u.pwHash, u.totpSecret);
+      } catch {
+        /* a damaged file is reported by the gate, not here */
+      }
+    }
     const needles = [];
     for (const v of values.filter((x) => x.length >= MIN)) {
       needles.push(Buffer.from(v), Buffer.from(Buffer.from(v).toString('base64')));

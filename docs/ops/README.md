@@ -24,6 +24,8 @@ Based on `claude/wahala-stitch-uiux-v1` @ `f7cf2ae` (the newest server line: LAN
 | --- | --- |
 | [HOSTED_BETA.md](HOSTED_BETA.md) | **The runbook**: architecture, what to rent, first start, running a test from the Control Centre over SSH, migrations/backups/restore, restarts, limits, what was and was not verified |
 | [HOSTED_PROVIDERS.md](HOSTED_PROVIDERS.md) | Provider comparison with sleeping / cold-start / bandwidth / memory / connection limits, honest costs, the recommendation |
+| [HOSTED_QUICK_MATCH.md](HOSTED_QUICK_MATCH.md) | **Quick Match**: a casual match guests can join whenever the server is running, with caps, rate limits, zero XP, paused during organised tests |
+| [HOSTED_ADMIN_ACCESS.md](HOSTED_ADMIN_ACCESS.md) | **Manage tests from a phone over HTTPS**: password + authenticator code, roles, lockouts, audit log; the SSH tunnel stays as the fallback |
 | [HOSTED_GUEST_ACCESS.md](HOSTED_GUEST_ACCESS.md) | Open the site, choose a nickname, join, play: admission modes, caps, threat model |
 | [HOSTED_MONITORING.md](HOSTED_MONITORING.md) | What is recorded, persistent reports, the hosted Control Centre |
 | [HOSTED_SECURITY.md](HOSTED_SECURITY.md) | What is public, admin separation, secrets, findings and limits |

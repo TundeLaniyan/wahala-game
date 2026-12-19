@@ -27,7 +27,15 @@ Always, in every mode, on the hosted profile (`PLATFORM_TICKET_SCOPE=test-sessio
 
 Admin access is separate and unchanged: the Control Centre (loopback, SSH tunnel, own token) and the platform admin token (never in the browser, `404` at the edge). A guest link gives no admin ability of any kind.
 
+## Quick Match: playing without an administrator
+
+Admission (above) decides who may create a guest. **Quick Match** decides where that guest can go without you: into the one casual lobby the **server** keeps open ([HOSTED_QUICK_MATCH.md](HOSTED_QUICK_MATCH.md)). The platform issues a ticket only for the room the match server announced; the guest still cannot create a room, pick settings, start a match or get a party ticket (`PLATFORM_TICKET_SCOPE=test-session` is unchanged). Casual matches award no XP. While you have an organised test open, Quick Match pauses. The organised 2 / 4 / 8 / 16 / 32-human tests stay in the Control Centre, are zero-XP, and run as before.
+
 ## Career XP and the experiments
+
+**Confirmed again at this commit:** the multiplayer **Squad Skirmish** (team experiment) and the **Career XP** system are **not** in this branch. `src/sim/teamExperiment.ts`, `src/sim/systems/junction.ts`, `src/render/views/JunctionViews.ts` and `tests/team-combat.test.ts` do not exist here; there is no "Squad Skirmish" string in `src/` or `server/`; there is no Career code (a search for "career" in `src/`, `server/` and `player-platform/` is empty). "Hold the Junction" appears only as the existing single-player **campaign mission 20** text (`src/campaign/content/finale.ts`), not as a multiplayer mode. The new team features live only on `origin/claude/wahala-team-combat-experiment-v1` (22 files) and Career on `origin/claude/wahala-career-stage-b-v1` / `...-career-arsenal-v1`; none is merged here, and nothing here was merged into the production game. Hosted matches therefore run the current base rules only.
+
+(Original note, kept:)
 
 Career XP, team-combat rules and generator variants **are not in this branch** (verified: no Career code in `src/`; the team experiment `11454a6a` and Career Stage B `b7526d2f` are separate branches and are not merged here). When Career is merged later, its feature flags must be OFF for capacity tests so that results measure the match server, not a progression system: record that in the test plan, not just in your head.
 

@@ -107,7 +107,10 @@ describe('Quick Match: platform side', () => {
     await announce({ state: 'busy', roomCode: null, humans: 0, maxPlayers: 0, retryAfterSec: 90 });
     const busy = await api.post('/v1/quick-match/ticket', {}, g.access);
     expect(busy.status).toBe(409);
-    expect((await api.get('/v1/quick-match', g.access)).body).toMatchObject({ state: 'busy', retryAfterSec: 90 });
+    expect((await api.get('/v1/quick-match', g.access)).body).toMatchObject({
+      state: 'busy',
+      retryAfterSec: 90,
+    });
     await announce({ state: 'paused', roomCode: null, humans: 0, maxPlayers: 0, retryAfterSec: 60 });
     const paused = await api.post('/v1/quick-match/ticket', {}, g.access);
     expect(paused.status).toBe(409);

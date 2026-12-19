@@ -28,7 +28,7 @@ export const HIDDEN_PATHS = [
   ['GET', '/control/v1/presets'],
 ];
 /** Paths of the Control Centre. The edge has no route for them, so they fall into the page's own fallback (the HTML shell, never JSON). */
-export const PANEL_PATHS = ['/api/state', '/api/tests', '/__panel'];
+export const PANEL_PATHS = ['/api/state', '/api/tests', '/__panel', '/login'];
 
 function fetchRaw(urlStr, { method = 'GET', headers = {}, insecure = false, body } = {}) {
   const u = new URL(urlStr);

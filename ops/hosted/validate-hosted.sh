@@ -55,7 +55,7 @@ if [ $BUILD -eq 1 ]; then
 fi
 for i in wahala-rumble-server wahala-player-platform; do expect "$i runs as an unprivileged user" 1000 "$(docker run --rm --entrypoint id "$i:local" -u)"; done
 if [ -s "$ROOT/dist-beta/index.html" ] && grep -q "$DOMAIN" -r "$ROOT/dist-beta/assets" 2>/dev/null; then ok "the beta page for $DOMAIN is already built"
-else (cd "$ROOT" && BETA_DOMAIN="$DOMAIN" npm run build:beta >"$V/build-web.log" 2>&1) && ok "the beta page is built for $DOMAIN" || { bad "build:beta (see $V/build-web.log)"; exit 1; }; fi
+else (cd "$ROOT" && BETA_DOMAIN="$DOMAIN" npm run build:beta -- --allow-local >"$V/build-web.log" 2>&1) && ok "the beta page is built for $DOMAIN" || { bad "build:beta (see $V/build-web.log)"; exit 1; }; fi
 
 step "2. start the hosted stack"
 "$W" up >"$V/up.log" 2>&1 && ok "up: db -> migrate -> platform / match server -> edge, bridge, backup, monitor" || { bad "up"; tail -n 12 "$V/up.log"; exit 1; }
@@ -75,7 +75,14 @@ step "4. who may enter"
 "$W" access open >/dev/null 2>&1; drv admit --url "$URL" --expect open >/dev/null && ok "open mode: a nickname alone creates a guest" || bad "admission in open mode"
 "$W" access link >/dev/null 2>&1
 
-step "5. the secured Control Centre (on the server's loopback)"
+step "5. the secured Control Centre (on the server's loopback) and its HTTPS sign-in for a phone"
+APORT=${VALIDATE_ADMIN_PORT:-18444}
+"$W" admin-web enable --port "$APORT" >/dev/null 2>&1 && ok "admin-web enable (port $APORT)" || bad "admin-web enable"
+getcred() { printf '%s' "$1" | sed -n "s/^  $2 *//p" | tr -d ' '; }
+OWNER_OUT="$("$W" admin-web add founder 2>&1)"; VIEW_OUT="$("$W" admin-web add watcher --role viewer 2>&1)"
+OWNER="founder:$(getcred "$OWNER_OUT" Password):$(getcred "$OWNER_OUT" 'Authenticator key')"; VIEWER="watcher:$(getcred "$VIEW_OUT" Password):$(getcred "$VIEW_OUT" 'Authenticator key')"
+case "$OWNER" in founder:??*-*:??*) ok "admin-web add: a generated password and authenticator key were shown once";; *) bad "admin-web add output";; esac
+expect "the admin file is private (0600)" 600 "$(stat -c %a "$BETA_STATE/secrets/admins.json")"
 (PANEL_PORT=$PANEL "$W" panel >"$V/panel.log" 2>&1 & echo $! > "$V/panel.pid"); PANEL_PID="$(cat "$V/panel.pid")"; sleep 5
 expect "the panel refuses a request without its token" 401 "$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PANEL/api/state")"
 curl -s --noproxy '*' -c "$V/cj" -o /dev/null "http://127.0.0.1:$PANEL/?k=$(cat "$BETA_STATE/secrets/panel_token")"
@@ -84,6 +91,9 @@ expect "with its token the panel answers and says it is hosted" hosted "$(panel 
 expect "the panel's token never appears in the panel's log" 0 "$(grep -c "$(cat "$BETA_STATE/secrets/panel_token")" "$V/panel.log")"
 cc="$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "http://127.0.0.1:$BRIDGE/control/v1/state")"; expect "the match server's control plane needs its bearer token (bridge, no token)" 401 "$cc"
 expect "and answers with it" 200 "$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat "$BETA_STATE/secrets/rumble_control_token")" "http://127.0.0.1:$BRIDGE/control/v1/state")"
+NODE_EXTRA_CA_CERTS="$BETA_STATE/certs/fullchain.pem" node "$HERE/admin-check.mjs" --url "https://$DOMAIN:$APORT" --owner "$OWNER" --viewer "$VIEWER" --wrong-host evil.example 2>&1 | tee -a "$REPORT" >/dev/null; [ "${PIPESTATUS[0]}" = 0 ] && ok "HTTPS admin entry (real TLS, real panel): sign-in needs password + one-time code, generic refusals, token never shown, Origin and role rules, sign-out" || bad "HTTPS admin entry (see lines above)"
+grep -q '"event":"login_ok"' "$BETA_STATE/logs/admin-audit.ndjson" && ! grep -qF "$(printf '%s' "$OWNER" | cut -d: -f2)" "$BETA_STATE/logs/admin-audit.ndjson" && ok "the audit log records sign-ins and no password" || bad "admin audit log"
+expect "the admin port is not the game's port: /login on the public game address is not the sign-in" 0 "$(curl -sk --noproxy '*' "$URL/login" | grep -c 'Authorised administrators')"
 # QUICK MATCH: nobody has opened a test, yet a brand-new guest can play (the founder-reported gap). Then an organised test pauses it.
 "$W" access open >/dev/null 2>&1
 drv quick --url "$URL" --expect open >/dev/null && ok "QUICK MATCH: with NO test opened by anyone, a new guest sees the casual match, gets a ticket for it and joins over wss; a bare join and a party ticket are refused" || bad "quick match flow"

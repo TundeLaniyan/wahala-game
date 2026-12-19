@@ -41,7 +41,9 @@ export const QUICK_DEFAULTS: QuickMatchConfig = {
 /** Casual matches award nothing: no XP, rating, rank or reward exists in the match record they produce. Pinned by tests. */
 export const QUICK_MATCH_XP = 0 as const;
 
-export function loadQuickMatchConfig(env: Record<string, string | undefined> = process.env): QuickMatchConfig {
+export function loadQuickMatchConfig(
+  env: Record<string, string | undefined> = process.env,
+): QuickMatchConfig {
   const int = (k: string, d: number, lo: number, hi: number): number => {
     const raw = env[k]?.trim();
     if (!raw) return d;

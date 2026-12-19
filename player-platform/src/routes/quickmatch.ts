@@ -26,7 +26,8 @@ export function quickMatchRoutes(service: QuickMatchService): RouteDef[] {
           throw new ApiError('bad_request', 'unknown state');
         service.announce({
           state: state as QuickState,
-          roomCode: o.roomCode === null || o.roomCode === undefined ? null : (optStr(o, 'roomCode', 6, 6) ?? null),
+          roomCode:
+            o.roomCode === null || o.roomCode === undefined ? null : (optStr(o, 'roomCode', 6, 6) ?? null),
           humans: int(o, 'humans', 0, 32),
           maxPlayers: int(o, 'maxPlayers', 0, 32),
           retryAfterSec: int(o, 'retryAfterSec', 0, 3600),
@@ -49,7 +50,8 @@ export function quickMatchRoutes(service: QuickMatchService): RouteDef[] {
       path: '/v1/quick-match/ticket',
       auth: 'player',
       rate: 'write',
-      summary: 'Player: a signed two-minute ticket for the open casual room (404 when not offered, 409 when full or paused)',
+      summary:
+        'Player: a signed two-minute ticket for the open casual room (404 when not offered, 409 when full or paused)',
       async handler(ctx) {
         return { status: 201, body: await service.ticket(ctx.principal.playerId) };
       },

@@ -37,6 +37,11 @@ The monitor container checks the match server and platform health, the rules in 
 - Simulated-client runs happen **inside** the server's private Docker network and are labelled SIMULATED in the report; the verdict applies to the machine they ran on.
 - If the SSH tunnel drops, nothing stops: tests and the server run on the machine; reconnect the tunnel and the live view returns.
 
+## Quick Match and the HTTPS entry in the record
+
+* `/metrics` of the match server includes `quickMatch` (`state`, `humans`, `created`, `createFailed`, `closedEmpty`, `announceFailed`); `wahala-hosted.sh quick status` shows the settings.
+* The admin gate appends every sign-in, refusal and change to `state/logs/admin-audit.ndjson` (`admin-web log [N]` shows the tail; the downloadable `report` does not include it because it names addresses). It contains no password, code, cookie or token (tested; the leak check scans the logs folder).
+
 ## What is not covered
 
 No uptime pings from outside (use a free external pinger such as the provider's own status check on `https://beta.example.com/health` if you want one; it is not set up here), no long-term time-series store, no phone-side crash reporting beyond the opt-in page errors. All can be added later; none is needed for the first supervised tests.

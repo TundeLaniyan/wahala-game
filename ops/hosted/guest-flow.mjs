@@ -205,7 +205,8 @@ async function quick() {
   const { Client } = require('@colyseus/sdk');
   const expect = opt('--expect', 'open');
   const g = await guest(`Quick${randomBytes(2).toString('hex')}`);
-  if (g.status !== 201) return row(false, 'a guest account is created with a nickname only', `status ${g.status}`);
+  if (g.status !== 201)
+    return row(false, 'a guest account is created with a nickname only', `status ${g.status}`);
   const token = g.json.tokens.accessToken;
   // the match server announces its lobby every few seconds: give a fresh stack up to 40 s
   let st = null;
@@ -220,7 +221,7 @@ async function quick() {
     JSON.stringify(st?.json),
   );
   row(
-    st?.json?.xpAwarded !== true && !JSON.stringify(st?.json ?? {}).match(/[A-Za-z0-9]{6}"/),
+    st?.json?.xpAwarded === false && !('roomCode' in (st?.json ?? {})) && !('code' in (st?.json ?? {})),
     'the status never carries a room code and says casual matches award no XP',
   );
   const t = await api('POST', '/v1/quick-match/ticket', { token, body: {} });
@@ -232,19 +233,33 @@ async function quick() {
     );
     return;
   }
-  row(t.status === 201 && /^[A-Za-z0-9]{6}$/.test(t.json?.roomCode ?? ''), 'a ticket for the casual room is issued', `status ${t.status}`);
+  row(
+    t.status === 201 && /^[A-Za-z0-9]{6}$/.test(t.json?.roomCode ?? ''),
+    'a ticket for the casual room is issued',
+    `status ${t.status}`,
+  );
   const again = await api('POST', '/v1/quick-match/ticket', { token, body: {} });
   row(again.status === 429, 'asking again at once is rate limited (429)', `status ${again.status}`);
   const party = await api('POST', '/v1/parties', { token, body: {} });
   if (party.status === 201 || party.status === 200) {
     const own = await api('POST', `/v1/parties/${party.json.party.id}/match/ticket`, { token, body: {} });
-    row(own.status === 403, 'a guest still cannot get a ticket for a room of their own', `status ${own.status}`);
+    row(
+      own.status === 403,
+      'a guest still cannot get a ticket for a room of their own',
+      `status ${own.status}`,
+    );
   }
   if (t.status !== 201 || opt('--join', 'true') !== 'true') return;
   const sdk = new Client(url);
   let refused = null;
   try {
-    (await sdk.joinById(t.json.roomCode, { name: 'NoTicket', characterId: 'streetBaller', gid: randomBytes(16).toString('base64url') })).leave();
+    (
+      await sdk.joinById(t.json.roomCode, {
+        name: 'NoTicket',
+        characterId: 'streetBaller',
+        gid: randomBytes(16).toString('base64url'),
+      })
+    ).leave();
   } catch (e) {
     refused = e;
   }
@@ -260,7 +275,11 @@ async function quick() {
     await sleep(1000);
     await room.leave();
   } catch (e) {
-    row(false, 'the WebSocket join over wss:// with the Quick Match ticket works', String(e?.message ?? e).slice(0, 120));
+    row(
+      false,
+      'the WebSocket join over wss:// with the Quick Match ticket works',
+      String(e?.message ?? e).slice(0, 120),
+    );
   }
 }
 

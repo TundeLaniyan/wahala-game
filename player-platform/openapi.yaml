@@ -646,7 +646,13 @@ paths:
     get:
       security: [{ player: [] }]
       summary: 'Player: is a Quick Match open? Never returns the room code'
-      responses: { '200': { description: '{ state: open|busy|paused|off, humans, maxPlayers, retryAfterSec, xpAwarded: false }' } }
+      responses:
+        {
+          '200':
+            {
+              description: '{ state: open|busy|paused|off, humans, maxPlayers, retryAfterSec, xpAwarded: false }',
+            },
+        }
   /v1/quick-match/ticket:
     post:
       security: [{ player: [] }]

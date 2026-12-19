@@ -20,9 +20,14 @@ Exactly one thing: the **edge** (nginx) on ports 80 (redirect + certificate chal
 | Open rooms, start/stop matches, kick, simulated runs, reports | Control Centre on the server's `127.0.0.1:18077`, through an SSH tunnel | SSH login + panel token (random, 0600) + loopback Host + same-origin + `x-wahala-panel` header |
 | The match server's control plane | `rumble` port 2568, internal network only, bridged to host loopback | bearer `rumble_control_token` checked by the match server itself; the bridge holds no secret |
 | Platform admin API (restrictions, reports) | internal network and `127.0.0.1` via `wahala-hosted.sh admin` | `admin_token` secret file; edge answers 404 |
+| **The same panel from a phone (HTTPS)** | `https://host:8444/`, a separate TLS listener (the admin gate) that forwards to the loopback panel; **off by default** | generated password (scrypt) + one-time TOTP code (single use), `__Host-` session cookie (idle 30 min / absolute 12 h), same-site Origin on every change, roles (`owner` / `viewer`), lockouts per address / user / everyone, audit log; the panel's own token is added by the gate and never reaches the browser; stopping the panel is SSH-only. [HOSTED_ADMIN_ACCESS.md](HOSTED_ADMIN_ACCESS.md) |
 | Metrics | internal network | `*_metrics_token` secrets |
 
 A guest, a join link or the public page can never reach any of these.
+
+## Quick Match is not a back door
+
+The platform hands out a Quick Match ticket only for the room code the **match server** announced over an HMAC-signed call (a player cannot announce one), 2 minutes, single use, one per player per 4 s, and the match server verifies it again (signature, audience, room, single use). The room is created by the server with fixed rules; clients cannot create, configure, start or rematch it; no administrative route exists for it; an announcement not repeated for 45 s is ignored. Party tickets stay refused under `PLATFORM_TICKET_SCOPE=test-session`. See [HOSTED_QUICK_MATCH.md](HOSTED_QUICK_MATCH.md).
 
 ## Secrets
 
@@ -44,6 +49,8 @@ All server secrets are files under `ops/hosted/state/secrets/` (admin, panel, me
 | H8 | The Vite dev server (`npm run dev:online`) is vulnerable to the (patched) RCE class when exposed to a network | dev only | **documented**: never expose a dev server; the hosted stack never runs one |
 
 ## Not done / limits
+
+- **HTTPS admin entry** (off by default): passwords are generated, hashed (scrypt) and shown once; authenticator keys sit in `state/secrets/admins.json` (0600) because TOTP needs the secret in clear. Anyone who can read that file on the server already controls the server. No passkeys. An address lockout is evadable with many addresses and the per-user lockout can be used to annoy the owner (SSH remains). Found while testing with a real browser and fixed: the panel's `no-referrer` policy made browsers send `Origin: null` on every change; the gate now serves the page with a same-origin policy (regression test included). Not tested with a real certificate, domain, phone or authenticator app.
 
 - **TLS certificate**: the real Let's Encrypt flow (`cert`) is the existing, previously validated tool but could not be run here (no public domain). The rehearsal used the temporary self-signed certificate; every public check ran over real TLS with it, HSTS on.
 - **No CSP header** is set on the beta page: the game's WebAssembly and worker needs were not re-verified, and a wrong CSP would break the game. Other headers are set (`nosniff`, `no-referrer`, `X-Frame-Options: DENY`, HSTS). Adding a measured CSP is a sensible next hardening step.

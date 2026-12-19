@@ -63,7 +63,12 @@ export class FakePlatform {
   /** The founder-controlled test (null = none open). */
   testSession: { roomCode: string; maxPlayers: number } | null = null;
   /** The always-on casual match (null = not offered: 404). */
-  quickMatch: { state: 'open' | 'busy' | 'paused'; roomCode: string; humans: number; maxPlayers: number } | null = null;
+  quickMatch: {
+    state: 'open' | 'busy' | 'paused';
+    roomCode: string;
+    humans: number;
+    maxPlayers: number;
+  } | null = null;
   nameChanges = new Map<string, number>();
   private seq = 0;
 

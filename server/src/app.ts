@@ -413,7 +413,13 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
     beat();
   } else {
     // a server that does not offer Quick Match says so, once, so a platform that remembers an older run stops advertising it
-    void platform.announceQuickMatch({ state: 'off', roomCode: null, humans: 0, maxPlayers: 0, retryAfterSec: 0 });
+    void platform.announceQuickMatch({
+      state: 'off',
+      roomCode: null,
+      humans: 0,
+      maxPlayers: 0,
+      retryAfterSec: 0,
+    });
   }
 
   const close = (): Promise<void> => {

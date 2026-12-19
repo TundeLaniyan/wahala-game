@@ -206,3 +206,53 @@ describe('hosted compose overlay', () => {
     expect(sh).toMatch(/INVITE_ONLY=1/);
   });
 });
+
+describe('Quick Match and the HTTPS admin entry in the hosted settings', () => {
+  it('the overlay passes every Quick Match setting, defaulting to OFF, and init writes them ON for a hosted beta', () => {
+    const compose = read('ops/hosted/compose.hosted.yml');
+    for (const k of [
+      'RUMBLE_QUICK_MATCH',
+      'RUMBLE_QUICK_MAX_HUMANS',
+      'RUMBLE_QUICK_MAX_PLAYING',
+      'RUMBLE_QUICK_FILL_SEC',
+      'RUMBLE_QUICK_DURATION_SEC',
+    ])
+      expect(compose).toContain(`${k}: \${${k}:-`);
+    expect(compose).toContain('RUMBLE_QUICK_MATCH: ${RUMBLE_QUICK_MATCH:-0}');
+    const op = read('ops/hosted/wahala-hosted.sh');
+    expect(op).toContain('RUMBLE_QUICK_MATCH=1');
+    expect(op).toMatch(/quick\) cmd_quick/);
+    const example = read('ops/env/hosted.env.example');
+    expect(example).toMatch(/^RUMBLE_QUICK_MATCH=1$/m);
+    expect(example).toMatch(/^RUMBLE_QUICK_MAX_PLAYING=1$/m);
+  });
+  it('Quick Match leaves a match slot free for organised tests by default', () => {
+    const example = read('ops/env/hosted.env.example');
+    const playing = Number(/^RUMBLE_MAX_PLAYING_ROOMS=(\d+)$/m.exec(example)?.[1]);
+    const casual = Number(/^RUMBLE_QUICK_MAX_PLAYING=(\d+)$/m.exec(example)?.[1]);
+    expect(casual).toBeLessThan(playing);
+  });
+  it('the web-admin hashes and authenticator keys are secrets for the leak check; the admin port and sign-in are never public paths', () => {
+    const file = JSON.stringify({
+      version: 1,
+      users: {
+        founder: {
+          role: 'owner',
+          pwHash: 'scrypt$32768$8$1$SALTSALTSALTSALT$HASHHASHHASHHASHHASH',
+          totpSecret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+        },
+      },
+    });
+    const secrets = secretNeedles({ 'admins.json': file });
+    expect(findLeaks(secrets, Buffer.from('log line JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP end'))).toEqual([
+      'admins.json',
+    ]);
+    expect(
+      findLeaks(secrets, Buffer.from('x scrypt$32768$8$1$SALTSALTSALTSALT$HASHHASHHASHHASHHASH')),
+    ).toEqual(['admins.json']);
+    expect(findLeaks(secrets, Buffer.from('an ordinary log line'))).toEqual([]);
+    expect(PANEL_PATHS).toContain('/login');
+    expect(read('ops/edge/nginx.hosted.conf')).not.toMatch(/8444|\/login|admin-gate/);
+    expect(read('ops/hosted/compose.hosted.yml')).not.toMatch(/8444|18444|admin-gate/);
+  });
+});
