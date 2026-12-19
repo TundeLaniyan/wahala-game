@@ -17,6 +17,7 @@ import { platformEnabled, platformEndpoint } from '../online/platform/enabled';
 import { PlatformClient } from '../online/platform/client';
 import { browserStorage, createTokenStore } from '../online/platform/tokens';
 import { createPlatformController } from '../online/platform/controller';
+import { takeJoinLinkCode } from '../online/platform/joinLink';
 import type { PlatformController } from '../online/platform/controller';
 
 export interface RumbleOnlineApi {
@@ -118,6 +119,12 @@ function createPlatform(): PlatformController | null {
   const client = new PlatformClient({ baseUrl: base, tokens: createTokenStore(browserStorage) });
   const c = createPlatformController({
     client,
+    linkInviteCode: () =>
+      typeof window === 'undefined'
+        ? null
+        : takeJoinLinkCode(window.location, (url) =>
+            window.history.replaceState(window.history.state, '', url),
+          ),
     room: {
       currentRoom: () => {
         const s = useRumbleOnline.getState();

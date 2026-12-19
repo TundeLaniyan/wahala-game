@@ -108,6 +108,8 @@ export interface ControllerDeps {
   pollMs?: number;
   /** Presence heartbeat period while the Online screen is open (default 30 000 ms). */
   heartbeatMs?: number;
+  /** The hosted beta's `#join=` link code, read once (docs/ops/HOSTED_GUEST_ACCESS.md). Absent in every other build. */
+  linkInviteCode?: () => string | null;
 }
 
 const INITIAL: PlatformState = {
@@ -216,6 +218,8 @@ export function createPlatformController(deps: ControllerDeps) {
   let connecting: Promise<void> | null = null;
   /** The invite code typed for the account creation in flight (memory only, cleared as soon as it was used). */
   let inviteCode = '';
+  /** The code from a `#join=` link: read once, tried once, never kept (undefined = not read yet). */
+  let linkCode: string | null | undefined;
   /** The party whose room code still has to be reported (the leader created the room with a host ticket). */
   let pendingReport: string | null = null;
   /** Room codes this client already joined (or was sent to) automatically: never twice for the same code. */
@@ -355,10 +359,13 @@ export function createPlatformController(deps: ControllerDeps) {
   async function connect(): Promise<void> {
     set({ phase: 'connecting', message: null });
     const typed = deps.room.name().trim();
+    if (linkCode === undefined) linkCode = deps.linkInviteCode?.() ?? null;
+    const usedLink = inviteCode === '' && linkCode !== null;
     const me = await client.ensureGuest(
       typed && typed !== 'Player' ? typed : undefined,
-      inviteCode || undefined,
+      inviteCode || linkCode || undefined,
     );
+    if (usedLink) linkCode = null; // one try: a refused link falls back to the typed-code form, a good one is spent
     if (!opened) {
       set({ phase: me.ok ? 'ready' : 'idle', me: me.ok ? me.value : null });
       return;
@@ -366,7 +373,12 @@ export function createPlatformController(deps: ControllerDeps) {
     if (!me.ok) {
       if (me.error.code === 'invite_required') {
         // an invite-only platform and no (valid) code: ask for it. The code is kept in memory only, for this page.
-        set({ phase: 'unavailable', stale: false, inviteNeeded: true, inviteRefused: inviteCode !== '' });
+        set({
+          phase: 'unavailable',
+          stale: false,
+          inviteNeeded: true,
+          inviteRefused: inviteCode !== '' || usedLink,
+        });
         inviteCode = '';
         return;
       }

@@ -1,0 +1,2 @@
+# Everything the operator generates on the server: secrets, certificates, backups, samples, reports, the env file. NEVER commit any of it.
+state/

@@ -4,6 +4,7 @@ import { PARTY_MODES } from '../parties/service';
 import type { MatchService } from '../matches/service';
 import type { PresenceStore } from '../social/presence';
 import type { SocialService } from '../social/service';
+import { forbidden } from '../errors';
 import { bool, obj, oneOf, optOneOf, paramUuid, str, uuid } from '../util/validate';
 import type { HandoffSigner } from '../handoff/signer';
 
@@ -13,6 +14,8 @@ export function socialRoutes(
   matches: MatchService,
   presence: PresenceStore,
   signer: HandoffSigner,
+  /** `test-session`: party tickets are not issued at all (only the founder-opened test room gives one). */
+  ticketScope: string = 'all',
 ): RouteDef[] {
   return [
     {
@@ -392,6 +395,8 @@ export function socialRoutes(
       rate: 'write',
       summary: 'Member: get a signed two-minute ticket for the party’s room',
       async handler(ctx) {
+        if (ticketScope === 'test-session')
+          throw forbidden('this beta only issues tickets for the organised test session');
         return {
           status: 201,
           body: await parties.ticket(ctx.principal.playerId, paramUuid(ctx.params.id, 'party id')),

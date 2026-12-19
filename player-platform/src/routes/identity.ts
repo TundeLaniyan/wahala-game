@@ -15,6 +15,8 @@ export function identityRoutes(
   providers: ProviderRegistry,
   mock: MockProvider | null,
   invites: InviteGate = { required: false, allows: () => true },
+  /** Everyone-together ceiling on new guest accounts (an open guest beta); `null` = no ceiling. Taken AFTER the invite check. */
+  guestBudget: (() => { ok: true } | { ok: false; retryAfterMs: number }) | null = null,
 ): RouteDef[] {
   const routes: RouteDef[] = [
     {
@@ -27,6 +29,11 @@ export function identityRoutes(
         const b = obj(ctx.json(), ['nickname', 'platform', 'deviceLabel', 'ageGroup', 'inviteCode']);
         if (!invites.allows(optStr(b, 'inviteCode', 1, 128)))
           throw new ApiError('invite_required', 'this beta is invite-only: an invite code is needed to create an account');
+        const budget = guestBudget?.();
+        if (budget && !budget.ok)
+          throw new ApiError('rate_limited', 'too many new players right now: try again in a few minutes', {
+            retryAfterMs: budget.retryAfterMs,
+          });
         const r = await identity.createGuest({
           nickname: optStr(b, 'nickname', 1, 128),
           platform: optOneOf(b, 'platform', CLIENT_PLATFORMS) ?? 'web',

@@ -8,9 +8,11 @@ export BETA_STATE="${BETA_STATE:-$HERE/state}"
 export BETA_UID="${BETA_UID:-$(id -u)}" BETA_GID="${BETA_GID:-$(id -g)}"
 PROJECT="${BETA_PROJECT:-wahala-beta}"
 ENVFILE="$BETA_STATE/beta.env"
+# BETA_OVERLAY: one more compose file merged over compose.yml (the hosted profile, ops/hosted/wahala-hosted.sh). Empty = the validated private beta.
+OVERLAY_ARGS=(); [ -n "${BETA_OVERLAY:-}" ] && OVERLAY_ARGS=(-f "$BETA_OVERLAY")
 dc() {
-  if [ -f "$ENVFILE" ]; then docker compose -p "$PROJECT" -f "$HERE/compose.yml" --env-file "$ENVFILE" "$@"
-  else docker compose -p "$PROJECT" -f "$HERE/compose.yml" "$@"; fi
+  if [ -f "$ENVFILE" ]; then docker compose -p "$PROJECT" -f "$HERE/compose.yml" ${OVERLAY_ARGS[@]+"${OVERLAY_ARGS[@]}"} --env-file "$ENVFILE" "$@"
+  else docker compose -p "$PROJECT" -f "$HERE/compose.yml" ${OVERLAY_ARGS[@]+"${OVERLAY_ARGS[@]}"} "$@"; fi
 }
 say() { printf '%s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }

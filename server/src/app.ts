@@ -290,6 +290,7 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
     }
   }
 
+  let closing: Promise<void> | null = null;
   const server = new Server({
     transport,
     gracefullyShutdown: opts.handleSignals ?? false,
@@ -298,6 +299,13 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
       app.disable('x-powered-by');
       app.get('/health', (_req, res) => {
         res.json({ ok: true });
+      });
+      // READINESS (a load balancer / orchestrator / the edge): 200 while this process can take new players, 503 from the moment a
+      // shutdown starts (SIGTERM, or `close()`), so traffic is moved away BEFORE the grace period closes the sockets. /health is
+      // liveness only: it answers while the process is up. Nothing secret or per-room is in the answer.
+      app.get('/ready', (_req, res) => {
+        const draining = closing !== null || matchMaker.state !== matchMaker.MatchMakerState.READY;
+        res.status(draining ? 503 : 200).json({ ok: !draining, ready: !draining, draining });
       });
       // `/metrics` lists room load and process internals: it needs the bearer token. In production without a token it
       // is not served at all (404), so forgetting the token can never publish it.
@@ -346,7 +354,6 @@ export async function startRumbleServer(opts: RumbleServerOptions = {}): Promise
       })
     : null;
 
-  let closing: Promise<void> | null = null;
   const close = (): Promise<void> => {
     closing ??= (async () => {
       try {

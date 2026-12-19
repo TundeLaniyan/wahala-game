@@ -232,6 +232,8 @@ export function parseDockerStats(text) {
  *   composeBase: string[], composeEnv: object,      // `docker <composeBase> ...`
  *   writeGate(testers): void,                       // renders gate.conf with labels
  *   requestStop(): void,                            // the launcher shuts everything down (after the response is sent)
+ *   mode?: 'tunnel' | 'hosted',                     // hosted: the stack lives on a server and this process is reached over SSH (docs/ops/HOSTED_BETA.md)
+ *   invitation?(testers, id, info): {link, inviteCode, text} | null   // hosted: the join-link invitation instead of the tunnel's private link
  *   log(text)                                       // no emails, codes or links
  * }
  */
@@ -480,6 +482,7 @@ export async function startControlCentre(ctx) {
         generatedAt: new Date().toISOString(),
         history: cc.history,
         harness,
+        hosting: ctx.mode === 'hosted' ? 'hosted' : 'tunnel',
       };
       const report = buildReport(input, thresholds());
       const write = (name, text) => writeFileSync(join(dir, name), text, { mode: 0o600 });
@@ -682,6 +685,7 @@ export async function startControlCentre(ctx) {
       now: new Date().toISOString(),
       infra: {
         running: info.running,
+        mode: ctx.mode === 'hosted' ? 'hosted' : 'tunnel',
         tunnelUrl: info.tunnelUrl ?? null,
         tunnelUp: info.tunnelUp,
         startedAt: info.startedAt ?? null,
@@ -936,7 +940,9 @@ export async function startControlCentre(ctx) {
       let m = /^\/api\/testers\/(t\d{1,3})\/invitation$/.exec(path);
       if (m) {
         const info = ctx.infra();
-        const inv = invitationFor(loadTesterData().testers, m[1], info.tunnelUrl, info.emailCheck !== 'off');
+        const inv = ctx.invitation
+          ? ctx.invitation(loadTesterData().testers, m[1], info)
+          : invitationFor(loadTesterData().testers, m[1], info.tunnelUrl, info.emailCheck !== 'off');
         return inv
           ? sendJson(res, 200, inv)
           : sendJson(res, 404, { error: 'the tunnel is not running, or no such tester' });

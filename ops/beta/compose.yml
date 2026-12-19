@@ -216,6 +216,7 @@ services:
       - ./monitor.mjs:/opt/beta/monitor.mjs:ro
       - ../monitoring/rules.mjs:/opt/monitoring/rules.mjs:ro
       - ../monitoring/platform-rules.mjs:/opt/monitoring/platform-rules.mjs:ro
+      - ../monitoring/samples.mjs:/opt/monitoring/samples.mjs:ro
       - ${BETA_STATE:-./state}/backups:/backups:ro
       - ${BETA_STATE:-./state}/certs:/etc/edge/certs:ro
     tmpfs: ['/tmp']

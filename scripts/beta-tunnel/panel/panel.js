@@ -321,7 +321,10 @@ function renderHeader(s) {
   const infra = isObj(s.infra) ? s.infra : {};
   const running = infra.running !== false;
   const tunnelUp = infra.tunnelUp === true;
+  const hosted = infra.mode === 'hosted';
   if (!running) setPill('pill-tunnel', 'bad', 'Not running');
+  else if (hosted)
+    setPill('pill-tunnel', tunnelUp ? 'ok' : 'bad', tunnelUp ? 'Hosted server up' : 'Hosted server down');
   else setPill('pill-tunnel', tunnelUp ? 'ok' : 'bad', tunnelUp ? 'Tunnel up' : 'Tunnel down');
 
   const be = isObj(infra.backend) ? infra.backend : {};
@@ -334,7 +337,8 @@ function renderHeader(s) {
   backendPill('pill-platform', 'Accounts', be.platform);
   backendPill('pill-db', 'Database', be.database);
 
-  if (infra.emailCheck === 'cloudflare') setPill('pill-email', 'ok', 'Cloudflare email check on');
+  if (hosted) setPill('pill-email', 'ok', 'Admin over SSH only');
+  else if (infra.emailCheck === 'cloudflare') setPill('pill-email', 'ok', 'Cloudflare email check on');
   else if (infra.emailCheck === 'off') setPill('pill-email', 'warn', 'Cloudflare email check off');
   else setPill('pill-email', 'unknown', 'Cloudflare email check unknown');
 

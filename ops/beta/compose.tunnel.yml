@@ -63,6 +63,7 @@ services:
       - ./monitor.mjs:/opt/beta/monitor.mjs:ro
       - ../monitoring/rules.mjs:/opt/monitoring/rules.mjs:ro
       - ../monitoring/platform-rules.mjs:/opt/monitoring/platform-rules.mjs:ro
+      - ../monitoring/samples.mjs:/opt/monitoring/samples.mjs:ro
       - ${BETA_STATE}/backups:/backups:ro
 
 secrets:

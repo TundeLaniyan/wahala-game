@@ -70,7 +70,7 @@ fi
 for i in wahala-rumble-server wahala-player-platform; do u="$(docker run --rm --entrypoint id $i:local -u)"; expect "$i runs as an unprivileged user" "1000" "$u"; done
 dc up -d --remove-orphans >"$V/up.log" 2>&1 && ok "compose up (db -> migrate -> platform / match server -> edge, backup, monitor)" || { bad "compose up"; tail -10 "$V/up.log"; exit 1; }
 wait_healthy && ok "every service reports healthy" || { bad "services did not become healthy"; dc ps; exit 1; }
-expect "migrations ran to the current schema" "6" "$(dc exec -T db psql -U wahala -d wahala -Atc 'select max(version) from schema_migrations' | tr -d '\r')"
+expect "migrations ran to the current schema" "$(ls "$ROOT/player-platform/migrations" | grep -c '\.sql$')" "$(dc exec -T db psql -U wahala -d wahala -Atc 'select max(version) from schema_migrations' | tr -d '\r')"
 pubports="$(docker ps --filter "label=com.docker.compose.project=$BETA_PROJECT" --format '{{.Names}} {{.Ports}}' | grep -E '0\.0\.0\.0|127\.0\.0\.1' | grep -v edge || true)"
 [ -z "$pubports" ] && ok "only the edge publishes a port (database, match server, platform, monitor are private)" || bad "unexpected published ports: $pubports"
 for n in db rumble platform; do

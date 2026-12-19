@@ -1,0 +1,72 @@
+# WAHALA! HOSTED beta: an override of ops/beta/compose.yml (docs/ops/HOSTED_BETA.md). Never call this by hand: ops/hosted/wahala-hosted.sh
+# writes the secrets and the settings and runs
+#   docker compose -p wahala-hosted -f ops/beta/compose.yml -f ops/hosted/compose.hosted.yml --env-file <state>/beta.env ...
+#
+# What changes compared with the validated private-beta stack, and nothing else:
+#   * the edge also serves the beta client page (same address as the WebSocket: ops/edge/nginx.hosted.conf); the page folder is mounted read-only;
+#   * the platform is told who may get a ticket (PLATFORM_TICKET_SCOPE) and the everyone-together guest cap (PLATFORM_GUEST_HOURLY_CAP);
+#   * the match server gets the founder's control plane (a bearer-token listener on 2568 that the edge never proxies) and the build id;
+#   * a tiny forwarder publishes that control plane on THIS HOST'S 127.0.0.1 only (the match server sits on an internal Docker network);
+#   * the monitor also writes a persistent, downloadable sample every minute (state/samples).
+# Unchanged: PostgreSQL / match server / platform publish no port; secrets are files; the match server REQUIRES a platform ticket; the edge
+# never routes /control /admin /internal /metrics /ready /debug; only 2 matches play at once; nightly backups; graceful stops.
+#
+# `!override` needs Docker Compose 2.24 or newer (wahala-hosted.sh checks).
+services:
+  edge:
+    volumes: !override
+      - ../edge/nginx.hosted.conf:/etc/nginx/nginx.conf:ro
+      - ../edge/allow.conf:/etc/edge/allow.conf:ro
+      - ${BETA_STATE}/certs:/etc/edge/certs:ro
+      - ${BETA_STATE}/acme:/var/www/acme:ro
+      - ${GAME_DIST}:/srv/game:ro
+  platform:
+    environment:
+      PLATFORM_TICKET_SCOPE: ${PLATFORM_TICKET_SCOPE:-all}
+      PLATFORM_GUEST_HOURLY_CAP: ${PLATFORM_GUEST_HOURLY_CAP:-0}
+  rumble:
+    entrypoint: !override
+      - sh
+      - -c
+      - 'export RUMBLE_METRICS_TOKEN="$$(cat /run/secrets/rumble_metrics_token)" PLATFORM_MATCH_SERVER_SECRET="$$(cat /run/secrets/match_server_secret)" RUMBLE_CONTROL_TOKEN="$$(cat /run/secrets/rumble_control_token)"; exec node rumble-server.mjs'
+    environment:
+      RUMBLE_CONTROL_PORT: '2568'
+      WAHALA_COMMIT: ${WAHALA_COMMIT:-}
+      WAHALA_VERSION: ${WAHALA_VERSION:-}
+    secrets: !override [rumble_metrics_token, match_server_secret, rumble_control_token]
+  # Forwards ONE host-loopback port to the match server's control listener (2568) and to nothing else. It holds no secret: the bearer token is
+  # checked by the match server itself. The Control Centre (a host process, reached only over SSH) is its only client.
+  control-bridge:
+    image: ${EDGE_IMAGE:-nginx:1.28-alpine}
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ['no-new-privileges:true']
+    depends_on:
+      rumble: { condition: service_healthy }
+    ports:
+      - '127.0.0.1:${CONTROL_RUMBLE_PORT:-18090}:8090'
+    volumes:
+      - ../edge/nginx.control-bridge.conf:/etc/nginx/nginx.conf:ro
+    tmpfs: ['/tmp', '/var/cache/nginx']
+    networks: [app, public]
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8090/bridge-health | grep -q ok']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 64m
+    cpus: 0.25
+  monitor:
+    environment:
+      SAMPLES_DIR: /samples
+      SAMPLE_SECONDS: ${SAMPLE_SECONDS:-60}
+      SAMPLES_KEEP_DAYS: ${SAMPLES_KEEP_DAYS:-30}
+    volumes:
+      - ${BETA_STATE}/samples:/samples
+
+secrets:
+  rumble_control_token:
+    file: ${BETA_STATE}/secrets/rumble_control_token

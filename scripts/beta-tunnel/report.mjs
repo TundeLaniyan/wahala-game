@@ -471,7 +471,9 @@ export function buildReport(input, thresholds) {
       'SIMULATED: the humans were headless network clients written for load testing, not people on phones. This is not real-human or physical-device acceptance.',
     );
   limitations.push(
-    'One laptop, one home connection, one Cloudflare quick tunnel: this measures this setup, not a hosted server.',
+    input.hosting === 'hosted'
+      ? 'One hosted machine: this measures that server and the network path the clients used. A different place, provider size or crowd of phones can behave differently.'
+      : 'One laptop, one home connection, one Cloudflare quick tunnel: this measures this setup, not a hosted server.',
   );
   const docker = summariseDocker(input.docker ?? []);
   const rec = recommend({ verdict: j.verdict, preset: session.preset, evidence, history: input.history });

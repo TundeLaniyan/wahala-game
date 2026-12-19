@@ -49,6 +49,17 @@ export interface PlatformConfig {
   /** Private beta: account creation needs one of these codes (`inviteCode` in the request). Empty when not required. */
   inviteRequired: boolean;
   inviteCodes: string[];
+  /**
+   * Which match tickets the platform will issue. `all` (default): party rooms and the founder's test session. `test-session`: ONLY the
+   * founder-opened test room (docs/ops/HOSTED_GUEST_ACCESS.md): an open-guest hosted beta where strangers can never open their own
+   * bot-filled rooms and starve an organised capacity test.
+   */
+  ticketScope: string;
+  /**
+   * A ceiling on guest accounts created per hour by EVERYONE together (0 = off). The per-address limit stops one phone; this is the
+   * backstop for an open (no invite) guest beta against a flood spread over many addresses.
+   */
+  guestHourlyCap: number;
   /** Bearer token for `GET /metrics`. Empty in production = the route does not exist. */
   metricsToken: string;
   /** Postgres pool ceiling: bounds the connections this process can hold open (the server's own limit is `max_connections`). */
@@ -114,6 +125,8 @@ export function loadConfig(e: Record<string, string | undefined> = process.env):
     guestOnly: flag(e.PLATFORM_GUEST_ONLY),
     inviteRequired: flag(e.PLATFORM_INVITE_REQUIRED),
     inviteCodes: (e.PLATFORM_INVITE_CODES ?? '').split(/[\s,]+/).filter(Boolean),
+    ticketScope: (e.PLATFORM_TICKET_SCOPE ?? 'all').trim() || 'all',
+    guestHourlyCap: Math.round(num(e.PLATFORM_GUEST_HOURLY_CAP, 0, 0, 100_000)),
     metricsToken: e.PLATFORM_METRICS_TOKEN ?? '',
     dbPoolMax: Math.round(num(e.PLATFORM_DB_POOL_MAX, 10, 1, 100)),
     shutdownGraceMs: Math.round(num(e.PLATFORM_SHUTDOWN_GRACE_SECONDS, 8, 0, 60) * 1000),
@@ -152,6 +165,8 @@ export function validateConfig(c: PlatformConfig): string[] {
     problems.push('PLATFORM_INVITE_REQUIRED=1 needs at least one code in PLATFORM_INVITE_CODES (an invite-only beta must never start open)');
   if (c.inviteCodes.some((x) => !/^[A-Za-z0-9_-]{10,64}$/.test(x)))
     problems.push('every invite code must be 10-64 letters, digits, - or _ (short codes can be guessed)');
+  if (c.ticketScope !== 'all' && c.ticketScope !== 'test-session')
+    problems.push('PLATFORM_TICKET_SCOPE must be "all" or "test-session" (a typo must not silently widen who can get a ticket)');
   if (prod) {
     if (c.databaseUrl === 'memory')
       problems.push('production needs DATABASE_URL (the in-memory database is development only)');

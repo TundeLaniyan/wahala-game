@@ -1,0 +1,22 @@
+# Keeps the Control Centre running on the server (127.0.0.1 only; you reach it with an SSH tunnel). Optional: `wahala-hosted.sh panel` in tmux does the same.
+# Install (as root, after editing User and WorkingDirectory):
+#   cp ops/hosted/systemd/wahala-control-centre.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now wahala-control-centre
+# The private link is NOT in the journal; read the token from  <repo>/ops/hosted/state/secrets/panel_token  and open  http://127.0.0.1:18077/?k=<token>  through the tunnel.
+[Unit]
+Description=WAHALA! hosted beta Control Centre (loopback only)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+User=CHANGE_ME
+Group=docker
+WorkingDirectory=/home/CHANGE_ME/wahala-game
+ExecStart=/home/CHANGE_ME/wahala-game/ops/hosted/wahala-hosted.sh panel
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

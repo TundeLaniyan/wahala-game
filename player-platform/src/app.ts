@@ -192,9 +192,16 @@ export async function createPlatform(
       providers,
       mockProvider,
       createInviteGate(config.inviteRequired, config.inviteCodes),
+      config.guestHourlyCap > 0
+        ? () =>
+            limiter.take('global:guest-create', {
+              burst: Math.max(5, Math.ceil(config.guestHourlyCap / 12)),
+              perMin: config.guestHourlyCap / 60,
+            })
+        : null,
     ),
   );
-  router.addAll(socialRoutes(social, parties, matches, presence, signer));
+  router.addAll(socialRoutes(social, parties, matches, presence, signer, config.ticketScope));
   router.addAll(internalRoutes(matches));
   router.addAll(testSessionRoutes(testSessions));
   router.addAll(commsRoutes(comms, reports, voice, chat));

@@ -18,6 +18,20 @@ Based on `claude/wahala-stitch-uiux-v1` @ `f7cf2ae` (the newest server line: LAN
 | [BETA_TUNNEL_TESTING.md](BETA_TUNNEL_TESTING.md) | **Free remote test from the founder's MacBook** through a Cloudflare Quick Tunnel: one command, private links, what was and was not tested |
 | [CONTROL_CENTRE.md](CONTROL_CENTRE.md) | **Founder's testing Control Centre**: five capacity presets (2 / 4 / 8 / 16 / 32 humans of 32), controlled lobby, live monitoring, per-test reports (PASS / WARNING / FAIL / INCOMPLETE), headless simulated-client harness; local only |
 
+## Hosted beta: always-on, without the founder's laptop (branch `claude/wahala-hosted-beta-foundation-v1`)
+
+| Doc | Answers |
+| --- | --- |
+| [HOSTED_BETA.md](HOSTED_BETA.md) | **The runbook**: architecture, what to rent, first start, running a test from the Control Centre over SSH, migrations/backups/restore, restarts, limits, what was and was not verified |
+| [HOSTED_PROVIDERS.md](HOSTED_PROVIDERS.md) | Provider comparison with sleeping / cold-start / bandwidth / memory / connection limits, honest costs, the recommendation |
+| [HOSTED_GUEST_ACCESS.md](HOSTED_GUEST_ACCESS.md) | Open the site, choose a nickname, join, play: admission modes, caps, threat model |
+| [HOSTED_MONITORING.md](HOSTED_MONITORING.md) | What is recorded, persistent reports, the hosted Control Centre |
+| [HOSTED_SECURITY.md](HOSTED_SECURITY.md) | What is public, admin separation, secrets, findings and limits |
+| [DEPENDENCY_SECURITY.md](DEPENDENCY_SECURITY.md) | The 12 reported vulnerabilities: exploitable vs not, fixes, what remains |
+| [HOSTED_VALIDATION.md](HOSTED_VALIDATION.md) | Commands run, results, and what could not be verified |
+
+Tooling: `ops/hosted/wahala-hosted.sh` (operator command), `ops/hosted/compose.hosted.yml` (overlay), `ops/hosted/validate-hosted.sh` (real-Docker verification), `ops/hosted/guest-flow.mjs`, `ops/hosted/public-check.mjs`, `ops/hosted/leak-check.mjs`, `ops/hosted/pull-backups.sh`, `scripts/hosted/control-centre.mjs`.
+
 Tooling: `ops/beta/wahala-beta.sh` (one operator command), `ops/beta/compose.yml`, `ops/beta/validate.sh` (real-Docker verification), `ops/beta/load.sh` (load and soak). The rest of this pack is the match server's own operations material the beta builds on.
 
 ## Read in this order
