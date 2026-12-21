@@ -129,38 +129,38 @@
    column, the district's name and missions sit on the right (that column scrolls on its own), and the primary
    action stays in the footer. The selected district is store state, so changing missions never loses it. */
 @media (max-height: 520px) {
-  .cp-screen .mn-body {
+  .cp-map-screen .mn-body {
     overflow: hidden;
     overflow: clip; /* clip, not hidden: focus or scrollIntoView must never scroll the map away */
     gap: 6px;
     padding: 4px 2px;
   }
-  .cp-screen .cp-progress-bar {
+  .cp-map-screen .cp-progress-bar {
     display: none;
   }
-  .cp-screen .cp-now {
+  .cp-map-screen .cp-now {
     margin: 0;
     padding: 3px 10px;
     gap: 0 14px;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
   }
-  .cp-screen .cp-now b {
+  .cp-map-screen .cp-now b {
     font-size: 1.05rem;
     line-height: 1.1;
   }
-  .cp-screen .cp-now .mn-kicker {
+  .cp-map-screen .cp-now .mn-kicker {
     font-size: 0.56rem;
     letter-spacing: 0.1em;
   }
-  .cp-screen .cp-now span {
+  .cp-map-screen .cp-now span {
     font-size: 0.7rem;
     line-height: 1.2;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .cp-screen .cp-map-grid {
+  .cp-map-screen .cp-map-grid {
     flex: 1 1 0;
     min-height: 0;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -168,12 +168,12 @@
     align-items: stretch;
     gap: 8px;
   }
-  .cp-screen .cp-map {
+  .cp-map-screen .cp-map {
     aspect-ratio: auto;
     height: 100%;
     min-height: 0;
   }
-  .cp-screen .cp-side {
+  .cp-map-screen .cp-side {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -182,29 +182,29 @@
     gap: 6px;
     padding-right: 2px;
   }
-  .cp-screen .cp-card .cp-hero,
-  .cp-screen .cp-card .cp-tagline,
-  .cp-screen .cp-card .cp-landmarks,
-  .cp-screen .cp-card .cp-liberation {
+  .cp-map-screen .cp-card .cp-hero,
+  .cp-map-screen .cp-card .cp-tagline,
+  .cp-map-screen .cp-card .cp-landmarks,
+  .cp-map-screen .cp-card .cp-liberation {
     display: none; /* decoration and repeats: the sections line below already says how much is reclaimed */
   }
-  .cp-screen .cp-smission {
+  .cp-map-screen .cp-smission {
     gap: 6px;
     padding-top: 4px;
   }
-  .cp-screen .cp-smission-text {
+  .cp-map-screen .cp-smission-text {
     flex-basis: 7rem;
   }
-  .cp-screen .cp-section {
+  .cp-map-screen .cp-section {
     padding: 6px 8px;
   }
-  .cp-screen .cp-card {
+  .cp-map-screen .cp-card {
     padding: 8px 10px;
   }
-  .cp-screen .cp-card h3 {
+  .cp-map-screen .cp-card h3 {
     font-size: 1.3rem;
   }
-  .cp-screen .cp-section p {
+  .cp-map-screen .cp-section p {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -212,18 +212,18 @@
     font-size: 0.74rem;
     margin: 2px 0 4px;
   }
-  .cp-screen .cp-sections {
+  .cp-map-screen .cp-sections {
     margin-top: 6px;
   }
 }
 
 /* the smallest phones (667 x 375, 740 x 360): the mission row alone says what the mission is, so its Start button is visible at once */
 @media (max-height: 420px) {
-  .cp-screen .cp-section p,
-  .cp-screen .cp-smission .cp-format {
+  .cp-map-screen .cp-section p,
+  .cp-map-screen .cp-smission .cp-format {
     display: none;
   }
-  .cp-screen .cp-smission {
+  .cp-map-screen .cp-smission {
     flex-wrap: nowrap;
   }
 }

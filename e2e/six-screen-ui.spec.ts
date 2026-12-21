@@ -511,7 +511,7 @@ test.describe('Six-screen UI', () => {
         expect(map.y + map.height, `map bottom at ${width}x${height}`).toBeLessThanOrEqual(height);
         expect(map.x + map.width, `map right at ${width}x${height}`).toBeLessThanOrEqual(width);
         const scroll = await page.evaluate(() => {
-          const b = document.querySelector('.cp-screen .mn-body') as HTMLElement;
+          const b = document.querySelector('.cp-map-screen .mn-body') as HTMLElement;
           return b.scrollHeight - b.clientHeight;
         });
         expect(scroll, `the campaign body does not scroll at ${width}x${height}`).toBeLessThanOrEqual(1);
