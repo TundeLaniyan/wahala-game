@@ -1,0 +1,28 @@
+You are a senior mobile-game UI/visual designer reviewing an existing game's menus. Do NOT redesign or regenerate the whole interface. Give targeted, specific changes only.
+
+CONTEXT
+WAHALA! is a free browser arena fighter set in Lagos. Phone landscape is the main device. Menus use dark panels, gold primary buttons, an orange "Learn to Play" button, condensed display type, and painted hero art of three fighters (Street Baller, Lekki Boy, Campus Queen); in matches the fighters are 3D models.
+
+THE ATTACHED PDF has 22 numbered pages, each a real screenshot with a header saying what it is:
+- Pages 1-14 (green header): the SHIPPED game. Phone landscape 844x390 and 740x360, plus two desktop pages (13-14). Rendered with software 3D, so the in-match 3D scene is slower and slightly different from a phone GPU.
+- Pages 15-16 (blue header): the new tutorial panel from a branch that is not shipped yet.
+- Pages 17-22 (red header): EXPERIMENTAL, NOT SHIPPED. Pages 17-19 are the "Fighter Builder" concept (branch A). Pages 20-22 are the "Career XP" concept (branch B). A and B are different branches and have never been combined: do not assume they will look like one product, and judge them only on appearance, not on whether the feature is a good idea.
+
+ESTABLISHED FACTS (measured)
+- All Home buttons are at least 44 px tall.
+- The Story Campaign map shows as only a ~150 px strip on phone landscape and the mission list is cut off (pages 6-8).
+- The Results action buttons (Rematch / Change setup / Main menu) are below the fold at 844x390 (page 12).
+- Match Setup shows only three of seven arenas and the bot-difficulty control is below the fold (page 3).
+- The pause menu contains a "Combat Test Lab" tester block under Exit Match (pages 10-11).
+- In the experimental screens, several explanatory texts are hidden on phone landscape and some controls are 34-36 px tall.
+UNFINISHED CONCEPTS: loadout slots (only the fighter choice does anything for normal players), the "Standard look" panel (a placeholder), the Career banners and player card.
+
+QUESTIONS (answer each; cite page numbers)
+1. Visual hierarchy: on Home, Choose How to Play, Match Setup and Ready (pages 1-5, 13), does the eye go to the right thing first? Give the 2-3 changes (size, contrast, spacing, colour) with the most effect.
+2. Mobile-landscape readability: where is text too small, too low-contrast or cut off on pages 1-12? List the worst five with page numbers.
+3. Menu presentation: for Story Campaign (pages 6-8) and Results (page 12), what LAYOUT change (not a new design) would keep the map and the action buttons visible on a 390 px-high screen?
+4. Character art consistency: do the painted fighters (pages 1, 4, 5, 13, 14, 12), the 3D models in the in-match shots (pages 10, 11, 15, 16) and the portraits feel like one cast? Name the specific differences (lighting, palette, proportion, finish) and write a short consistency brief for new art.
+5. Loadout appearance: for the slot tabs (pages 17-19) and the Career banner cards (pages 20-22), what visual cues would make locked / owned / equipped obvious on a phone? Stay within the existing components.
+
+OUTPUT FORMAT
+A table of proposed changes, one row each: Page | Element | Change | Reason. Then a short section "What I could see" versus "What I am assuming". Keep it under 900 words.
