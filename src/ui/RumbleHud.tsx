@@ -226,31 +226,33 @@ export function RumbleResults({ r }: { r: RumbleSnapshot }) {
             <b data-testid="my-assists">{me?.assists ?? 0}</b>assists
           </div>
         </div>
-        <table className="rr-table" data-testid="ranking">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th className="nm">Fighter</th>
-              <th title="Eliminations">K</th>
-              <th title="Deaths">D</th>
-              <th title="Assists">A</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(all ? r.leaderboard : top).map((e) => (
-              <tr key={e.id} className={e.isLocal ? 'me' : ''}>
-                <td className="rr-place">{e.placement}</td>
-                <td className="nm">
-                  <i style={playerDotStyle(e.slot, e.team)} />
-                  {e.isLocal ? 'YOU' : e.name}
-                </td>
-                <td>{e.kills}</td>
-                <td>{e.deaths}</td>
-                <td>{e.assists}</td>
+        <div className="rr-scroll">
+          <table className="rr-table" data-testid="ranking">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th className="nm">Fighter</th>
+                <th title="Eliminations">K</th>
+                <th title="Deaths">D</th>
+                <th title="Assists">A</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {(all ? r.leaderboard : top).map((e) => (
+                <tr key={e.id} className={e.isLocal ? 'me' : ''}>
+                  <td className="rr-place">{e.placement}</td>
+                  <td className="nm">
+                    <i style={playerDotStyle(e.slot, e.team)} />
+                    {e.isLocal ? 'YOU' : e.name}
+                  </td>
+                  <td>{e.kills}</td>
+                  <td>{e.deaths}</td>
+                  <td>{e.assists}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <button
           type="button"
           className="rh-open rr-toggle"

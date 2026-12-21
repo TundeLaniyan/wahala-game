@@ -1,6 +1,6 @@
 /**
  * Home: the WAHALA! title over the Lagos key art with the three playable fighters, in one fixed order (decision QS1):
- * QUICK START (dominant: an offline City Rumble drawn at random, starts at once), PLAY (opens Choose Your Game: City Rumble
+ * QUICK START (dominant: an instant three-minute offline City Rumble, starts at once), CHOOSE MODE (UR8; was PLAY; opens Choose Your Game: City Rumble
  * or Junction Blast), BREAK THE RING (the story campaign) and LEARN TO PLAY; Settings and Sound are small utility buttons.
  * Offline, one human against AI bots: no accounts, servers or store (the dormant online entries, only in builds that have them, are small buttons in the utility row). The Music Data Saver switch lives only in Settings > Audio.
  */
@@ -18,8 +18,8 @@ import { FighterImage } from './FighterImage';
 
 /** The Home copy: one place, so labels stay plain and replaceable. */
 export const HOME_COPY = {
-  quick: { title: 'QUICK START', sub: 'Random City Rumble' },
-  play: { title: 'PLAY', sub: 'City Rumble · Junction Blast' },
+  quick: { title: 'QUICK START', sub: 'Instant 3-minute City Rumble · offline' },
+  play: { title: 'CHOOSE MODE', sub: 'City Rumble · Junction Blast' },
   story: { title: 'BREAK THE RING', sub: 'Story campaign', continueSub: 'Continue your story' },
   learn: { title: 'LEARN TO PLAY', sub: 'Short lessons' },
 } as const;

@@ -1,0 +1,440 @@
+/*
+ * UI refinement after the three independent reviews (docs/UI_REFINEMENT_V1.md, decisions UR1-UR12). Targeted layout
+ * fixes only: the Results actions, the Story Campaign map, Match Setup, Ready, Home and the mode cards on phone
+ * landscape. Loaded after redesign.css so these rules win at equal specificity. No colour, art or flow changes.
+ */
+
+/* ---------- Results: the three actions never leave the screen (phone landscape) ----------
+   The card is as tall as the screen. The hero art, the title and the action row keep their size; the placing
+   summary stays at the top of the middle region and only the standings table scrolls inside it. The action row is a
+   normal flex child (not a fixed footer), so it can never cover a row of the table. */
+@media (max-height: 520px) {
+  .mn-overlay.mn-results:not(.tl) {
+    overflow: hidden;
+    align-items: stretch;
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .mn-results .mn-results-card {
+    height: 100%;
+    margin: 0 auto;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .mn-results .mn-results-hero {
+    min-height: 0;
+  }
+  .mn-results .mn-results-body {
+    min-height: 0;
+    padding: 8px 10px 8px 0;
+    gap: 3px;
+  }
+  .mn-results .mn-results-body h2 {
+    font-size: 1.9rem;
+    line-height: 1;
+  }
+  .mn-results .mn-results-body .mn-kicker {
+    font-size: 0.6rem;
+  }
+  .mn-results .mn-results-detail {
+    margin: 0;
+    font-size: 0.74rem;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .mn-results .mn-results-body > .rr,
+  .mn-results .mn-results-body > .mn-results-classic {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* score, rank and team totals stay put; only the standings table scrolls */
+  .mn-results .rr-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+  }
+  .mn-results .rr-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: rgba(14, 18, 26, 0.98);
+  }
+  .mn-results .rr-all {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+  }
+  .mn-results .stats {
+    flex: 0 0 auto;
+    margin: 0 0 2px;
+    gap: 6px;
+  }
+  .mn-results .stats > div {
+    padding: 3px 8px;
+    flex-basis: 70px;
+  }
+  .mn-results .stats b {
+    font-size: 1.25rem;
+  }
+  .mn-results .rr .rh-teams {
+    flex: 0 0 auto;
+    margin: 0 auto 2px;
+  }
+  .mn-results .rr .rh-teams.big small {
+    display: none;
+  }
+  .mn-results .rr-table th,
+  .mn-results .rr-table td,
+  .mn-results .mn-standings th,
+  .mn-results .mn-standings td {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  .mn-results .rr-toggle {
+    flex: 0 0 auto;
+    margin: 2px auto 0;
+  }
+  .mn-results .mn-results-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .mn-results .mn-results-actions .mn-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 1.05rem;
+  }
+  /* Rematch is the dominant action: twice the width of either secondary one */
+  .mn-results .mn-results-actions .mn-btn.mn-primary {
+    flex: 2 1 0;
+    font-size: 1.35rem;
+  }
+}
+
+/* ---------- Story Campaign: compact two-column layout (phone landscape) ----------
+   Before: the strip, the progress bar, the district banner, tagline and landmarks took most of 390 px, the map was a
+   150 px strip and picking a district scrolled it away. Now the page itself does not scroll: the map fills the left
+   column, the district's name and missions sit on the right (that column scrolls on its own), and the primary
+   action stays in the footer. The selected district is store state, so changing missions never loses it. */
+@media (max-height: 520px) {
+  .cp-screen .mn-body {
+    overflow: hidden;
+    overflow: clip; /* clip, not hidden: focus or scrollIntoView must never scroll the map away */
+    gap: 6px;
+    padding: 4px 2px;
+  }
+  .cp-screen .cp-progress-bar {
+    display: none;
+  }
+  .cp-screen .cp-now {
+    margin: 0;
+    padding: 3px 10px;
+    gap: 0 14px;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .cp-screen .cp-now b {
+    font-size: 1.05rem;
+    line-height: 1.1;
+  }
+  .cp-screen .cp-now .mn-kicker {
+    font-size: 0.56rem;
+    letter-spacing: 0.1em;
+  }
+  .cp-screen .cp-now span {
+    font-size: 0.7rem;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cp-screen .cp-map-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 8px;
+  }
+  .cp-screen .cp-map {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 0;
+  }
+  .cp-screen .cp-side {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    gap: 6px;
+    padding-right: 2px;
+  }
+  .cp-screen .cp-card .cp-hero,
+  .cp-screen .cp-card .cp-tagline,
+  .cp-screen .cp-card .cp-landmarks,
+  .cp-screen .cp-card .cp-liberation {
+    display: none; /* decoration and repeats: the sections line below already says how much is reclaimed */
+  }
+  .cp-screen .cp-smission {
+    gap: 6px;
+    padding-top: 4px;
+  }
+  .cp-screen .cp-smission-text {
+    flex-basis: 7rem;
+  }
+  .cp-screen .cp-section {
+    padding: 6px 8px;
+  }
+  .cp-screen .cp-card {
+    padding: 8px 10px;
+  }
+  .cp-screen .cp-card h3 {
+    font-size: 1.3rem;
+  }
+  .cp-screen .cp-section p {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.74rem;
+    margin: 2px 0 4px;
+  }
+  .cp-screen .cp-sections {
+    margin-top: 6px;
+  }
+}
+
+/* the smallest phones (667 x 375, 740 x 360): the mission row alone says what the mission is, so its Start button is visible at once */
+@media (max-height: 420px) {
+  .cp-screen .cp-section p,
+  .cp-screen .cp-smission .cp-format {
+    display: none;
+  }
+  .cp-screen .cp-smission {
+    flex-wrap: nowrap;
+  }
+}
+
+/* ---------- UR8: Home hierarchy. QUICK START is the one lit button; CHOOSE MODE and LEARN TO PLAY are plain, Learn is smaller ---------- */
+.mn-home-second.play {
+  border-color: #5b6479;
+}
+.mn-home-second.learn {
+  min-height: max(44px, 7.5vh);
+  color: #d9deea;
+  background: linear-gradient(180deg, #2a3140 0%, #1d2330 100%);
+  border-color: #4a5368;
+  box-shadow: none;
+}
+.mn-home-second.learn b {
+  font-size: clamp(1rem, 3.8vh, 1.25rem);
+}
+
+/* ---------- UR10: Choose Mode cards: blast-shape chip, a clear selected state, a hover lift ---------- */
+.mn-play-blast {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 3px;
+  border-radius: 6px;
+  background: rgba(8, 11, 18, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.mn-play-blast i {
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f1f3f8;
+}
+.mn-blast {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+.mn-blast .bg {
+  fill: #141a26;
+}
+.mn-blast .lit {
+  fill: #ff7a2e;
+}
+.mn-blast .core {
+  fill: #ffe58a;
+}
+.mn-play-sel {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 9px;
+  border-radius: 3px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #05241d;
+  background: #7fe9d6;
+}
+.mn-play-card {
+  transition:
+    transform 0.12s,
+    box-shadow 0.15s;
+}
+.mn-play-card:hover,
+.mn-play-card:focus-within {
+  transform: translateY(-2px);
+}
+.mn-play-card.selected {
+  border-color: #7fe9d6;
+  box-shadow:
+    0 0 0 3px rgba(127, 233, 214, 0.5),
+    0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.mn-play-card.flagship.selected {
+  border-color: var(--mn-amber);
+  box-shadow:
+    0 0 0 3px var(--mn-amber),
+    0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.mn-play-card:not(.selected) .mn-play-go {
+  filter: saturate(0.7) brightness(0.9);
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .mn-blast {
+    width: 30px;
+    height: 30px;
+  }
+  .mn-play-blast i {
+    font-size: 0.62rem;
+  }
+}
+
+/* ---------- UR5: Match Setup. The bot slider and what it means come first; how the difficulty is spread is advanced ---------- */
+.mn-adv {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.14);
+}
+.mn-adv-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mn-muted);
+}
+@media (max-height: 520px) {
+  /* the mode blurb repeats the Choose Mode card; the mode buttons below it carry the choice */
+  .mn-setup2 .mn-style-blurb {
+    display: none;
+  }
+  .mn-setup2 .mn-diff-explain {
+    margin: 0;
+    font-size: 0.74rem;
+  }
+  /* the essentials (mode, fighters, bot difficulty) sit in the first screenful of the right column */
+  .mn-setup2 .mn-style .mn-group-head,
+  .mn-setup2-side [aria-labelledby='opp-title'] .mn-group-head {
+    display: none;
+  }
+  .mn-setup2-side [aria-labelledby='opp-title'] .mn-field:first-of-type {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding-bottom: 2px;
+  }
+  .mn-setup2-side [aria-labelledby='opp-title'] .mn-field:first-of-type .mn-field-label {
+    display: flex;
+    flex-direction: column;
+    min-width: 7.5em;
+  }
+  .mn-setup2-side [aria-labelledby='opp-title'] .mn-field:first-of-type .mn-field-label small {
+    display: none;
+  }
+}
+
+/* ---------- UR6: Ready. Start Match is the loud thing: EDIT becomes a quiet link (still a 44 px target), a darker scrim under the fighter's text ---------- */
+.mn-ready .mn-edit,
+.mn-ready-row .mn-edit {
+  min-height: 44px;
+  min-width: 52px;
+  padding: 0 10px;
+  border-color: transparent;
+  background: transparent;
+  color: #b9c2d6;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mn-ready .mn-edit:hover,
+.mn-ready .mn-edit:focus-visible {
+  color: var(--mn-amber);
+  border-color: transparent;
+}
+.mn-ready-fighter-text {
+  padding-top: 64px;
+  background: linear-gradient(0deg, rgba(8, 10, 15, 0.97) 0%, rgba(8, 10, 15, 0.9) 45%, transparent 100%);
+}
+.mn-ready-fighter-text b,
+.mn-ready-fighter-text span,
+.mn-ready-fighter-text .mn-kicker {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+.mn-ready-fighter-text span {
+  color: #f0e4c8;
+}
+
+/* ---------- UR11: visual consistency, each from a screenshot at 667 x 375 ---------- */
+/* the first-visit card was see-through: the Home buttons read through its text */
+.mn-firstvisit-card {
+  background: #10151f;
+  border: 1px solid rgba(255, 184, 0, 0.45);
+}
+@media (max-height: 420px) {
+  /* Ready: five rows, the rules and the fighter fit one screen (rows were cut off at 667 x 375) */
+  .mn-ready-row {
+    padding: 0 10px;
+  }
+  .mn-ready-row b {
+    font-size: 0.98rem;
+    line-height: 1.05;
+  }
+  .mn-ready-row small {
+    font-size: 0.56rem;
+    letter-spacing: 0.1em;
+  }
+  .mn-ready .mn-edit {
+    min-width: 44px;
+    padding: 0 6px;
+  }
+  .mn-ready-fighter-text {
+    padding: 28px 10px 8px;
+  }
+  .mn-ready-fighter-text span {
+    font-size: 0.7rem;
+    line-height: 1.2;
+  }
+  .mn-ready-fighter-text b {
+    font-size: 1.25rem;
+  }
+}

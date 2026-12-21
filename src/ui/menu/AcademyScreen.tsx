@@ -134,7 +134,8 @@ export function AcademyScreen() {
                 <span className="mn-test-sub">You + 2 bots</span>
               </SecondaryButton>
               <p className="mn-test-note">
-                Combat Test Lab: in a local City Rumble match, open Pause and scroll to Combat Test Lab.
+                Combat Test Lab (developers): open the game with ?combatlab, start a local City Rumble, then
+                open Pause.
               </p>
             </div>
           )}

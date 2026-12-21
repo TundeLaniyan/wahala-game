@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CHARACTERS, SKILL_DEFS } from '../sim';
 import type { CharacterId } from '../sim';
 import { COURSES, LESSONS, resolveHint } from '../tutorial';
@@ -233,6 +233,13 @@ function PracticeBody({ view }: { view: TutorialView }) {
   const p = view.practice;
   const device = useHintDevice();
   useGameStore((s) => s.portraitsVersion);
+  // UR3: on a very short phone the title and tabs above may push a long task instruction below the fold of the scroll
+  // area: when a task starts, bring the instruction into view (a no-op when it already fits)
+  const instructionRef = useRef<HTMLParagraphElement>(null);
+  const taskKey = p ? `${view.run}-${p.current}` : '';
+  useEffect(() => {
+    instructionRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [taskKey]);
   if (!p) return null;
   const rows = legendRows();
   const instruction = resolveHint(p.instruction, rows, device);
@@ -255,6 +262,7 @@ function PracticeBody({ view }: { view: TutorialView }) {
           className="htp-instruction"
           data-testid="htp-instruction"
           aria-live="polite"
+          ref={instructionRef}
           key={`${view.run}-${p.current}`}
         >
           <b className="htp-step">

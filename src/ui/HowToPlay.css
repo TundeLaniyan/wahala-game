@@ -7,7 +7,7 @@
 }
 @media (max-height: 520px), (max-width: 760px) {
   .game-root.htp-on {
-    --htp-w: clamp(170px, 25vw, 220px);
+    --htp-w: clamp(180px, 28vw, 230px); /* UR3: was 25vw; the task text no longer wraps into a scroll */
   }
 }
 /* the canvas is a replaced element: it needs an explicit width (left/right alone keep its pixel size) */
@@ -791,6 +791,31 @@
 @media (max-height: 420px) {
   .htp-panel .htp-objective {
     display: none;
+  }
+  /* UR3: the task instruction is the one thing the learner must read, so its neighbours shrink first */
+  .htp-panel .htp-titles small {
+    letter-spacing: 0.04em;
+    font-size: 0.64rem;
+  }
+  .htp-panel .htp-titles h2 {
+    font-size: 1rem;
+  }
+  .htp-panel .htp-tabs button {
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .htp-panel .htp-more > summary {
+    padding-block: 0;
+  }
+  .htp-panel .htp-row .btn {
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    padding-inline: 2px;
+  }
+  .htp-panel .htp-instruction .htp-step {
+    display: inline-block;
+    margin: 0 6px 0 0;
+    vertical-align: 1px;
   }
 }
 

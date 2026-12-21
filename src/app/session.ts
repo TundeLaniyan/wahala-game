@@ -581,7 +581,8 @@ let warmingArena: () => string | null = () => null;
 export const commands = {
   /**
    * Home, QUICK START: one tap, an offline City Rumble match drawn at random (decision QS1): one of the seven stages,
-   * Free-for-All or Team Deathmatch, 24 or 32 fighters, Standard bots, three minutes. The draw is made here, once; the
+   * Free-for-All, 24 or 32 fighters, Standard bots, three minutes. Team Deathmatch is switched off for now (UR9, until
+   * Squad Skirmish is approved: `QUICK_TEAM_ENABLED`). The draw is made here, once; the
    * loading screen, the match and a retry all use it. The saved match, audio, controls and graphics preferences stay as they were.
    */
   startQuickMatch(

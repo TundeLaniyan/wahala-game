@@ -47,7 +47,7 @@ test('combat lab: pause, pick a level, resume, switch again without restarting',
   test.setTimeout(240_000); // a 16-fighter Rumble on software WebGL
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await open(page, '&noattract');
+  await open(page, '&noattract&combatlab'); // UR7: the picker is developer-only, behind ?combatlab
   await startMatch(page, { game: 'rumble' });
   const before = await lab(page);
   expect(before.level).toBe(0); // the lab is off until the founder picks a level
@@ -112,9 +112,22 @@ test('combat lab: pause, pick a level, resume, switch again without restarting',
   expect(errors).toEqual([]);
 });
 
+test('combat lab: hidden from the normal Pause menu of a City Rumble (UR7), no flag, no picker', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'the pause menu is the same component on every device');
+  test.setTimeout(240_000);
+  await open(page, '&noattract');
+  await startMatch(page, { game: 'rumble' });
+  await pause(page);
+  await expect(page.getByTestId('combat-lab')).toHaveCount(0);
+  await expect(page.getByText('Combat test lab', { exact: false })).toHaveCount(0);
+});
+
 test('combat lab: never offered in a Classic match', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the pause menu is the same component on every device');
-  await open(page, '&noattract');
+  await open(page, '&noattract&combatlab'); // with the flag on, Classic still never offers it
   await startMatch(page);
   await press(page, 'pause-button');
   await expect(page.getByTestId('pause-overlay')).toBeVisible();

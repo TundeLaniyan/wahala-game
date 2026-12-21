@@ -18,25 +18,65 @@ export const PLAY_CHOICES = {
     name: 'City Rumble',
     tag: 'Open 3D arenas',
     text: 'Open 3D arenas. Generators, special attacks and rival fighters.',
+    blast: 'Radial blast',
+    blastHint: 'Explosions spread out in a round shape.',
   },
   classic: {
     name: 'Junction Blast',
     tag: 'Grid battles',
     text: 'Grid battles. Cross-shaped explosions. Tactical generator action.',
+    blast: 'Cross blast',
+    blastHint: 'Explosions shoot out in straight lines, like a plus sign.',
   },
 } as const;
 
+/**
+ * UR10: the blast shape of a game, drawn from the real rule (City Rumble: radial / round; Junction Blast: cross). A 7 x 7
+ * grid of tiles with the generator in the middle; the lit tiles are the ones an explosion of range 2 reaches. Decorative
+ * (the words beside it carry the meaning), so it is hidden from screen readers.
+ */
+export function blastTiles(kind: 'radial' | 'cross', range = 2): Array<{ x: number; y: number }> {
+  const out: Array<{ x: number; y: number }> = [];
+  for (let y = -range; y <= range; y++)
+    for (let x = -range; x <= range; x++) {
+      const lit = kind === 'cross' ? x === 0 || y === 0 : Math.hypot(x, y) <= range + 0.3;
+      if (lit) out.push({ x, y });
+    }
+  return out;
+}
+
+function BlastShape({ kind }: { kind: 'radial' | 'cross' }) {
+  return (
+    <svg className={`mn-blast ${kind}`} viewBox="-3.5 -3.5 7 7" aria-hidden focusable="false">
+      <rect x="-3.5" y="-3.5" width="7" height="7" rx="0.6" className="bg" />
+      {blastTiles(kind).map((t) => (
+        <rect
+          key={`${t.x},${t.y}`}
+          x={t.x - 0.44}
+          y={t.y - 0.44}
+          width="0.88"
+          height="0.88"
+          rx="0.12"
+          className={t.x === 0 && t.y === 0 ? 'core' : 'lit'}
+        />
+      ))}
+    </svg>
+  );
+}
+
 export function PlayScreen() {
   useGameStore((st) => st.portraitsVersion);
+  const selected = useGameStore((st) => st.settings.play);
   return (
-    <ScreenFrame id="play" kicker="Play" title="Choose how to play">
-      <div className="mn-play" role="group" aria-label="Choose how to play">
+    <ScreenFrame id="play" kicker="Choose mode" title="Choose your mode">
+      <div className="mn-play" role="group" aria-label="Choose your mode">
         <PlayCard
           id="rumble"
           testId="home-rumble"
           preview={stagePreviewUrl(RUMBLE_ARENA_IDS[0]!)}
           flagship
           autoFocus
+          selected={selected === 'rumble'}
           onPick={() => {
             commands.updateSettings({ play: 'rumble' });
             commands.menuOpen('setup');
@@ -46,6 +86,7 @@ export function PlayScreen() {
           id="classic"
           testId="home-classic"
           preview={stagePreviewUrl(STANDARD_ARENA_IDS[0]!)}
+          selected={selected === 'classic'}
           onPick={() => {
             commands.updateSettings({ play: 'classic' });
             commands.menuOpen('setup');
@@ -63,19 +104,29 @@ function PlayCard(props: {
   onPick: () => void;
   flagship?: boolean;
   autoFocus?: boolean;
+  selected?: boolean;
 }) {
   const c = PLAY_CHOICES[props.id];
   return (
-    <div className={`mn-play-card ${props.id}${props.flagship ? ' flagship' : ''}`}>
+    <div
+      className={`mn-play-card ${props.id}${props.flagship ? ' flagship' : ''}${props.selected ? ' selected' : ''}`}
+      data-selected={props.selected ? 'true' : 'false'}
+    >
       <button
         type="button"
         className="mn-play-main"
         data-testid={props.testId}
         data-autofocus={props.autoFocus ? '' : undefined}
-        aria-label={`${c.name}. ${c.text}`}
+        aria-label={`${c.name}. ${c.text} ${c.blast}: ${c.blastHint}${props.selected ? ' Currently selected.' : ''}`}
         onClick={props.onPick}
       >
-        <span className="mn-play-pic" style={{ backgroundImage: `url(${props.preview})` }} aria-hidden />
+        <span className="mn-play-pic" style={{ backgroundImage: `url(${props.preview})` }} aria-hidden>
+          <span className="mn-play-blast" data-testid={`blast-${props.id}`}>
+            <BlastShape kind={props.id === 'classic' ? 'cross' : 'radial'} />
+            <i>{c.blast}</i>
+          </span>
+          {props.selected && <span className="mn-play-sel">Selected</span>}
+        </span>
         <span className="mn-play-tag">{c.tag}</span>
         <span className="mn-play-text">
           <b>{c.name}</b>
