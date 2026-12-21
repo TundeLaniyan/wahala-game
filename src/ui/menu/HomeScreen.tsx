@@ -21,7 +21,7 @@ export const HOME_COPY = {
   quick: { title: 'QUICK START', sub: 'Random City Rumble' },
   play: { title: 'PLAY', sub: 'City Rumble · Junction Blast' },
   story: { title: 'BREAK THE RING', sub: 'Story campaign', continueSub: 'Continue your story' },
-  learn: { title: 'LEARN TO PLAY', sub: 'Training Academy' },
+  learn: { title: 'LEARN TO PLAY', sub: 'Short lessons' },
 } as const;
 
 /** The Online City Rumble entry: loads the online chunk (guarded dynamic import) and opens its flow. Never at page load. */

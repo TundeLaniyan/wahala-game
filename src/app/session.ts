@@ -873,6 +873,14 @@ export const commands = {
   tutorialPrev: (): void => tutorial?.prev(),
   tutorialPause: (): void => tutorial?.togglePause(),
   tutorialCharacter: (c: CharacterId): void => tutorial?.setCharacter(c),
+  /**
+   * Learn to Play -> a first match (the PLAY A MATCH off-ramp after the lesson flagged `readyAfter`): leaves the lesson and
+   * starts the same offline City Rumble draw as Home's QUICK START. Nothing is saved or changed by the lesson.
+   */
+  playFirstMatch(): void {
+    commands.exitTutorial();
+    commands.startQuickMatch();
+  },
   exitTutorial(): void {
     audio.playUi('back');
     renderer?.setCameraView(useGameStore.getState().settings.cameraView);

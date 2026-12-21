@@ -59,7 +59,7 @@ export interface TutorialView {
     tasks: { id: string; label: string; done: boolean }[];
     /** Index of the active task (== tasks.length once complete). */
     current: number;
-    /** The active task's instruction, with device tokens ({A}, {B}, {holdB}, {move}) still to fill in. */
+    /** The active task's instruction, with device tokens ({A}, {B}, {holdA}, {holdB}, {move}) still to fill in. */
     instruction: string;
     /** Controls the active task is about (legend / touch highlights). */
     controls: string[];

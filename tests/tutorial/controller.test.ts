@@ -71,17 +71,21 @@ describe('Academy flow (objective -> demo -> practice -> complete or skip)', () 
     expect(view().practice!.complete).toBe(true);
     expect(view().notice).toBe('Lesson complete!');
     expect(r.tutorial.next()).toBe(true);
-    expect(view().lessonId).toBe('escape');
+    // the third beginner lesson is City Rumble's round blast: QUICK START is a City Rumble, so it comes before Junction Blast
+    expect(view().lessonId).toBe('rumble-blast');
     expect(JSON.parse(store.getItem(ACADEMY_KEY)!)).toEqual({ completed: ['place'], skipped: ['move'] });
   });
 
   it('progress is kept on this device: the Academy reopens at the first lesson not done yet', () => {
     const store = new MemoryStore();
-    store.setItem(ACADEMY_KEY, JSON.stringify({ completed: ['move', 'place'], skipped: ['escape'] }));
+    store.setItem(
+      ACADEMY_KEY,
+      JSON.stringify({ completed: ['move', 'place', 'rumble-blast'], skipped: ['escape'] }),
+    );
     const r = rig('streetBaller', store);
     r.tutorial.open();
     expect(view().lessonId).toBe('cross');
-    expect(view().completed).toEqual(['move', 'place']);
+    expect(view().completed).toEqual(['move', 'place', 'rumble-blast']);
     r.tutorial.resetProgress();
     expect(view().completed).toEqual([]);
     expect(JSON.parse(store.getItem(ACADEMY_KEY)!)).toEqual({ completed: [], skipped: [] });

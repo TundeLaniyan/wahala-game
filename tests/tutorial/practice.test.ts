@@ -26,6 +26,17 @@ import type { Rig } from './harness';
 const SOLUTIONS: Record<string, Act[]> = {
   move: [walk('right', 4), walk('right', 2), walk('up', 4), bump('right')],
   place: [walk('right', 4), place, walk('left', 3)],
+  // City Rumble's round blast: stand on the marker next to the diagonal dummy, run clear, then place one on your own and leave
+  'rumble-blast': [
+    walk('up', 2),
+    walk('right', 3),
+    place,
+    walk('left', 3),
+    untilEvent('generatorExploded'),
+    untilNoFlames,
+    place,
+    walk('up', 5),
+  ],
   escape: [
     walk('right', 2),
     place,
@@ -84,6 +95,8 @@ const SOLUTIONS: Record<string, Act[]> = {
     walk('up', 3),
     untilEvent('generatorExploded'),
     untilNoFlames,
+    place,
+    walk('up', 1),
     place,
     walk('up', 1),
     place,

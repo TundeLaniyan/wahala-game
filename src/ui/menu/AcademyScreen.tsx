@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { LESSONS, emptyProgress, loadProgress, resumeIndex, saveProgress } from '../../tutorial';
 import type { AcademyProgress } from '../../tutorial';
 import { commands } from '../../app/session';
+import { RulesBadge } from '../RulesBadge';
 import { PrimaryButton, ScreenFrame, SecondaryButton } from './Frame';
 import { ACADEMY_SECTIONS, sectionProgress, startSection, unsectionedLessons } from './academyModel';
 import type { AcademySectionId } from './academyModel';
@@ -151,7 +152,10 @@ export function AcademyScreen() {
                   >
                     <span className="mn-lesson-n">{i + 1}</span>
                     <span className="mn-lesson-text">
-                      <b>{l.title}</b>
+                      <b>
+                        {l.title}
+                        <RulesBadge rules={l.rules} />
+                      </b>
                       <small>{l.summary}</small>
                     </span>
                     {st !== 'new' && <em className={`mn-lesson-st ${st}`}>{STATUS_LABEL[st]}</em>}

@@ -20,7 +20,8 @@ export interface AcademySection {
 
 /**
  * The `quick` section (shown as BEGINNER, so it is never confused with the QUICK START match on Choose How to Play, decision
- * FU2-1) is the five Beginner lessons (everything a first match needs, which includes movement: lesson 1). The rest group
+ * FU2-1) is the Beginner lessons: the first three (move, place, City Rumble's round blast) are everything a first match needs,
+ * because QUICK START is a City Rumble; the other three teach Junction Blast. The rest group
  * the remaining lessons by topic. There is no separate Movement section because the Academy has no further movement
  * lessons; one is not invented.
  */
@@ -28,8 +29,8 @@ export const ACADEMY_SECTIONS: readonly AcademySection[] = [
   {
     id: 'quick',
     title: 'Beginner',
-    blurb: 'Five short lessons: everything your first match needs.',
-    lessons: ['move', 'place', 'escape', 'cross', 'safety'],
+    blurb: 'Three short lessons are all a first match needs; then Junction Blast basics.',
+    lessons: ['move', 'place', 'rumble-blast', 'escape', 'cross', 'safety'],
   },
   {
     id: 'generators',

@@ -338,22 +338,31 @@ export class OverlayViews implements View {
       }
     }
 
-    // --- Training Academy "go here" markers: a calm green tile with a ring breathing in and out
+    // --- Training Academy "go here" markers: a bright green tile, a ring breathing in and out and a ripple spreading out
+    // from it. On a phone one tile is only about 18 px, so the tile fill is strong and the ripple is what the eye catches.
     for (const m of info.markers ?? []) {
       const pulse = 0.5 + 0.5 * Math.sin(time * 4);
+      const ripple = (time * 0.9) % 1;
       this.fill.push({
         x: wx(m.x),
         z: wz(m.y),
         color: 0x3dff8a,
-        intensity: 0.22 + 0.14 * pulse,
-        scale: 0.92,
+        intensity: 0.38 + 0.22 * pulse,
+        scale: 0.96,
       });
       this.rings.push({
         x: wx(m.x),
         z: wz(m.y),
         color: 0x9dffc4,
-        intensity: 0.7 + 0.3 * pulse,
+        intensity: 0.85 + 0.15 * pulse,
         scale: 0.85 + 0.2 * pulse,
+      });
+      this.rings.push({
+        x: wx(m.x),
+        z: wz(m.y),
+        color: 0x3dff8a,
+        intensity: 0.75 * (1 - ripple),
+        scale: 1 + 0.9 * ripple,
       });
     }
 
