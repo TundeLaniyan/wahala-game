@@ -785,3 +785,18 @@
     padding: 4px 2px;
   }
 }
+
+/* Very short phones (740 x 360, 667 x 375): the pinned header and footer leave about 210 px for the middle. The goal
+   line repeats what the demo caption and the task already say, so it gives its place to the task instruction. */
+@media (max-height: 420px) {
+  .htp-panel .htp-objective {
+    display: none;
+  }
+}
+
+/* narrow phone panels (667 x 375, 740 x 360): the demo's three buttons share about 150 px, so Again and Pause show their icon only */
+@media (max-width: 760px) and (max-height: 420px) {
+  .htp-panel[data-mode='demo'] .htp-lbl {
+    display: none;
+  }
+}

@@ -30,8 +30,8 @@ export function FirstVisitCard() {
         <small className="mn-kicker">Welcome to</small>
         <h2 id="fv-title">WAHALA!</h2>
         <p>
-          New here? Learn to Play takes about three minutes: move, drop a generator and dodge a City Rumble
-          blast. You can skip it and come back any time.
+          New here? Learn to Play starts with three short lessons: move, drop a generator and dodge a City
+          Rumble blast. You can skip it and come back any time.
         </p>
         <div className="mn-firstvisit-actions">
           <PrimaryButton testId="first-visit-tutorial" autoFocus onClick={() => choose(true)}>

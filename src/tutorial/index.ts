@@ -12,7 +12,7 @@ export const COURSES: readonly Course[] = [
   {
     id: 'beginner',
     title: 'Beginner',
-    blurb: 'Your first match: move, place generators, City Rumble\'s round blast. Then Junction Blast basics.',
+    blurb: "Your first match: move, place generators, City Rumble's round blast. Then Junction Blast basics.",
   },
   { id: 'power', title: 'Power-ups', blurb: 'More generators, longer reach, Square Blast, protection.' },
   { id: 'tricks', title: 'Generator tricks', blurb: 'Kick, punch, disarm, walk through, remote.' },

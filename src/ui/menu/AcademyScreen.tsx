@@ -65,10 +65,10 @@ export function AcademyScreen() {
       actions={
         <PrimaryButton testId="academy-continue" autoFocus onClick={() => commands.openTutorial()}>
           {done === 0 && progress.skipped.length === 0
-            ? 'Start training'
+            ? 'Start learning'
             : allDone
-              ? 'Train again'
-              : 'Continue training'}
+              ? 'Learn again'
+              : 'Continue learning'}
         </PrimaryButton>
       }
     >

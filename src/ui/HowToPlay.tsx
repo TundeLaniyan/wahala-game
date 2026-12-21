@@ -174,9 +174,10 @@ function ActionRow({ view }: { view: TutorialView }) {
           type="button"
           className="btn small"
           data-testid="htp-replay"
+          aria-label="Watch the demo again"
           onClick={() => commands.tutorialReplay()}
         >
-          ⟲ Again
+          ⟲<span className="htp-lbl"> Again</span>
         </button>
         {!view.finished && (
           <button
@@ -184,9 +185,11 @@ function ActionRow({ view }: { view: TutorialView }) {
             className="btn small"
             data-testid="htp-pause"
             data-paused={paused}
+            aria-label={paused ? 'Play the demo' : 'Pause the demo'}
             onClick={() => commands.tutorialPause()}
           >
-            {paused ? '▶ Play' : 'II Pause'}
+            {paused ? '▶' : 'II'}
+            <span className="htp-lbl">{paused ? ' Play' : ' Pause'}</span>
           </button>
         )}
         <button

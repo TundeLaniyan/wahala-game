@@ -2,7 +2,7 @@
  * City Rumble blasts are round. Every other beginner lesson teaches Junction Blast (the plus), but the Home screen's
  * QUICK START is always a City Rumble, so a first-time player's first real match uses the disc: every tile inside a
  * radius (diagonals included) burns, and walls cast a shadow (`systems/blastShape.ts`, decisions RE-B1..B6). This
- * lesson runs on the real Free-for-All / Last Player Standing rules (`game: 'survival'` = the Rumble economy and the
+ * lesson runs on the real Last Player Standing rules (`game: 'survival'` = the same Rumble economy and the
  * radial blast); nothing is faked. It is the third beginner lesson, and finishing it is enough for a first match
  * (`readyAfter`).
  */
