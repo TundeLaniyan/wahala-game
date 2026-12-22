@@ -57,13 +57,13 @@ export function SectionList({ districtId }: { districtId: MissionId }) {
                     m.format === 'boss' ? commands.campaignBriefing(districtId) : commands.campaignBrief(m.id)
                   }
                 >
-                  {m.format === 'boss'
+                  {/* UR13: the map's footer button ("Start Oshodi" / "Continue story") opens this same briefing for the
+                      suggested mission, so that row says what it does, Briefing, instead of a second "Start" */}
+                  {m.format === 'boss' || (m.suggested && m.status !== 'cleared')
                     ? 'Briefing'
                     : m.status === 'cleared'
                       ? 'Replay'
-                      : m.suggested
-                        ? 'Start'
-                        : 'Play'}
+                      : 'Play'}
                 </SecondaryButton>
               </div>
             ))}

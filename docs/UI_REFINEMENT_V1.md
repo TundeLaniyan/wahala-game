@@ -5,6 +5,10 @@ three independent reviews of the menu audit (docs/WAHALA_COMPLETE_MENU_UX_AUDIT.
 artwork, the game modes and the menu architecture: no screen was rebuilt and none was added. No simulation, combat balance,
 campaign rule, multiplayer or art change. Not merged, not deployed.
 
+Review evidence is committed on this branch (not on any session branch): `docs/screenshots/ui-refinement/before`, `.../after` and the
+side-by-side sheets in `docs/screenshots/ui-refinement/comparison` (phone667 and phone844, before next to after). To try the
+branch on a real phone with your Mac as the server, see `docs/PHONE_TEST.md` (`npm run phone`).
+
 Every number below was measured in a real Chromium on the built app (`dist/`), not read from CSS. Screenshots: `docs/screenshots/ui-refinement/before`
 (the previous build) and `.../after` (this build), 21 menu steps each at 844x390, 740x360, 667x375 and desktop 1280x720.
 
@@ -20,6 +24,7 @@ Every number below was measured in a real Chromium on the built app (`dist/`), n
 | **Pause** (UR7) | Combat Test Lab (a development tool) was in every City Rumble Pause menu. | Hidden unless the page is opened with `?combatlab` (or `?testlab=1`). Functionality kept. |
 | **Home** (UR8) | PLAY and LEARN TO PLAY competed with QUICK START (teal ring, bright orange). | QUICK START is the one lit button and says "Instant 3-minute City Rumble · offline". CHOOSE MODE (was PLAY) and LEARN TO PLAY are plain; LEARN is the smallest. BREAK THE RING and LEARN TO PLAY are still one tap away. |
 | **Choose Mode** (UR10) | Two text cards; the difference in explosions was in a sentence. | Each card draws its blast shape (City Rumble: round; Junction Blast: a plus) with a label, a hover / focus lift, and the card for the current setting says "Selected". |
+| **Campaign map, two Start buttons** (UR13) | The mission row said "Start" and the pinned footer said "Start Oshodi" / "Continue story". | They are the same action for the suggested mission (both open that mission's briefing; the match starts from the briefing's START MISSION). The row now says "Briefing"; the footer stays the single primary action. For any other row the two differ (the row opens that mission, the footer jumps to the story's next one), and the footer also opens the interim story, the finale and the ending. Mission behaviour is unchanged. |
 | **First-visit card** (UR11) | See-through: the Home buttons read through its text. | Opaque panel. |
 
 All layout changes are in `max-height` queries (UR4), so desktop and portrait layouts are what they were.

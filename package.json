@@ -9,6 +9,7 @@
     "dev:online": "node scripts/dev-online.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "phone": "vite build && vite preview --host --port 4173 --strictPort",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
