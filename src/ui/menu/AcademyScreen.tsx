@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { LESSONS, emptyProgress, loadProgress, resumeIndex, saveProgress } from '../../tutorial';
 import type { AcademyProgress } from '../../tutorial';
 import { commands } from '../../app/session';
+import { RulesBadge } from '../RulesBadge';
 import { PrimaryButton, ScreenFrame, SecondaryButton } from './Frame';
 import { ACADEMY_SECTIONS, sectionProgress, startSection, unsectionedLessons } from './academyModel';
 import type { AcademySectionId } from './academyModel';
@@ -64,10 +65,10 @@ export function AcademyScreen() {
       actions={
         <PrimaryButton testId="academy-continue" autoFocus onClick={() => commands.openTutorial()}>
           {done === 0 && progress.skipped.length === 0
-            ? 'Start training'
+            ? 'Start learning'
             : allDone
-              ? 'Train again'
-              : 'Continue training'}
+              ? 'Learn again'
+              : 'Continue learning'}
         </PrimaryButton>
       }
     >
@@ -133,7 +134,8 @@ export function AcademyScreen() {
                 <span className="mn-test-sub">You + 2 bots</span>
               </SecondaryButton>
               <p className="mn-test-note">
-                Combat Test Lab: in a local City Rumble match, open Pause and scroll to Combat Test Lab.
+                Combat Test Lab (developers): open the game with ?combatlab, start a local City Rumble, then
+                open Pause.
               </p>
             </div>
           )}
@@ -151,7 +153,10 @@ export function AcademyScreen() {
                   >
                     <span className="mn-lesson-n">{i + 1}</span>
                     <span className="mn-lesson-text">
-                      <b>{l.title}</b>
+                      <b>
+                        {l.title}
+                        <RulesBadge rules={l.rules} />
+                      </b>
                       <small>{l.summary}</small>
                     </span>
                     {st !== 'new' && <em className={`mn-lesson-st ${st}`}>{STATUS_LABEL[st]}</em>}

@@ -23,8 +23,16 @@ import type { GameSettings, RumbleModeSetting } from './settings';
 export const QUICK_SMALL_ROSTER_SHARE = 0.3;
 export const QUICK_ROSTERS = [24, 32] as const;
 export type QuickRoster = (typeof QUICK_ROSTERS)[number];
-/** Share of Quick Starts that are Team Deathmatch; the rest are Free-for-All. */
+/** Share of Quick Starts that are Team Deathmatch when team Quick Starts are on; the rest are Free-for-All. */
 export const QUICK_TEAM_SHARE = 0.5;
+/**
+ * TEMPORARY (founder decision, UI refinement UR9): Quick Start is Free-for-All only. The 16 v 16 Team Deathmatch is not
+ * approved as a default first experience; the separately developed Squad Skirmish mode will replace it once approved.
+ * Set to `true` to bring the old 50 / 50 draw back. The ruleset is still DRAWN (and ignored) so the stage and the roster
+ * of any seed are exactly what they were before this change. Team Deathmatch itself is untouched and stays in PLAY >
+ * City Rumble.
+ */
+export const QUICK_TEAM_ENABLED = false;
 /** The match length in minutes (fixed). */
 export const QUICK_MATCH_MINUTES = 3;
 /** The bot level (fixed): the middle of the seven, labelled "Standard" in the menus. */
@@ -49,7 +57,8 @@ export function rollQuickPlan(seed: number): QuickPlan {
   const rng = createRng(seed);
   const arenas = quickArenaIds();
   const arenaId = arenas[Math.min(arenas.length - 1, Math.floor(nextFloat(rng) * arenas.length))]!;
-  const mode = nextFloat(rng) < QUICK_TEAM_SHARE ? 'team' : 'deathmatch';
+  const teamDraw = nextFloat(rng) < QUICK_TEAM_SHARE;
+  const mode = QUICK_TEAM_ENABLED && teamDraw ? 'team' : 'deathmatch';
   const fighters: GameSettings['rumbleCompetitors'] = nextFloat(rng) < QUICK_SMALL_ROSTER_SHARE ? 24 : 32;
   return { seed, arenaId, mode, fighters };
 }

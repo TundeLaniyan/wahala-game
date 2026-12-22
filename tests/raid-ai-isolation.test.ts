@@ -81,6 +81,8 @@ describe('RA1: everything but a raid is untouched by the raid AI', () => {
       disarm: 'de1f36d:4890/15a53bae',
       pass: 'b54b6f1e:3103/51e2ddd4',
       remote: 'c2092214:3096/ec359525',
+      // the lesson added by the tutorial audit (decision TU1); the 23 lessons above are bit for bit what they were
+      'rumble-blast': 'd495379a:6427/e822ce6c',
       melee: '3ac2fefe:5952/6925a5e',
       vehicle: 'e9d55936:6435/5ccff665',
       crush: 'db978699:4303/758c9861',

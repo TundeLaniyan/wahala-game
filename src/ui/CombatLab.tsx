@@ -11,6 +11,7 @@ import { commands } from '../app/session';
 import type { CombatLabHud } from '../app/hud';
 import { useGameStore } from '../app/store';
 import './combatLab.css';
+import { combatLabMenuVisible } from '../testlab/params';
 
 const LEVELS: readonly CombatLabLevel[] = [1, 2, 3, 4];
 
@@ -34,7 +35,7 @@ export function CombatLabChip({ lab }: { lab: CombatLabHud | null }) {
 /** The pause menu's level picker (local City Rumble only). Switching applies at once, the match is not restarted. */
 export function CombatLabPauseSection({ lab }: { lab: CombatLabHud | null }) {
   const selected = useGameStore((st) => st.combatLab);
-  if (!commands.combatLabAvailable()) return null;
+  if (!combatLabMenuVisible() || !commands.combatLabAvailable()) return null; // UR7: developer-only
   const level = selected; // the store follows every switch at once (the HUD snapshot may wait for the next frame)
   const st = lab?.stats ?? null;
   return (

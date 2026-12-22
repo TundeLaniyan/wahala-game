@@ -7,7 +7,7 @@
 }
 @media (max-height: 520px), (max-width: 760px) {
   .game-root.htp-on {
-    --htp-w: clamp(170px, 25vw, 220px);
+    --htp-w: clamp(180px, 28vw, 230px); /* UR3: was 25vw; the task text no longer wraps into a scroll */
   }
 }
 /* the canvas is a replaced element: it needs an explicit width (left/right alone keep its pixel size) */
@@ -718,4 +718,110 @@
 .htp-panel .btn.primary {
   background: linear-gradient(100deg, #ffb800, #e08700);
   color: #0b0e14;
+}
+
+/* ---------- pinned layout (tutorial UX audit): header and footer never scroll away ----------
+   Measured before this change on real phones (docs/WAHALA_COMPLETE_MENU_UX_AUDIT.md): at 844 x 390 the Skip
+   row was below the fold, at 740 x 360 and 667 x 375 Restart / Skip / Exit were out of reach without scrolling
+   the column, and the tap targets were 25-32 px high. The column is now three regions: the header, a scrolling
+   middle (goal, tabs, instruction, tasks, tips) and a footer with the action rows, all >= 44 px tall. */
+.htp-panel {
+  overflow: hidden;
+  gap: 0;
+  padding-bottom: 0;
+}
+.htp-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 9px 2px 8px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4d55 transparent;
+}
+.htp-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 0 max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 184, 0, 0.3);
+  background: #11151d;
+}
+.htp-foot .btn,
+.htp-head .htp-menu,
+.htp-head .htp-exit {
+  min-height: 44px;
+}
+.htp-head .htp-exit,
+.htp-head .htp-menu {
+  min-width: 44px;
+  justify-content: center;
+}
+.htp-foot .htp-nav .btn:first-child {
+  flex: 0 0 52px;
+}
+.htp-grow2 {
+  flex: 1.6;
+}
+@media (max-height: 520px), (max-width: 760px) {
+  .htp-panel {
+    padding-bottom: 0;
+  }
+  .htp-scroll {
+    gap: 6px;
+    padding-top: 6px;
+  }
+  .htp-foot {
+    gap: 4px;
+    padding-top: 5px;
+  }
+  .htp-foot .htp-row .btn {
+    font-size: 0.74rem;
+    padding: 4px 2px;
+  }
+}
+
+/* Very short phones (740 x 360, 667 x 375): the pinned header and footer leave about 210 px for the middle. The goal
+   line repeats what the demo caption and the task already say, so it gives its place to the task instruction. */
+@media (max-height: 420px) {
+  .htp-panel .htp-objective {
+    display: none;
+  }
+  /* UR3: the task instruction is the one thing the learner must read, so its neighbours shrink first */
+  .htp-panel .htp-titles small {
+    letter-spacing: 0.04em;
+    font-size: 0.64rem;
+  }
+  .htp-panel .htp-titles h2 {
+    font-size: 1rem;
+  }
+  .htp-panel .htp-tabs button {
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .htp-panel .htp-more > summary {
+    padding-block: 0;
+  }
+  .htp-panel .htp-row .btn {
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    padding-inline: 2px;
+  }
+  .htp-panel .htp-instruction .htp-step {
+    display: inline-block;
+    margin: 0 6px 0 0;
+    vertical-align: 1px;
+  }
+}
+
+/* narrow phone panels (667 x 375, 740 x 360): the demo's three buttons share about 150 px, so Again and Pause show their icon only */
+@media (max-width: 760px) and (max-height: 420px) {
+  .htp-panel[data-mode='demo'] .htp-lbl {
+    display: none;
+  }
 }

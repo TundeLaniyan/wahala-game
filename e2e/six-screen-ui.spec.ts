@@ -114,6 +114,10 @@ test.describe('Six-screen UI', () => {
       expect(bq.height, `QUICK START taller than ${id}`).toBeGreaterThan(b.height);
     await expect(page.getByTestId('home-quick')).toContainText('QUICK START');
     await expect(page.getByTestId('home-campaign')).toContainText('BREAK THE RING');
+    // UR8: the second button is CHOOSE MODE (was PLAY), and Quick Start says what it is
+    await expect(page.getByTestId('home-play')).toContainText('CHOOSE MODE');
+    await expect(page.getByTestId('home-quick')).toContainText(/3-minute City Rumble/i);
+    expect(ba.height, 'Learn to Play is the quietest button').toBeLessThan(bp.height);
     await page.screenshot({ path: `${SHOTS}/${info.project.name}-six-01-home.png` });
 
     await press(page, 'home-academy', touch);
@@ -180,6 +184,10 @@ test.describe('Six-screen UI', () => {
     await expect(page.getByTestId('menu-play')).toContainText(
       'Open 3D arenas. Generators, special attacks and rival fighters.',
     );
+    // UR10: each card draws its blast shape and the selected one is marked
+    await expect(page.getByTestId('blast-rumble')).toContainText('Radial blast');
+    await expect(page.getByTestId('blast-classic')).toContainText('Cross blast');
+    await expect(page.locator('.mn-play-card[data-selected="true"]')).toHaveCount(1);
     await expect(page.getByTestId('menu-play')).not.toContainText(/story campaign/i);
     await expect(page.getByTestId('home-campaign')).toHaveCount(0);
     await page.setViewportSize(
@@ -190,7 +198,7 @@ test.describe('Six-screen UI', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Quick Start is an offline City Rumble drawn at random (24 or 32 fighters, Standard bots, 3 minutes), saved preferences untouched', async ({
+  test('Quick Start is an offline City Rumble, Free-for-All only for now (UR9; random stage, 24 or 32 fighters, Standard bots, 3 minutes), saved preferences untouched', async ({
     page,
   }, info) => {
     test.skip(info.project.name !== 'desktop', 'the match itself is the same on every device');
@@ -224,7 +232,7 @@ test.describe('Six-screen UI', () => {
     // a genuine City Rumble match: a Rumble stage, a respawn ruleset, 24 or 32 fighters, 3:00, the stadium camera
     const plan = (await page.evaluate(() => (window as never as Debug).__WAHALA__.quickPlan()))!;
     expect([24, 32]).toContain(plan.fighters);
-    expect(['deathmatch', 'team']).toContain(plan.mode);
+    expect(plan.mode).toBe('deathmatch'); // UR9: Team Deathmatch is switched off in Quick Start until Squad Skirmish is approved
     expect(await live(page)).toEqual({
       arenaId: plan.arenaId,
       game: plan.mode,
@@ -324,6 +332,62 @@ test.describe('Six-screen UI', () => {
     expect(await page.evaluate(() => (window as never as { __netProbe: string[] }).__netProbe)).toEqual([]);
     expect(sockets).toEqual([]);
     expect(outside, 'requests to any other origin').toEqual([]);
+  });
+
+  test('Results: Rematch, Change Setup and Main Menu are in view without scrolling on the three short phone sizes (UR1)', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the viewport sizes are set here');
+    test.setTimeout(240_000);
+    const errors = watchErrors(page);
+    await open(page, '&noattract&nobots&quickplan=rumbleOjuelegba:deathmatch:8');
+    await page.getByTestId('home-quick').click();
+    await inMatch(page);
+    await page.evaluate(() => {
+      const w = (
+        window as never as {
+          __WAHALA__: {
+            getState(): { players: { id: number; alive: boolean }[] };
+            stepTicks(n: number): void;
+            controller(): { finishSkip?(): void };
+          };
+        }
+      ).__WAHALA__;
+      for (const p of w.getState().players) if (p.id !== 0) p.alive = false;
+      w.stepTicks(5);
+      w.controller().finishSkip?.();
+    });
+    await expect(page.getByTestId('results')).toBeVisible({ timeout: 60_000 });
+    for (const [width, height] of [
+      [844, 390],
+      [740, 360],
+      [667, 375],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await settled(page);
+      const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
+      const [rematch, setup, menu] = [await box('rematch'), await box('to-title'), await box('results-home')];
+      for (const [name, b] of [
+        ['rematch', rematch],
+        ['to-title', setup],
+        ['results-home', menu],
+      ] as const) {
+        expect(b.y + b.height, `${name} bottom at ${width}x${height}`).toBeLessThanOrEqual(height);
+        expect(b.y, `${name} top at ${width}x${height}`).toBeGreaterThanOrEqual(0);
+        expect(b.height, `${name} touch height at ${width}x${height}`).toBeGreaterThanOrEqual(44);
+      }
+      expect(rematch.width, `Rematch is the dominant button at ${width}x${height}`).toBeGreaterThan(
+        Math.max(setup.width, menu.width),
+      );
+      const scroll = await page.evaluate(() => {
+        const o = document.querySelector('[data-testid="results"]') as HTMLElement;
+        return o.scrollHeight - o.clientHeight;
+      });
+      expect(scroll, `the results screen itself does not scroll at ${width}x${height}`).toBeLessThanOrEqual(
+        1,
+      );
+    }
+    expect(errors).toEqual([]);
   });
 
   test('Quick Start: rapid taps start exactly one match', async ({ page }, info) => {
@@ -432,6 +496,29 @@ test.describe('Six-screen UI', () => {
     await expect(page.getByTestId('campaign-progress-text')).toContainText('of 6 districts cleared');
     await expectReachable(page, 'campaign-continue', 'campaign');
     await expect(page.getByTestId('campaign-continue')).toContainText('Continue story');
+    // UR2: on the three short phone sizes the map, the district card and the primary action share one screen
+    if (info.project.name === 'desktop') {
+      for (const [width, height] of [
+        [844, 390],
+        [740, 360],
+        [667, 375],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await settled(page);
+        await expectReachable(page, 'campaign-continue', `campaign ${width}x${height}`);
+        await expect(page.getByTestId('district-card')).toBeVisible();
+        const map = (await page.locator('.cp-map').boundingBox())!;
+        expect(map.y + map.height, `map bottom at ${width}x${height}`).toBeLessThanOrEqual(height);
+        expect(map.x + map.width, `map right at ${width}x${height}`).toBeLessThanOrEqual(width);
+        const scroll = await page.evaluate(() => {
+          const b = document.querySelector('.cp-map-screen .mn-body') as HTMLElement;
+          return b.scrollHeight - b.clientHeight;
+        });
+        expect(scroll, `the campaign body does not scroll at ${width}x${height}`).toBeLessThanOrEqual(1);
+      }
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await settled(page);
+    }
     await page.screenshot({ path: `${SHOTS}/${info.project.name}-six-04-campaign.png` });
     // the save is the campaign's own (one store), and survives a reload
     const before = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('campaign')));

@@ -32,7 +32,7 @@ export const MELEE: Lesson = {
   facts: [
     "Tap B with an opponent on a tile next to you: your character's hit. Street Baller throws a fast Punch (a brief daze), Lekki Boy a slower Daze Punch (a long one), Campus Queen a Shove that pushes two tiles.",
     'It needs a moment to start and a few seconds to recharge, and the same rival cannot be hit twice in a row. B never hits a teammate.',
-    'A hit never knocks anyone out by itself, but a shove into a blast does.',
+    'A hit never knocks anyone out by itself, but a shove into a blast does. Your generators do the eliminating: a hit only controls a rival (holds, staggers or pushes them) so a blast can reach them.',
   ],
   controls: ['move', 'special'],
   demo: {

@@ -581,7 +581,8 @@ let warmingArena: () => string | null = () => null;
 export const commands = {
   /**
    * Home, QUICK START: one tap, an offline City Rumble match drawn at random (decision QS1): one of the seven stages,
-   * Free-for-All or Team Deathmatch, 24 or 32 fighters, Standard bots, three minutes. The draw is made here, once; the
+   * Free-for-All, 24 or 32 fighters, Standard bots, three minutes. Team Deathmatch is switched off for now (UR9, until
+   * Squad Skirmish is approved: `QUICK_TEAM_ENABLED`). The draw is made here, once; the
    * loading screen, the match and a retry all use it. The saved match, audio, controls and graphics preferences stay as they were.
    */
   startQuickMatch(
@@ -873,6 +874,14 @@ export const commands = {
   tutorialPrev: (): void => tutorial?.prev(),
   tutorialPause: (): void => tutorial?.togglePause(),
   tutorialCharacter: (c: CharacterId): void => tutorial?.setCharacter(c),
+  /**
+   * Learn to Play -> a first match (the PLAY A MATCH off-ramp after the lesson flagged `readyAfter`): leaves the lesson and
+   * starts the same offline City Rumble draw as Home's QUICK START. Nothing is saved or changed by the lesson.
+   */
+  playFirstMatch(): void {
+    commands.exitTutorial();
+    commands.startQuickMatch();
+  },
   exitTutorial(): void {
     audio.playUi('back');
     renderer?.setCameraView(useGameStore.getState().settings.cameraView);

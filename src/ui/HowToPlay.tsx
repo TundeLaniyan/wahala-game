@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CHARACTERS, SKILL_DEFS } from '../sim';
 import type { CharacterId } from '../sim';
 import { COURSES, LESSONS, resolveHint } from '../tutorial';
@@ -7,6 +7,7 @@ import { portraitUrl } from '../assets/portraits';
 import { commands } from '../app/session';
 import { useGameStore } from '../app/store';
 import type { TutorialView } from '../app/store';
+import { RulesBadge } from './RulesBadge';
 import { legendRows } from './howToPlayControls';
 import type { LegendDevice } from './howToPlayControls';
 import './HowToPlay.css';
@@ -73,50 +74,59 @@ export function HowToPlay() {
             type="button"
             className="htp-exit"
             data-testid="htp-exit"
-            aria-label="Exit the Academy"
+            aria-label="Exit the lesson"
             onClick={() => commands.exitTutorial()}
           >
             ✕
           </button>
         </header>
-        <div className="htp-titles">
-          <small className="htp-course">{course.title}</small>
-          <h2 data-testid="htp-title">{lesson.title}</h2>
+        <div className="htp-scroll" data-testid="htp-scroll">
+          <div className="htp-titles">
+            <small className="htp-course">
+              {course.title}
+              <RulesBadge rules={lesson.rules} />
+            </small>
+            <h2 data-testid="htp-title">{lesson.title}</h2>
+          </div>
+          <p className="htp-objective" data-testid="htp-objective">
+            <b>Goal</b> {lesson.objective}
+          </p>
+          <div className="htp-tabs" role="tablist" aria-label="Lesson step">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view.mode === 'demo'}
+              data-testid="htp-watch"
+              onClick={() => commands.tutorialWatch()}
+            >
+              ① Watch
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view.mode === 'practice'}
+              data-testid="htp-practice"
+              onClick={() => commands.tutorialPractice()}
+            >
+              ② Your turn
+            </button>
+          </div>
+          {view.mode === 'demo' ? <DemoBody view={view} /> : <PracticeBody view={view} />}
+          <details className="htp-more" open={!shortScreen()}>
+            <summary>Tips & controls</summary>
+            <ul className="htp-facts">
+              {lesson.facts.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+            <Legend controls={lesson.controls} />
+          </details>
         </div>
-        <p className="htp-objective" data-testid="htp-objective">
-          <b>Goal</b> {lesson.objective}
-        </p>
-        <div className="htp-tabs" role="tablist" aria-label="Lesson step">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view.mode === 'demo'}
-            data-testid="htp-watch"
-            onClick={() => commands.tutorialWatch()}
-          >
-            ① Watch
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view.mode === 'practice'}
-            data-testid="htp-practice"
-            onClick={() => commands.tutorialPractice()}
-          >
-            ② Your turn
-          </button>
-        </div>
-        {view.mode === 'demo' ? <DemoBody view={view} /> : <PracticeBody view={view} />}
-        <LessonNav view={view} />
-        <details className="htp-more" open={!shortScreen()}>
-          <summary>Tips & controls</summary>
-          <ul className="htp-facts">
-            {lesson.facts.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
-          <Legend controls={lesson.controls} />
-        </details>
+        {/* pinned: Restart / Pause / Skip / Next are always on screen, however short the phone (tap targets >= 44 px) */}
+        <footer className="htp-foot" data-testid="htp-foot">
+          <ActionRow view={view} />
+          <LessonNav view={view} />
+        </footer>
       </aside>
       {listOpen && <LessonList view={view} onClose={() => setListOpen(false)} />}
     </>
@@ -150,14 +160,24 @@ function DemoBody({ view }: { view: TutorialView }) {
           <i key={i} className={i < view.beat || view.finished ? 'done' : i === view.beat ? 'on' : ''} />
         ))}
       </div>
+    </div>
+  );
+}
+
+/** The pinned first row of the footer: replay / pause, and (in a demo) the way into the practice. */
+function ActionRow({ view }: { view: TutorialView }) {
+  const paused = useGameStore((s) => s.paused);
+  if (view.mode === 'demo') {
+    return (
       <div className="htp-row">
         <button
           type="button"
           className="btn small"
           data-testid="htp-replay"
+          aria-label="Watch the demo again"
           onClick={() => commands.tutorialReplay()}
         >
-          ⟲ Again
+          ⟲<span className="htp-lbl"> Again</span>
         </button>
         {!view.finished && (
           <button
@@ -165,20 +185,46 @@ function DemoBody({ view }: { view: TutorialView }) {
             className="btn small"
             data-testid="htp-pause"
             data-paused={paused}
+            aria-label={paused ? 'Play the demo' : 'Pause the demo'}
             onClick={() => commands.tutorialPause()}
           >
-            {paused ? '▶ Play' : 'II Pause'}
+            {paused ? '▶' : 'II'}
+            <span className="htp-lbl">{paused ? ' Play' : ' Pause'}</span>
           </button>
         )}
+        <button
+          type="button"
+          className={`btn small htp-grow2${view.finished ? ' primary' : ''}`}
+          data-testid="htp-try"
+          onClick={() => commands.tutorialPractice()}
+        >
+          {view.finished ? 'Your turn ▶' : 'Skip demo ▶'}
+        </button>
       </div>
+    );
+  }
+  return (
+    <div className="htp-row">
       <button
         type="button"
-        className={`btn small htp-wide${view.finished ? ' green' : ''}`}
-        data-testid="htp-try"
-        onClick={() => commands.tutorialPractice()}
+        className="btn small"
+        data-testid="htp-restart"
+        onClick={() => commands.tutorialReplay()}
       >
-        {view.finished ? 'Your turn ▶' : 'Skip demo: try it ▶'}
+        ⟲ Restart
       </button>
+      {view.practice?.complete && LESSONS[view.lesson]?.readyAfter ? (
+        <button
+          type="button"
+          className="btn small primary htp-grow2"
+          data-testid="htp-play-match"
+          onClick={() => commands.playFirstMatch()}
+        >
+          Play a match ▶
+        </button>
+      ) : (
+        <PauseButton />
+      )}
     </div>
   );
 }
@@ -187,6 +233,13 @@ function PracticeBody({ view }: { view: TutorialView }) {
   const p = view.practice;
   const device = useHintDevice();
   useGameStore((s) => s.portraitsVersion);
+  // UR3: on a very short phone the title and tabs above may push a long task instruction below the fold of the scroll
+  // area: when a task starts, bring the instruction into view (a no-op when it already fits)
+  const instructionRef = useRef<HTMLParagraphElement>(null);
+  const taskKey = p ? `${view.run}-${p.current}` : '';
+  useEffect(() => {
+    instructionRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [taskKey]);
   if (!p) return null;
   const rows = legendRows();
   const instruction = resolveHint(p.instruction, rows, device);
@@ -200,13 +253,16 @@ function PracticeBody({ view }: { view: TutorialView }) {
     >
       {p.complete ? (
         <p className="htp-success" data-testid="htp-complete" role="status">
-          ★ Lesson complete! Play on, or go to the next lesson.
+          {LESSONS[view.lesson]?.readyAfter
+            ? '★ Lesson complete! That is enough for a first match: play one now, or keep learning.'
+            : '★ Lesson complete! Play on, or go to the next lesson.'}
         </p>
       ) : (
         <p
           className="htp-instruction"
           data-testid="htp-instruction"
           aria-live="polite"
+          ref={instructionRef}
           key={`${view.run}-${p.current}`}
         >
           <b className="htp-step">
@@ -268,17 +324,6 @@ function PracticeBody({ view }: { view: TutorialView }) {
           ))}
         </div>
       )}
-      <div className="htp-row">
-        <button
-          type="button"
-          className="btn small"
-          data-testid="htp-restart"
-          onClick={() => commands.tutorialReplay()}
-        >
-          ⟲ Restart
-        </button>
-        <PauseButton />
-      </div>
     </div>
   );
 }
@@ -423,7 +468,7 @@ function LessonList({ view, onClose }: { view: TutorialView; onClose: () => void
     >
       <div className="card htp-list" onClick={(e) => e.stopPropagation()} onMouseDown={keepFocusOnGame}>
         <div className="htp-list-head">
-          <h2>Training Academy</h2>
+          <h2>Learn to Play</h2>
           <button type="button" className="btn small" data-testid="htp-list-close" onClick={onClose}>
             Close
           </button>
@@ -445,6 +490,7 @@ function LessonList({ view, onClose }: { view: TutorialView; onClose: () => void
                     </span>
                     <span className="htp-lname">
                       {l.title}
+                      <RulesBadge rules={l.rules} />
                       <small>{l.summary}</small>
                     </span>
                     <button

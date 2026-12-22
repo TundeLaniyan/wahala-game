@@ -307,27 +307,29 @@ function ClassicResults({ hud, summary }: { hud: HudSnapshot; summary: MatchSumm
           </div>
         </div>
       )}
-      <table className="mn-standings" data-testid="standings">
-        <thead>
-          <tr>
-            <th className="nm">Fighter</th>
-            <th>Result</th>
-            <th title="Eliminations">KOs</th>
-          </tr>
-        </thead>
-        <tbody>
-          {classicStandings(hud, summary).map((p) => (
-            <tr key={p.id} className={p.isLocal ? 'me' : ''}>
-              <td className="nm">
-                <i style={{ background: playerCss(p.slot, -1) }} />
-                {p.isLocal ? 'YOU' : p.name} <small>{CHARACTERS[p.characterId].name}</small>
-              </td>
-              <td>{p.winner ? 'Winner' : p.alive ? 'Standing' : 'Out'}</td>
-              <td>{p.kills}</td>
+      <div className="rr-scroll">
+        <table className="mn-standings" data-testid="standings">
+          <thead>
+            <tr>
+              <th className="nm">Fighter</th>
+              <th>Result</th>
+              <th title="Eliminations">KOs</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {classicStandings(hud, summary).map((p) => (
+              <tr key={p.id} className={p.isLocal ? 'me' : ''}>
+                <td className="nm">
+                  <i style={{ background: playerCss(p.slot, -1) }} />
+                  {p.isLocal ? 'YOU' : p.name} <small>{CHARACTERS[p.characterId].name}</small>
+                </td>
+                <td>{p.winner ? 'Winner' : p.alive ? 'Standing' : 'Out'}</td>
+                <td>{p.kills}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

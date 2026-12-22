@@ -5,7 +5,15 @@
  * controls and graphics preferences are not part of what it overrides.
  */
 import { describe, expect, it } from 'vitest';
-import { ARENAS, RUMBLE_ARENA_IDS, STANDARD_ARENA_IDS, assignTeams, createGame } from '../../src/sim';
+import {
+  ARENAS,
+  RUMBLE_ARENA_IDS,
+  STANDARD_ARENA_IDS,
+  assignTeams,
+  createGame,
+  createRng,
+  nextFloat,
+} from '../../src/sim';
 import { runMatch } from '../../src/ai/headless';
 import { DEFAULT_GAME_SETTINGS, PREFERENCE_KEYS, sanitizeSettings } from '../../src/app/settings';
 import type { GameSettings } from '../../src/app/settings';
@@ -17,6 +25,7 @@ import {
   QUICK_MATCH_MINUTES,
   QUICK_ROSTERS,
   QUICK_SMALL_ROSTER_SHARE,
+  QUICK_TEAM_ENABLED,
   QUICK_TEAM_SHARE,
   quickArenaIds,
   quickMatchPatch,
@@ -84,11 +93,21 @@ describe('the draw (rollQuickPlan)', () => {
     for (const n of count.values()) expect(Math.abs(n / SEEDS.length - 1 / 7)).toBeLessThan(0.03);
   });
 
-  it('is Free-for-All about half the time and Team Deathmatch the rest, and nothing else', () => {
+  it('is always Free-for-All while Team Deathmatch is switched off (UR9), and the stage and roster of a seed did not move', () => {
+    expect(QUICK_TEAM_ENABLED).toBe(false);
     const modes = SEEDS.map((s) => rollQuickPlan(s).mode);
-    expect(new Set(modes)).toEqual(new Set(['deathmatch', 'team']));
-    const team = modes.filter((m) => m === 'team').length / SEEDS.length;
-    expect(Math.abs(team - QUICK_TEAM_SHARE)).toBeLessThan(0.03);
+    expect(new Set(modes)).toEqual(new Set(['deathmatch']));
+    // the ruleset draw is still taken (and ignored), so the draws that follow it are the ones the 50/50 version made
+    for (const seed of SEEDS.slice(0, 200)) {
+      const rng = createRng(seed);
+      const arenas = quickArenaIds();
+      const arena = arenas[Math.min(arenas.length - 1, Math.floor(nextFloat(rng) * arenas.length))]!;
+      nextFloat(rng);
+      const fighters = nextFloat(rng) < QUICK_SMALL_ROSTER_SHARE ? 24 : 32;
+      expect(rollQuickPlan(seed)).toMatchObject({ arenaId: arena, fighters });
+    }
+    // the intended share is kept for when team Quick Starts come back
+    expect(QUICK_TEAM_SHARE).toBe(0.5);
   });
 
   it('is 24 fighters 30 % of the time and 32 fighters 70 %, never another size, never fewer', () => {
@@ -98,9 +117,9 @@ describe('the draw (rollQuickPlan)', () => {
     expect(Math.abs(small - QUICK_SMALL_ROSTER_SHARE)).toBeLessThan(0.03);
   });
 
-  it('draws the three things independently (every combination of ruleset and roster occurs)', () => {
-    const combos = new Set(SEEDS.map((s) => `${rollQuickPlan(s).mode}/${rollQuickPlan(s).fighters}`));
-    expect(combos.size).toBe(4);
+  it('still draws the stage and the roster independently (both sizes occur on every stage)', () => {
+    const combos = new Set(SEEDS.map((s) => `${rollQuickPlan(s).arenaId}/${rollQuickPlan(s).fighters}`));
+    expect(combos.size).toBe(14);
   });
 });
 

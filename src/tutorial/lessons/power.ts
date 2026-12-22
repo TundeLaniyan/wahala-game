@@ -21,7 +21,7 @@ export const MULTIPLE: Lesson = {
   summary: 'Two generators at once, and chain reactions.',
   objective: 'Collect an Extra Socket, place two generators in a line and set off a chain reaction.',
   facts: [
-    'Extra Socket: +1 generator on the floor at the same time (up to 6).',
+    'Extra Socket: +1 generator on the floor at the same time (Junction Blast: up to 6. City Rumble: you start with 2 and can reach 3).',
     'The counter at the bottom shows generators down / generators allowed.',
     'Fire that reaches another generator sets it off at once: a chain reaction.',
   ],
@@ -107,7 +107,7 @@ export const RANGE: Lesson = {
   summary: 'More reach on every arm.',
   objective: 'Collect two Petrol Top-Ups, then break a crate 3 or more tiles away from your generator.',
   facts: [
-    'Petrol Top-Up: +1 tile on every arm of your blast (up to 8).',
+    'Petrol Top-Up: +1 tile of reach (Junction Blast: on every arm of the plus, up to 8. City Rumble: a bigger circle, up to 5).',
     'Power Diesel (rare): the fire goes as far as it can, until concrete or a crate.',
     'The number by the petrol can at the bottom is your current reach. Longer reach means running further!',
   ],

@@ -5,25 +5,25 @@ exports[`the draw (rollQuickPlan) > pins the draw for fixed seeds (a change of t
   {
     "arenaId": "rumbleLagosIsland",
     "fighters": 32,
-    "mode": "team",
+    "mode": "deathmatch",
     "seed": 1,
   },
   {
     "arenaId": "rumbleLekki",
     "fighters": 24,
-    "mode": "team",
+    "mode": "deathmatch",
     "seed": 2,
   },
   {
     "arenaId": "rumbleLekki",
     "fighters": 32,
-    "mode": "team",
+    "mode": "deathmatch",
     "seed": 3,
   },
   {
     "arenaId": "rumbleEbuteMetta",
     "fighters": 24,
-    "mode": "team",
+    "mode": "deathmatch",
     "seed": 4,
   },
   {
@@ -35,7 +35,7 @@ exports[`the draw (rollQuickPlan) > pins the draw for fixed seeds (a change of t
   {
     "arenaId": "rumbleFadeyi",
     "fighters": 32,
-    "mode": "team",
+    "mode": "deathmatch",
     "seed": 6,
   },
 ]
