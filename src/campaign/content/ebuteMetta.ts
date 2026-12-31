@@ -72,7 +72,7 @@ export const EBUTE_METTA_BOSS: BossDef = {
       speaker: 'MAMA PUT',
       text: 'Ebute-Metta yard, my dear. Old station, new masters. Ikenna Wayside keeps the timetable: you do not move unless he allows.',
     },
-    keeper('You are four minutes early, miss. I do not receive early guests.'),
+    keeper('You are four minutes early. I do not receive early guests.'),
     {
       speaker: 'RADIO',
       text: 'Dispatch switches are live only inside timed windows. Outside the window, a hit does nothing.',
@@ -81,7 +81,7 @@ export const EBUTE_METTA_BOSS: BossDef = {
       'A train that leaves late costs the Chairman money. A train that leaves early costs me my position.',
     ),
     keeper('So I will tell you how this ends, and the minute it ends. You will not like the minute.'),
-    chairman('Ikenna, be gentle. She has come a long way on foot.'),
+    chairman('Ikenna, be gentle. Our guest has come a long way on foot.'),
     keeper('Of course, Chairman. All stations: the next departure is in thirty seconds.'),
   ],
   defeatSequence: [

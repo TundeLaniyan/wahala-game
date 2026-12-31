@@ -40,7 +40,7 @@ export const PROLOGUE: StoryLine[] = [
   },
   {
     speaker: 'NARRATOR',
-    text: 'Behind it all runs a quiet network the street calls the Ring: park dispatch, parts supply, junction passage, rail timetables, the paperwork, the standby power. Each link has a man who thinks he is untouchable.',
+    text: 'Behind it all runs a quiet network the street calls the Ring: park dispatch, parts supply, junction passage, rail timetables, the paperwork, the standby power. Each link has a keeper who thinks they are untouchable.',
   },
   {
     speaker: 'UNKNOWN NUMBER',
