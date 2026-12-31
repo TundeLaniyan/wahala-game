@@ -88,5 +88,5 @@ export function mediaFactory(opts: { pitch?: boolean; broken?: (src: string) => 
   };
 }
 
-/** The track id an element streams (`.../pixabay_123.mp3` -> `pixabay_123`). */
+/** The track id an element streams (`.../dist_lekki.mp3` -> `dist_lekki`). */
 export const trackOf = (e: FakeMediaElement): string => /([A-Za-z0-9_-]+)\.mp3$/.exec(e.src)?.[1] ?? '';

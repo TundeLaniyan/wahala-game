@@ -2,9 +2,9 @@
  * Guards the founder's decisions on shipped audio:
  *  - the synthetic Afrobeats music, the Kokoro TTS Pidgin voices and the generated Lagos ambience beds of
  *    the `claude/wahala-lagos-audio` branch were REJECTED and may never come back;
- *  - the music is the founder's approved Pixabay tracks, listed below by id and in public/audio/music/manifest.json,
- *    plus the founder-approved WAHALA! originals (seven district songs and the Lagos No Dey Sleep menu / boss music
- *    and result stingers, approved 2026-11-25, decision AU4), listed in ORIGINAL_MUSIC and ORIGINAL_STINGS below;
+ *  - the ONLY music is the founder-approved WAHALA! originals (seven district songs and the Lagos No Dey Sleep menu /
+ *    boss music and result stingers, approved 2026-11-25, final configuration 2026-12-31, decisions AU4 and RC29),
+ *    listed in ORIGINAL_MUSIC and ORIGINAL_STINGS below; the former Pixabay tracks may not come back to public/;
  *  - the voices are the founder's approved Gemini TTS clips (2026-10-24), imported by
  *    tools/audio/voices/import_voices.py and listed in public/audio/voices/recorded.json; the rejected
  *    conductor recordings (conductor_cms_01) may never ship.
@@ -22,29 +22,6 @@ const ROOT = join(__dirname, '../..');
 const AUDIO = join(ROOT, 'public/audio');
 const json = <T>(rel: string): T => JSON.parse(readFileSync(join(AUDIO, rel), 'utf8')) as T;
 
-/** The founder's approved Pixabay tracks (Pixabay Content License): page id -> source page. */
-const APPROVED: Record<string, string> = {
-  pixabay_569473: 'https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/',
-  pixabay_573648: 'https://pixabay.com/music/modern-jazz-afrobeat-instrumental-summer-groove-573648/',
-  pixabay_588999: 'https://pixabay.com/music/afrobeat-afrobeat-afro-beat-588999/',
-  pixabay_491433: 'https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/',
-  pixabay_439622: 'https://pixabay.com/music/afrobeat-afrobeat-afro-beat-439622/',
-  pixabay_491432: 'https://pixabay.com/music/beats-afrobeat-afro-beat-2-491432/',
-  pixabay_496406: 'https://pixabay.com/music/afrobeat-afrobeat-afro-beat-496406/',
-  pixabay_406552: 'https://pixabay.com/music/afrobeat-pause-406552/',
-  pixabay_540950: 'https://pixabay.com/music/afrobeat-afro-beat-afrobeat-instrumental-540950/',
-  pixabay_504898: 'https://pixabay.com/music/electronic-afrobeat-afro-beat-504898/',
-  pixabay_601035:
-    'Pixabay track 601035 by dmsoundworks (founder download; exact page URL not reachable from the build environment)',
-  pixabay_554543:
-    'Pixabay track 554543 by rediskasound (founder download; exact page URL not reachable from the build environment)',
-  pixabay_455231:
-    'Pixabay track 455231 by ruslansikunov (founder download; exact page URL not reachable from the build environment)',
-  pixabay_515507:
-    'Pixabay track 515507 by solarflex (founder download; exact page URL not reachable from the build environment)',
-  pixabay_623364:
-    'Pixabay track 623364 by sonican (founder download; exact page URL not reachable from the build environment)',
-};
 /** The seven district songs (founder-approved 2026-11-25): family -> the City Rumble arena that plays it. */
 const DISTRICT_ARENA: Record<string, string> = {
   ojuelegba: 'rumbleOjuelegba',
@@ -80,7 +57,7 @@ function walk(dir: string): string[] {
 }
 
 describe('rejected generated audio stays disabled', () => {
-  it('the only audio files under public/audio are approved Pixabay tracks and the listed, approved voice clips', () => {
+  it('the only audio files under public/audio are the approved WAHALA! originals and the listed, approved voice clips', () => {
     const audioFiles = walk(AUDIO)
       .map((p) => relative(AUDIO, p).split('\\').join('/'))
       // public/audio/candidates/ is the git-ignored local staging area for UNAPPROVED audition files
@@ -90,14 +67,15 @@ describe('rejected generated audio stays disabled', () => {
     const voiceClips = json<{ clips: { file: string }[] }>('voices/recorded.json').clips.map(
       (c) => `voices/recorded/${c.file}`,
     );
-    // each approved track may also ship its Data Saver re-encode (docs/MOBILE_PERFORMANCE.md): same track, lower bitrate
+    // each approved track also ships its Data Saver re-encode (docs/MOBILE_PERFORMANCE.md): same track, lower bitrate
     const allowed = new Set([
-      ...Object.keys(APPROVED).flatMap((id) => [`music/${id}.mp3`, `music/lite/${id}.mp3`]),
       ...ORIGINAL_MUSIC.flatMap((f) => [`music/${f}`, `music/lite/${f}`]),
       ...Object.values(ORIGINAL_STINGS),
       ...voiceClips,
     ]);
-    expect(audioFiles.filter((p) => !allowed.has(p))).toEqual([]);
+    // exactly this set: nothing extra, and no approved file missing (38 originals + 47 voices)
+    expect(audioFiles.sort()).toEqual([...allowed].sort());
+    expect(audioFiles).toHaveLength(85);
   });
 
   it('every Data Saver music file belongs to an approved track, is smaller than its master and is listed in the manifest', () => {
@@ -115,33 +93,36 @@ describe('rejected generated audio stays disabled', () => {
     }
   });
 
-  it('the music manifest lists exactly the fifteen approved Pixabay tracks, each with its source and licence', () => {
-    const all = json<{
-      tracks: { id: string; file: string; source: string; licence: string; approved: boolean }[];
-    }>('music/manifest.json');
-    const raw = { ...all, tracks: all.tracks.filter((t) => t.id.startsWith('pixabay_')) };
-    expect(raw.tracks.map((t) => t.id).sort()).toEqual(Object.keys(APPROVED).sort());
-    for (const t of raw.tracks) {
-      expect(t.file).toBe(`${t.id}.mp3`);
-      expect(t.source).toBe(APPROVED[t.id]);
-      expect(t.licence).toBe('Pixabay Content License');
-      expect(t.approved).toBe(true);
-    }
-    const { manifest, rejected } = parseMusicManifest(all);
-    expect(rejected).toEqual([]);
-    expect(manifest.tracks.filter((t) => t.id.startsWith('pixabay_'))).toHaveLength(15);
-    expect(JSON.stringify(all)).not.toMatch(REJECTED_NAMES);
+  it('no Pixabay music is left in what the build ships: no file, no manifest entry, no slot', () => {
+    expect(walk(AUDIO).filter((p) => /pixabay/i.test(relative(AUDIO, p)))).toEqual([]);
+    for (const f of ['music/manifest.json', 'slots.json', 'voices/voices.json', 'voices/recorded.json'])
+      expect(readFileSync(join(AUDIO, f), 'utf8'), f).not.toMatch(/pixabay/i);
+    // the historical source files are kept outside public/ (all 14 tracks and their Data Saver copies)
+    const archive = join(ROOT, 'tools/audio/archive/pixabay');
+    for (const dir of [archive, join(archive, 'lite')])
+      expect(readdirSync(dir).filter((n) => /^pixabay_\d+\.mp3$/.test(n))).toHaveLength(14);
   });
 
-  it('the other tracks are exactly the founder-approved WAHALA! originals, each flagged approved with a rights note', () => {
+  it('the tracks are exactly the founder-approved WAHALA! originals, each flagged approved with a rights note', () => {
     const all = json<{
-      tracks: { id: string; file: string; lite?: string; licence: string; approved: boolean; gain: number }[];
+      tracks: {
+        id: string;
+        file: string;
+        lite?: string;
+        artist: string;
+        licence: string;
+        approved: boolean;
+        gain: number;
+      }[];
     }>('music/manifest.json');
-    const originals = all.tracks.filter((t) => !t.id.startsWith('pixabay_'));
+    const originals = all.tracks;
+    expect(parseMusicManifest(all).rejected).toEqual([]);
+    expect(JSON.stringify(all)).not.toMatch(REJECTED_NAMES);
     expect([...new Set(originals.map((t) => t.file))].sort()).toEqual([...ORIGINAL_MUSIC].sort());
     for (const t of originals) {
-      expect(t.id).toMatch(/^(dist_[a-z]+_(a|b|sd)|lnds_(menu|boss_[123]))$/);
+      expect(t.id).toMatch(/^(dist_[a-z]+_([a-d]|sd)|lnds_(menu|boss_[123]))$/);
       expect(t.approved).toBe(true);
+      expect(t.artist).toMatch(/AI-generated with Google Gemini/);
       expect(t.licence).toMatch(/Founder-approved/);
       expect(t.licence).toMatch(/rights review pending/); // the commercial-release blocker stays visible in the data
       expect(t.lite).toBe(`lite/${t.file}`);
@@ -149,40 +130,14 @@ describe('rejected generated audio stays disabled', () => {
     }
   });
 
-  it('every music file present has its own row (with source page) under "Files present" in LICENSES.md', () => {
+  it('every audio file present is named in LICENSES.md, which says how the music and the voices were made', () => {
     const licences = readFileSync(join(AUDIO, 'LICENSES.md'), 'utf8');
-    const section = /### Files present\n([\s\S]*?)(\n## |$)/.exec(licences)?.[1] ?? '';
-    expect(section).toContain('| File |');
-    const rows = section.split('\n').filter((l) => l.startsWith('| `pixabay_'));
-    const present = readdirSync(join(AUDIO, 'music')).filter(
-      (n) => n.startsWith('pixabay_') && n.endsWith('.mp3'),
-    );
-    for (const f of present) {
-      const row = rows.find((l) => l.startsWith(`| \`${f}\``));
-      expect(row, `${f} needs a row under "Files present"`).toBeDefined();
-      expect(row).toContain(APPROVED[f.replace(/\.mp3$/, '')]!);
-      expect(row).toContain('Pixabay Content License');
-    }
-  });
-
-  it('fourteen approved tracks are installed as real MP3 audio; only #7 (pixabay_496406) is missing', () => {
-    const present = readdirSync(join(AUDIO, 'music'))
-      .filter((n) => n.startsWith('pixabay_') && n.endsWith('.mp3'))
-      .sort();
-    expect(present).toEqual(
-      Object.keys(APPROVED)
-        .filter((id) => id !== 'pixabay_496406')
-        .map((id) => `${id}.mp3`)
-        .sort(),
-    );
-    for (const f of present) {
-      const b = readFileSync(join(AUDIO, 'music', f));
-      // an MPEG audio frame sync (or an ID3 tag) at the start: real audio, not an HTML error page
-      const mpeg = b[0] === 0xff && (b[1]! & 0xe0) === 0xe0;
-      const id3 = b.subarray(0, 3).toString('latin1') === 'ID3';
-      expect(mpeg || id3, `${f} is not MP3 audio`).toBe(true);
-      expect(b.length, f).toBeGreaterThan(1_000_000);
-    }
+    for (const f of [...ORIGINAL_MUSIC, ...Object.values(ORIGINAL_STINGS)])
+      expect(licences, f).toContain(`\`${f}\``);
+    for (const c of json<{ clips: { file: string }[] }>('voices/recorded.json').clips)
+      expect(licences, c.file).toContain(`\`voices/recorded/${c.file}\``);
+    expect(licences).toMatch(/AI-generated with Google Gemini/);
+    expect(licences).not.toMatch(/^\| `pixabay_/m);
   });
 
   it('the only sample slots are the two founder-approved result stingers (all other effects stay synthesised)', () => {
@@ -217,91 +172,55 @@ describe('rejected generated audio stays disabled', () => {
   });
 });
 
-describe('City Rumble stage music (founder assignments 2026-10-25, replaced by the district songs 2026-11-25)', () => {
-  /** The earlier licensed track of each V2 stage; it stays as the arena's fallback behind its district song. */
-  const STAGE_FALLBACK: Record<string, string> = {
-    rumbleOshodi: 'pixabay_601035', // dmsoundworks - Afrobeat Type Beat 2026 (Reach)
-    rumbleLagosIsland: 'pixabay_554543', // rediskasound - Afro Beat Groovy Instrumental
-    rumbleOjuelegba: 'pixabay_515507', // solarflex - Afrobeat (Afro Beat)
-    rumbleLekki: 'pixabay_623364', // sonican - Afrobeat Groove
-  };
+describe('one song per place (founder decision 2026-12-31, decision RC29)', () => {
+  const raw = json<{
+    playlists: { default: string[]; arenas: Record<string, { tracks: string[]; signature: string | null }> };
+  }>('music/manifest.json');
+  const { manifest } = parseMusicManifest(raw);
 
-  it('every City Rumble arena plays its own district song (two start points) and keeps its Pixabay song as fallback', () => {
-    const raw = json<{
-      playlists: {
-        arenas: Record<
-          string,
-          { tracks: string[]; start: string; signature: string | null; fallback?: string[] }
-        >;
-      };
-    }>('music/manifest.json');
-    const { manifest } = parseMusicManifest(raw);
-    for (const [family, arena] of Object.entries(DISTRICT_ARENA)) {
-      const fb = STAGE_FALLBACK[arena];
+  it('every City Rumble arena plays its own district song from two start points', () => {
+    for (const [family, arena] of Object.entries(DISTRICT_ARENA))
       expect(raw.playlists.arenas[arena], arena).toEqual({
         tracks: [`dist_${family}_a`, `dist_${family}_b`],
         start: `dist_${family}_a`,
         signature: null,
-        fallback: fb ? [fb] : [],
+        fallback: [],
       });
-      expect(manifest.playlists.arenas[arena]?.fallback, arena).toEqual(fb ? [fb] : []);
-      if (fb) {
-        expect(APPROVED[fb]).toBeDefined();
-        expect(readFileSync(join(AUDIO, 'music', `${fb}.mp3`)).length).toBeGreaterThan(1_000_000);
-      }
-    }
     // seven different songs: no file is shared between two districts
     const files = Object.keys(DISTRICT_ARENA).map(
       (f) => manifest.tracks.find((t) => t.id === `dist_${f}_a`)!.file,
     );
     expect(new Set(files).size).toBe(7);
   });
-});
 
-describe('Oshodi Transport Metropolis (replaced the old Oshodi): audio compatibility', () => {
-  const raw = json<{
-    playlists: {
-      default: string[];
-      arenas: Record<string, { tracks: string[]; signature: string | null; fallback?: string[] }>;
-    };
-  }>('music/manifest.json');
-  const { manifest } = parseMusicManifest(raw);
-
-  it("keeps the old Oshodi stage's founder-assigned track under the canonical id, and adds no music", () => {
-    // the canonical id is unchanged; the Oshodi district song plays there now, the earlier signature track is its fallback
-    expect(raw.playlists.arenas.rumbleOshodi!.signature).toBeNull();
-    expect(raw.playlists.arenas.rumbleOshodi!.fallback).toEqual(['pixabay_601035']);
-    expect(raw.playlists.arenas.rumbleOshodiMetro).toBeUndefined();
+  it('an arena whose own song cannot load plays another original song, never silence', () => {
+    expect(raw.playlists.arenas.rumbleOshodiMetro).toBeUndefined(); // the canonical Oshodi id stays rumbleOshodi
     expect(playlistFor(manifest, 'rumbleOshodi')).toEqual(['dist_oshodi_a', 'dist_oshodi_b']);
-    const picked = pickMatchTrack(manifest, {
-      arenaId: 'rumbleOshodi',
-      previous: null,
-      isAvailable: () => true,
-      rand: () => 0.4,
-      firstOnArena: true,
-    });
-    expect(picked).toBe('dist_oshodi_a');
-    // with the district files unavailable the arena falls back to its earlier approved track, never silence
-    const fell = pickMatchTrack(manifest, {
-      arenaId: 'rumbleOshodi',
-      previous: null,
-      isAvailable: (id) => id.startsWith('pixabay_'),
-      rand: () => 0.4,
-      firstOnArena: true,
-    });
-    expect(fell).toBe('pixabay_601035');
-    expect(APPROVED[fell!]).toBeDefined();
+    for (const [arena, pl] of Object.entries(raw.playlists.arenas)) {
+      const own = manifest.tracks.find((t) => t.id === pl.tracks[0])!.family!;
+      const pick = (isAvailable: (id: string) => boolean): string | null =>
+        pickMatchTrack(manifest, {
+          arenaId: arena,
+          previous: null,
+          isAvailable,
+          rand: () => 0.4,
+          firstOnArena: true,
+        });
+      expect(
+        pick(() => true),
+        arena,
+      ).toBe(pl.tracks[0]);
+      const fell = pick((id) => !id.startsWith(`dist_${own}_`));
+      expect(fell, arena).toMatch(/^dist_[a-z]+_a$/);
+      expect(fell, arena).not.toContain(own);
+    }
   });
 
-  it('keeps its voice zones (bus park and market) and ships no new recording or voice: cues are synthesised', () => {
+  it('Oshodi keeps its voice zones (bus park and market) and ships no train recording: cues are synthesised', () => {
     const zones = json<{ zones: Record<string, string[]> }>('voices/voices.json').zones;
     expect(zones.bus_park).toContain('rumbleOshodi');
     expect(zones.market).toContain('rumbleOshodi');
     for (const list of Object.values(zones)) expect(list).not.toContain('rumbleOshodiMetro');
-    expect(Object.keys(json<{ slots: Record<string, unknown> }>('slots.json').slots).sort()).toEqual([
-      'lose_sting',
-      'win_sting',
-    ]);
     const recorded = json<{ clips: { id: string }[] }>('voices/recorded.json').clips.map((c) => c.id);
     expect(recorded.some((id) => /train|rail|oshodi|metro/i.test(id))).toBe(false);
   });

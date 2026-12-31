@@ -5,7 +5,7 @@
     "opened": "The page itself was downloaded and the quotation copied from it.",
     "search-index": "The site answers automated requests with a bot challenge, so the page was NOT opened. The wording comes from a search engine's copy of the official page."
   },
-  "pixabayMatch": "Each shipped track is matched to a public Pixabay listing by uploader, title and length (within 1.1 seconds). The listing shows that such a track is published there under the Pixabay licence. It does not show who downloaded the file or when, and where idSeenInPageUrl is false the numeric id is known only from the downloaded file name.",
+  "pixabayMatch": "History: these tracks left the game on 2026-12-31 (decision RC29). Each track is matched to a public Pixabay listing by uploader, title and length (within 1.1 seconds). The listing shows that such a track is published there under the Pixabay licence. It does not show who downloaded the file or when, and where idSeenInPageUrl is false the numeric id is known only from the downloaded file name.",
   "pixabayTracks": [
     {
       "id": 406552,

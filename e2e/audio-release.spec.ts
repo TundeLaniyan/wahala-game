@@ -1,18 +1,27 @@
 /**
- * The founder-approved soundtrack in a real browser (decision AU5, docs/AUDIO_RELEASE.md). `tests/audio/releaseWiring.test.ts`
+ * The founder-approved soundtrack in a real browser (decisions AU5, RC29, docs/AUDIO_RELEASE.md). `tests/audio/releaseWiring.test.ts`
  * proves the wiring with a fake player; this proves what the PLAYER ACTUALLY DOES in Chromium with the production build and
  * the shipped files: the menu theme, each City Rumble arena's own district song, the Sudden Death hand-over, the boss levels,
  * the result stingers, Data Saver, the fallbacks, the return to the menu, and that nothing is downloaded early.
  *
  * The expected arena -> song table below is written out here on purpose, independently of the manifest, so that a manifest
- * edit that moves a song is caught. `WAHALA_AUDIO_ALL_ARENAS=1` runs the seven-arena Sudden Death check (about a minute per
+ * edit that moves a song is caught. `WAHALA_AUDIO_ALL_ARENAS=1` runs the seven-arena Sudden Death check and the nine standard arenas (up to a minute per
  * arena on a software renderer: kept out of the default CI run); the default run checks one representative arena.
  *
  * The sim is frozen and stepped by hand (`&nobots&sdhold`), so nothing waits on the wall clock but the audio hand-over itself.
  */
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { chooseStage, inMatch, mutate, open, startMatch, stepTicks, toRumbleSetup } from './helpers';
+import {
+  chooseArena,
+  chooseStage,
+  inMatch,
+  mutate,
+  open,
+  startMatch,
+  stepTicks,
+  toRumbleSetup,
+} from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -27,6 +36,18 @@ const DISTRICTS: Record<string, string> = {
   rumbleLekki: 'lekki',
 };
 const REPRESENTATIVE = 'rumbleOjuelegba';
+/** The nine standard arenas (decision RC29): arena id -> the song and start point its first match opens with. */
+const STANDARD = {
+  danfoBusPark: 'dist_ojuelegba_c',
+  balogunMarket: 'dist_lagosisland_c',
+  lekkiRoadworks: 'dist_lekki_c',
+  oshodiInterchange: 'dist_oshodi_c',
+  ajegunleBackstreets: 'dist_mushin_d',
+  lagoonJetty: 'dist_lagosisland_d',
+  surulerePowerYard: 'dist_mushin_c',
+  yabaAfterDark: 'dist_fadeyi_c',
+  thirdMainland: 'dist_ebute_c',
+} as const;
 
 interface MusicState {
   scene: string;
@@ -216,6 +237,104 @@ test.describe('the approved soundtrack, real browser', () => {
     }
   });
 
+  test('all nine standard arenas: each opens its own song at its own place, with every request answered', async ({
+    browser,
+  }) => {
+    test.skip(
+      process.env.WAHALA_AUDIO_ALL_ARENAS !== '1',
+      'set WAHALA_AUDIO_ALL_ARENAS=1 (e2e/audio.spec.ts covers two of them in CI)',
+    );
+    test.setTimeout(3_600_000);
+    for (const [arena, track] of Object.entries(STANDARD)) {
+      const ctx = await browser.newContext(test.info().project.use as never);
+      const page = await ctx.newPage();
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('response', (r) => {
+        if (r.status() >= 400 && r.url().includes('/audio/')) errors.push(`${r.status()} ${r.url()}`);
+      });
+      await open(page, '&nobots&noattract');
+      await chooseArena(page, arena);
+      await startMatch(page, { competitors: 2 });
+      await expect
+        .poll(async () => (await music(page)).track, { timeout: 90_000, message: arena })
+        .toBe(track);
+      await expect.poll(async () => (await music(page)).playing, { timeout: 30_000 }).toBe(true);
+      console.log(`[audio-release:standard] ${arena}: ${track}`);
+      expect(errors, arena).toEqual([]);
+      await ctx.close();
+    }
+  });
+
+  test('a song that reaches its end goes round again without stopping (menu theme and an arena song)', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await instrument(page);
+    await open(page, '&nobots&noattract');
+    /** Puts the sounding stream 1.5 s before its end and waits until it has wrapped and moved on. */
+    const wraps = async (file: string): Promise<void> => {
+      const seek = () =>
+        page.evaluate((f) => {
+          const e = [...((window as any).__media as Set<HTMLMediaElement>)].find(
+            (x) => !x.paused && x.currentSrc.endsWith(`/${f}`),
+          );
+          if (!e || !(e.duration > 10) || e.readyState < 3) return null;
+          e.currentTime = e.duration - 1.5;
+          return e.duration;
+        }, file);
+      await expect.poll(seek, { timeout: 60_000, message: `${file} is playing` }).not.toBeNull();
+      await expect
+        .poll(
+          async () => {
+            const p = (await music(page)).position;
+            return p > 0.3 && p < 20;
+          },
+          { timeout: 30_000, message: `${file} starts again from the top` },
+        )
+        .toBe(true);
+      const at = (await music(page)).position;
+      await expect.poll(async () => (await music(page)).position, { timeout: 20_000 }).toBeGreaterThan(at);
+      expect((await music(page)).playing).toBe(true);
+    };
+    await page.mouse.click(6, 6);
+    await expect.poll(async () => (await music(page)).track, { timeout: 60_000 }).toBe('lnds_menu');
+    await wraps('lnds_menu.mp3');
+    await chooseArena(page, 'thirdMainland');
+    await startMatch(page, { competitors: 2 });
+    await expect
+      .poll(async () => (await music(page)).track, { timeout: 90_000 })
+      .toBe(STANDARD.thirdMainland);
+    await wraps('dist_ebute.mp3');
+  });
+
+  test('campaign area, then a warehouse raid: each plays the song of its district', async ({ page }) => {
+    test.setTimeout(480_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await open(page, '&noattract');
+    await page.mouse.click(6, 6); // the gesture that unlocks audio
+    await page.evaluate(() => {
+      const c = (window as any).__WAHALA__.campaign();
+      c.load();
+      c.startNew();
+      c.storyDone();
+      if (!c.startSectionMission('oshodi.approach')) throw new Error('the campaign area did not start');
+    });
+    await inMatch(page);
+    await expect.poll(async () => (await music(page)).track, { timeout: 90_000 }).toBe('dist_oshodi_c');
+    expect((await music(page)).arenaId).toBe('campaignOshodiOrita');
+    await page.evaluate(() => {
+      if (!(window as any).__WAHALA__.campaign().qaStartRaid('recordsVault', null))
+        throw new Error('the raid did not start');
+    });
+    await expect.poll(async () => (await music(page)).track, { timeout: 90_000 }).toBe('dist_lagosisland_c');
+    const m = await music(page);
+    expect(m.arenaId).toBe('raidRecordsVault');
+    await expect.poll(async () => (await music(page)).playing, { timeout: 30_000 }).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
   test('campaign boss: the boss music family, rising with the encounter', async ({ page }) => {
     test.setTimeout(480_000);
     const errors: string[] = [];
@@ -366,7 +485,7 @@ test.describe('the approved soundtrack, real browser', () => {
   }) => {
     test.setTimeout(900_000);
     const family = DISTRICTS[REPRESENTATIVE]!;
-    // 1. the arena's own district song is missing (full and Data Saver file): its listed fallback plays
+    // 1. the arena's own district song is missing (full and Data Saver file): another original song plays
     {
       const ctx = await browser.newContext(test.info().project.use as never);
       const page = await ctx.newPage();
@@ -376,7 +495,9 @@ test.describe('the approved soundtrack, real browser', () => {
         r.fulfill({ status: 404, body: '' }),
       );
       await startRumble(page, REPRESENTATIVE);
-      await expect.poll(async () => (await music(page)).track, { timeout: 90_000 }).toMatch(/^pixabay_\d+$/);
+      await expect
+        .poll(async () => (await music(page)).track, { timeout: 90_000 })
+        .toMatch(new RegExp(`^dist_(?!${family})[a-z]+_a$`));
       const m = await music(page);
       expect(m.playing).toBe(true);
       console.log(`[audio-release] own song 404 -> ${m.track}`);

@@ -1,27 +1,22 @@
 /**
- * Build-time exclusion of audio groups whose rights a release owner does not want to ship (docs/AUDIO_CLEARANCE.md):
- * `WAHALA_AUDIO_EXCLUDE=originals,pixabay,voices` removes those files AND the manifest entries that name them from the
- * built `audio/` folder, so the game asks for nothing that is not there. A single Pixabay track can be named by its id
- * (`pixabay_455231`). `CONSERVATIVE_EXCLUDE` is release selection B of that document. Off by default: with the variable unset this
- * plugin does nothing and the build output is unchanged. `public/` is never touched.
+ * Build-time removal of audio after a rights complaint or a withdrawal (docs/AUDIO_CLEARANCE.md). Off by default: the one
+ * approved soundtrack ships whole, and with the variable unset this plugin does nothing.
+ * `WAHALA_AUDIO_EXCLUDE=dist_lekki,voices` removes those files AND the manifest entries that name them from the built
+ * `audio/` folder, so the game asks for nothing that is not there. It takes `originals` (all eight songs), `voices`, or
+ * one song: `dist_<family>` or `lnds`. An arena that loses its song plays the default pool of the remaining songs.
+ * `public/` is never touched.
  */
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
-export const AUDIO_GROUPS = ['originals', 'pixabay', 'voices'] as const;
+export const AUDIO_GROUPS = ['originals', 'voices'] as const;
 export type AudioGroup = (typeof AUDIO_GROUPS)[number];
 
-/** One Pixabay track, by its manifest id. The originals and the voices are left out only as whole groups. */
-export type AudioTrackId = `pixabay_${number}`;
-export type AudioExclusion = AudioGroup | AudioTrackId;
-const isTrackId = (s: string): s is AudioTrackId => /^pixabay_\d+$/.test(s);
-
-/**
- * Release selection B (docs/AUDIO_CLEARANCE.md): without the Gemini-app originals, the Pixabay track no arena plays and
- * the listed track that was never supplied. NOT used by any pipeline: the founder chooses the selection.
- */
-export const CONSERVATIVE_EXCLUDE = 'originals,pixabay_455231,pixabay_496406';
+/** One original song (its arena edit, Sudden Death loop, stingers and Data Saver copies). */
+export type SongId = `dist_${string}` | 'lnds';
+export type AudioExclusion = AudioGroup | SongId;
+const isSong = (s: string): s is SongId => /^(dist_[a-z]+|lnds)$/.test(s);
 
 /** Parses the variable. An unknown name fails the build: a typo must never silently ship the audio. */
 export function parseAudioExclude(value: string | undefined): AudioExclusion[] {
@@ -30,18 +25,20 @@ export function parseAudioExclude(value: string | undefined): AudioExclusion[] {
     .map((s) => s.trim().toLowerCase())
     .filter((s) => s !== '');
   for (const n of names)
-    if (!(AUDIO_GROUPS as readonly string[]).includes(n) && !isTrackId(n))
+    if (!(AUDIO_GROUPS as readonly string[]).includes(n) && !isSong(n))
       throw new Error(
-        `WAHALA_AUDIO_EXCLUDE: unknown group "${n}" (known: ${AUDIO_GROUPS.join(', ')}, or a track id like pixabay_455231)`,
+        `WAHALA_AUDIO_EXCLUDE: unknown group "${n}" (known: ${AUDIO_GROUPS.join(', ')}, or one song: lnds, dist_lekki, ...)`,
       );
-  return [...AUDIO_GROUPS.filter((g) => names.includes(g)), ...new Set(names.filter(isTrackId))];
+  return [...AUDIO_GROUPS.filter((g) => names.includes(g)), ...new Set(names.filter(isSong))];
 }
 
-/** Track ids of the two music groups (the originals rule is the deploy workflow's own). */
-const TRACK_ID: Record<'originals' | 'pixabay', RegExp> = {
-  originals: /^(dist|lnds)_/,
-  pixabay: /^pixabay_/,
-};
+/** True when a track id or a music / stinger file name belongs to something left out. */
+const leftOut = (name: string, groups: readonly AudioExclusion[]): boolean =>
+  groups.some((g) =>
+    g === 'originals'
+      ? /^(dist|lnds)_/.test(name)
+      : isSong(g) && (name.startsWith(`${g}_`) || name === `${g}.mp3`),
+  );
 
 interface Track {
   id: string;
@@ -60,12 +57,11 @@ interface Manifest {
 }
 
 /**
- * The music manifest without the excluded tracks. No arena is remapped: an arena that loses its own songs gets its
- * declared fallback, then whatever the player already does when those files are missing.
+ * The music manifest without the excluded tracks. No arena is remapped: an arena that loses its own song gets its
+ * declared fallback, then the default pool, exactly as the player does when those files are missing.
  */
 export function pruneMusicManifest<T extends Manifest>(manifest: T, groups: readonly AudioExclusion[]): T {
-  const gone = (id: string): boolean =>
-    groups.some((g) => g === id || ((g === 'originals' || g === 'pixabay') && TRACK_ID[g].test(id)));
+  const gone = (id: string): boolean => leftOut(id, groups);
   const keep = (ids: readonly string[]): string[] => ids.filter((id) => !gone(id));
   const one = (id: string | null | undefined): string | null => (id && !gone(id) ? id : null);
   const out = structuredClone(manifest);
@@ -97,37 +93,26 @@ const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) 
 const writeJson = (path: string, data: unknown): void =>
   writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
 
-function removeMatching(dir: string, pattern: RegExp): void {
-  if (!existsSync(dir)) return;
-  for (const f of readdirSync(dir)) if (pattern.test(f)) rmSync(join(dir, f));
-}
-
 /** Applies the exclusion to a built `audio/` folder (a copy of `public/audio`). */
 export function excludeAudio(audioDir: string, groups: readonly AudioExclusion[]): void {
   if (groups.length === 0 || !existsSync(audioDir)) return;
   const manifestPath = join(audioDir, 'music/manifest.json');
-  const trackIds = groups.filter(isTrackId);
-  if (groups.includes('originals') || groups.includes('pixabay') || trackIds.length > 0) {
-    const manifest = readJson<Manifest>(manifestPath);
-    for (const id of trackIds)
-      if (!manifest.tracks.some((t) => t.id === id))
-        throw new Error(`WAHALA_AUDIO_EXCLUDE: no track "${id}" in the music manifest`);
-    writeJson(manifestPath, pruneMusicManifest(manifest, groups));
+  const manifest = readJson<Manifest>(manifestPath);
+  for (const song of groups.filter(isSong))
+    if (!manifest.tracks.some((t) => leftOut(t.id, [song])))
+      throw new Error(`WAHALA_AUDIO_EXCLUDE: no song "${song}" in the music manifest`);
+  writeJson(manifestPath, pruneMusicManifest(manifest, groups));
+  for (const d of ['music', 'music/lite', '.']) {
+    const dir = join(audioDir, d);
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir)) if (/\.mp3$/.test(f) && leftOut(f, groups)) rmSync(join(dir, f));
   }
-  for (const id of trackIds)
-    for (const d of ['music', 'music/lite']) rmSync(join(audioDir, d, `${id}.mp3`), { force: true });
-  if (groups.includes('originals')) {
-    for (const d of ['music', 'music/lite']) removeMatching(join(audioDir, d), /^(dist|lnds)_.*\.mp3$/);
-    removeMatching(audioDir, /^lnds_.*\.mp3$/); // the result stingers: the synthesised ones play instead
-    const slotsPath = join(audioDir, 'slots.json');
-    const slots = readJson<{ slots: Record<string, { file?: string }> }>(slotsPath);
-    slots.slots = Object.fromEntries(
-      Object.entries(slots.slots).filter(([, e]) => !/^lnds_/.test(e.file ?? '')),
-    );
-    writeJson(slotsPath, slots);
-  }
-  if (groups.includes('pixabay'))
-    for (const d of ['music', 'music/lite']) removeMatching(join(audioDir, d), /^pixabay_.*\.mp3$/);
+  const slotsPath = join(audioDir, 'slots.json'); // a missing result stinger is synthesised instead
+  const slots = readJson<{ slots: Record<string, { file?: string }> }>(slotsPath);
+  slots.slots = Object.fromEntries(
+    Object.entries(slots.slots).filter(([, e]) => !leftOut(e.file ?? '', groups)),
+  );
+  writeJson(slotsPath, slots);
   if (groups.includes('voices')) {
     rmSync(join(audioDir, 'voices/recorded'), { recursive: true, force: true });
     const recordedPath = join(audioDir, 'voices/recorded.json');

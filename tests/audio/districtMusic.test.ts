@@ -1,6 +1,6 @@
 /**
- * District songs on the City Rumble arenas (candidate overlay): the arena map, start-offset variants, the Pixabay
- * fallbacks, and a Sudden Death loop that takes over on the beat at any tempo (decision AU3).
+ * District songs on the City Rumble arenas (candidate overlay): the arena map, start-offset variants, the
+ * unlisted arenas, and a Sudden Death loop that takes over on the beat at any tempo (decision AU3).
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -99,7 +99,7 @@ describe('mergeCandidateMusic with an arena map', () => {
       start: 'd_oshodi_b',
     });
     expect(m.playlists.arenas.rumbleLekki?.tracks).toEqual(['d_lekki_a']);
-    expect(m.playlists.arenas.danfoBusPark).toEqual(shipped.playlists.arenas.danfoBusPark); // the Pixabay fallback
+    expect(m.playlists.arenas.danfoBusPark).toEqual(shipped.playlists.arenas.danfoBusPark); // unlisted: the shipped playlist
     expect(m.playlists.arenas.ghostArena).toBeUndefined(); // names a track that is not there
     expect(m.playlists.default).toEqual(shipped.playlists.default);
     expect(m.variants?.suddenDeathFor).toEqual({ oshodi: 'd_oshodi_sd', lekki: 'd_lekki_sd' });
@@ -190,7 +190,7 @@ describe('the player with district tracks', () => {
     const r = await rig();
     r.player.startMatch('danfoBusPark');
     expect(r.player.status().track).toBe('t1');
-    r.player.setVariant('suddenDeath'); // there is no Sudden Death loop for a Pixabay track
+    r.player.setVariant('suddenDeath'); // there is no Sudden Death loop for this track
     expect(r.player.status().track).toBe('t1');
   });
 

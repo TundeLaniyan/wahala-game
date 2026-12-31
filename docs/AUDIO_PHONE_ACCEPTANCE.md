@@ -28,10 +28,12 @@ Before you start: phone volume up, the ringer / silent switch on "ring" (iOS can
 | 4 | Open `?testlab=1`, choose **Boss** (the real Oshodi boss mission, unlocked, nothing saved). Fight for a minute. | Boss music starts calm and stalking, then rises (level 2, then 3) as the encounter moves on. No restart or gap at the changes. | |
 | 5 | Junction Blast, 2 players, Rookie bot. Win one round, then lose one (stand still). | Victory sting when you win; a different, short defeat sting when you lose. | |
 | 6 | Tap through the menus; open the Ready screen; start a match; pause and resume. | Distinct small sounds for the Ready screen, pause and resume (the match music pauses while paused). Confirm / error sounds are in the campaign Workshop (buy and refund an upgrade) if you have progress; optional. | |
-| 7 | Home: turn **Music Data Saver** ON (the shortcut, or Settings > Audio). Replay steps 1 and 2 for one arena. Reload the page. | Music still plays everywhere, perhaps slightly lower quality; the setting is still ON after the reload; with Auto it shows "(auto)". | |
+| 7 | Turn **Data Saver** ON in Settings > Audio. Replay steps 1 and 2 for one arena. Reload the page. | Music still plays everywhere, perhaps slightly lower quality; the setting is still ON after the reload; with Auto it shows "(auto)". | |
 | 8 | Mute from Home or Settings during a match; unmute. | Music stops at once and returns when unmuted; no half-volume stuck sound. | |
 | 9 | During a match, lock the phone for 30 s, then unlock. Then switch to another app and back. | Music pauses with the page and resumes; the match is not left with stuck or doubled music. | |
-| 10 | (Optional) Airplane mode in a match. | The game keeps running; music may stop but there is no error screen. | |
+| 10 | Junction Blast on **Danfo Bus Park**, **Yaba After Dark** and **Third Mainland Checkpoint** (new songs since 2026-12-31). Stay on one for the full match. | Each fits its place; the song comes round again without an ugly gap. | |
+| 11 | Settings > Audio > **Audio credits**. | It says the music and the voices are AI-generated. | |
+| 12 | (Optional) Airplane mode in a match. | The game keeps running; music may stop but there is no error screen. | |
 
 ## What to send back
 

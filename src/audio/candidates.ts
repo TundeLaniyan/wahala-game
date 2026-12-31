@@ -18,8 +18,8 @@ import type { MusicManifest, MusicTrack, MusicVariants } from './playlist';
 /**
  * What `?audiodraft=<mode>` turns on. A bare `?audiodraft` is `all`.
  *  - `menu`: the Lagos No Dey Sleep menu instrumental.
- *  - `match`: the seven district songs on their City Rumble arenas (and the proposed standard arenas), with Sudden Death
- *    and boss variants. Arenas the candidate map does not list keep their shipped (Pixabay) track.
+ *  - `match`: the candidate pack's arena map, with Sudden Death and boss variants. The seven district songs it holds ship
+ *    now (decision RC29), so today it adds nothing; it stays for a future pack. Unlisted arenas keep their shipped track.
  *  - `lnds`: the Lagos No Dey Sleep City Rumble mix on EVERY arena (the earlier audition), with its variants.
  *  - `stings`: the candidate victory / defeat stingers.
  */
@@ -104,7 +104,7 @@ const NO_EXTRAS: CandidateExtras = { syncGroups: {}, variants: {}, trackMeta: {}
  * Returns `base` plus the candidate tracks, with the menu and the arenas pointed at them as the mode asks.
  * `base` is never mutated; with a mode that wants no music (or an empty candidate manifest) `base` itself is
  * returned, so the default game is byte-for-byte what it was. A shipped track is never replaced: a candidate with the
- * same id is dropped, and an arena the map does not list keeps its playlist (the Pixabay fallbacks stay).
+ * same id is dropped, and an arena the map does not list keeps its playlist.
  *
  * `candidateBaseUrl` is where the candidate files are served from (ends with `/`). Candidate tracks keep their file
  * name check from `parseMusicManifest`; their `url` is set here and can never come from a manifest.

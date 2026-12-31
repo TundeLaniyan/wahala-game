@@ -52,9 +52,15 @@ describe('audio settings panel', () => {
     expect(html).toContain('Voices off');
   });
 
-  it('says plainly that the voices are synthetic text-to-speech clips', () => {
-    expect(render(false)).toMatch(/synthetic/i);
-    expect(render(false)).toMatch(/text-to-speech/i);
+  it('credits the music and the voices as AI-generated, names no model and claims no real people', () => {
+    const credits =
+      /<details[^>]*data-testid="audio-credits">([\s\S]*?)<\/details>/.exec(render(false))?.[1] ?? '';
+    expect(credits).toMatch(/<summary>Audio credits: music and voices are AI-generated<\/summary>/);
+    expect(credits).toMatch(/Music[^<]*original WAHALA! songs, AI-generated with Google Gemini/);
+    expect(credits).toMatch(/synthetic Nigerian Pidgin[^<]*Google Gemini text-to-speech/);
+    expect(credits).toMatch(/not recordings of real people/);
+    // which model made them is not recorded, so no name or version may be stated
+    expect(credits.replace(/&#x27;/g, "'")).not.toMatch(/lyria|flash|\bpro\b|preview|\d/i);
   });
 
   it('offers subtitles off (the default), on and large', () => {

@@ -37,7 +37,7 @@ const nextMode = (m: SubtitleMode): SubtitleMode =>
 
 /**
  * Independent, persistent volume sliders (master / music / ambience and voices / effects), the
- * spoken-voices switch, the subtitles setting (off / on / large), mute and the "Recommended mix" button (restores the music-first defaults, also for
+ * spoken-voices switch, the subtitles setting (off / on / large), mute and the audio credits (what is AI-generated, decision RC30) and the "Recommended mix" button (restores the music-first defaults, also for
  * a player whose browser still holds an older saved mix). Changes apply live (the audio engine follows the store) and
  * are saved to localStorage by the store itself.
  */
@@ -109,9 +109,18 @@ export function AudioSettingsPanel({
           {recommended ? 'Recommended mix ✓' : 'Use recommended mix'}
         </button>
       </div>
-      <p className="audio-note">
-        Voices are synthetic Nigerian Pidgin clips (AI text-to-speech), more on the way.
-      </p>
+      <details className="audio-note" data-testid="audio-credits">
+        <summary>Audio credits: music and voices are AI-generated</summary>
+        <p>
+          Music and win / lose jingles: original WAHALA! songs, AI-generated with Google Gemini and edited for
+          the game.
+        </p>
+        <p>
+          Voices: synthetic Nigerian Pidgin lines made with Google Gemini text-to-speech. They are not
+          recordings of real people.
+        </p>
+        <p>Sound effects and ambience: made by the game&apos;s own sound code.</p>
+      </details>
     </div>
   );
 }

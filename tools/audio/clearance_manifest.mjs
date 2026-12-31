@@ -39,35 +39,11 @@ const STATUS = {
     'The repository holds the licence terms that apply AND a per-file record tying this file to them. Not a legal opinion.',
   'founder-authorised-only':
     'The file ships because the founder authorised or approved it. That is not a licence and proves no commercial rights.',
-  'licence-matched':
-    'The published licence allows use inside a larger work, and a public listing under that licence matches this file by uploader, title and length (docs/audio/PUBLIC_EVIDENCE.json). Not proved: who downloaded it and when. Not a legal opinion.',
   unverified:
     'A licence is named, but the repository holds neither its terms as published nor per-file proof that it applies.',
 };
 
 const GROUPS = {
-  pixabay: {
-    commercialUse: 'licence-matched',
-    evidence: [
-      {
-        file: 'docs/audio/PUBLIC_EVIDENCE.json',
-        says: "All 14 tracks match a public Pixabay listing by uploader, title and length. The licence wording is quoted from a search engine's copy of the official pages: pixabay.com answers automated requests with a bot challenge, so no Pixabay page was opened.",
-      },
-      {
-        file: 'public/audio/LICENSES.md',
-        says: 'Names the Pixabay Content License, the uploader, the Pixabay id and the date the founder supplied each file.',
-      },
-      {
-        file: 'public/audio/music/manifest.json',
-        says: 'Per track: licence name, licence URL, Pixabay id, uploader handle taken from the downloaded file name.',
-      },
-    ],
-    missingEvidence: [
-      'confirmation that the files came from Pixabay downloads made by or for the studio (the file names say so; nobody has stated it in writing)',
-      'answer to the standalone-distribution question for the raw MP3 files in the public repository (docs/AUDIO_CLEARANCE.md)',
-      'whether any track is registered with YouTube Content ID (only those tracks have a downloadable certificate)',
-    ],
-  },
   originals: {
     commercialUse: 'founder-authorised-only',
     evidence: [
@@ -126,9 +102,9 @@ const GROUPS = {
 
 const NOTES = [
   'public/audio/slots.json and the "Other recordings" table of public/audio/LICENSES.md still say "rights review pending" for the two stingers; release-clearance.json (decision AU5) records them as founder-authorised. Neither is a licence.',
-  'pixabay_455231 ships but no playlist uses it (its arena was retired).',
+  'Players are told in Settings > Audio that the music and the voices are AI-generated with Google Gemini (decision RC30).',
   'tools/audio/candidates/ holds unapproved draft songs. They are not in any build, but the public repository serves them.',
-  'LICENSES.md, AUDIO.md and the manifest speak of ten approved Pixabay tracks of which nine were supplied, plus five City Rumble tracks supplied later: 14 present, 1 missing.',
+  'tools/audio/archive/pixabay/ holds the former Pixabay soundtrack (decision RC29). It is not in any build, but the public repository serves it.',
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- //
@@ -137,7 +113,6 @@ const music = json(`${AUDIO}/music/manifest.json`);
 const slots = json(`${AUDIO}/slots.json`).slots;
 const recorded = json(`${AUDIO}/voices/recorded.json`).clips;
 const catalogue = json(`${AUDIO}/voices/voices.json`).lines;
-const publicTracks = json('docs/audio/PUBLIC_EVIDENCE.json').pixabayTracks;
 const provenance = json('tools/audio/release/provenance.json');
 const approvedSums = new Set(
   read('tools/audio/release/SHA256SUMS')
@@ -145,19 +120,12 @@ const approvedSums = new Set(
     .split('\n')
     .map((l) => l.split(/\s{2}/)[1]),
 );
-/** "Obtained" column of LICENSES.md: the date the founder supplied a Pixabay file (not a recorded download date). */
-const supplied = Object.fromEntries(
-  [...read(`${AUDIO}/LICENSES.md`).matchAll(/^\| `(pixabay_\d+)\.mp3` \|(.*)$/gm)]
-    .map((m) => [m[1], /(\d{4}-\d{2}-\d{2}) \(supplied/.exec(m[2])?.[1]])
-    .filter(([, date]) => date),
-);
-
 function musicRole(ids) {
   const { playlists, menu = [], variants = {} } = music;
   const role = [];
   if (ids.some((i) => menu.includes(i))) role.push('main menu');
   if (ids.some((i) => playlists.default.includes(i)))
-    role.push('default match pool (boards with no playlist of their own: raids, campaign)');
+    role.push('default match pool (boards with no playlist of their own, and the fallback of every arena)');
   for (const [arena, a] of Object.entries(playlists.arenas)) {
     if (ids.includes(a.signature)) role.push(`${arena}: signature`);
     else if (ids.some((i) => a.tracks?.includes(i))) role.push(`${arena}: arena track`);
@@ -210,26 +178,16 @@ function describe(path) {
   const tracks = music.tracks.filter((t) => (lite ? t.lite === `lite/${name}` : t.file === name));
   if (tracks.length === 0) throw new Error(`no manifest track for ${path}`);
   const t = tracks[0];
-  const pixabay = t.id.startsWith('pixabay_');
   const role = musicRole(tracks.map((x) => x.id));
   return {
-    group: pixabay ? 'pixabay' : 'originals',
-    kind: lite ? 'Data Saver copy' : pixabay ? 'Pixabay track' : 'edit of an original song',
+    group: 'originals',
+    kind: lite ? 'Data Saver copy' : 'edit of an original song',
     inUse: role.length > 0,
     role: `${lite ? 'Data Saver copy (96 kbps) of: ' : ''}${role.join('; ') || 'listed, in no playlist'}`,
     trackIds: tracks.map((x) => x.id),
     title: t.title,
     source: t.source,
-    provenance: pixabay
-      ? {
-          uploader: t.artist,
-          uploaderFrom: t.artistSource ?? null,
-          trackPageUrl: t.source.startsWith('https://') ? t.source : null,
-          suppliedByFounderOn: supplied[t.file.replace('.mp3', '')] ?? null,
-          publicListing: publicTracks.find((p) => `pixabay_${p.id}` === t.file.replace('.mp3', '')) ?? null,
-          derivedFrom: lite ? `${AUDIO}/music/${name}` : null,
-        }
-      : { ...originalProvenance(path, name), derivedFrom: lite ? `${AUDIO}/music/${name}` : null },
+    provenance: { ...originalProvenance(path, name), derivedFrom: lite ? `${AUDIO}/music/${name}` : null },
   };
 }
 
@@ -257,7 +215,6 @@ function missingFiles() {
   const out = listed
     .filter(([p]) => !existsSync(abs(p)))
     .map(([path, referencedBy]) => ({ path, referencedBy }));
-  // a track that was never supplied has no Data Saver copy either (and names none)
   for (const line of catalogue)
     if (line.status !== 'rejected' && !recorded.some((c) => c.id === line.id))
       out.push({
@@ -293,9 +250,6 @@ export function build() {
       bytes: files.reduce((n, f) => n + f.bytes, 0),
       byKind: files.reduce((n, f) => ({ ...n, [f.kind]: (n[f.kind] ?? 0) + 1 }), {}),
       distinctWorks: {
-        'Pixabay tracks': new Set(
-          files.filter((f) => f.group === 'pixabay').map((f) => f.path.split('/').pop()),
-        ).size,
         'original source songs': new Set(
           files.filter((f) => f.group === 'originals').map((f) => f.provenance.sourceSha256),
         ).size,
@@ -317,6 +271,7 @@ export function build() {
     },
     missing: missingFiles(),
     notShipped: [
+      'tools/audio/archive/pixabay: the former Pixabay soundtrack, removed from the release on 2026-12-31 (decision RC29).',
       'tools/audio/voices/masters (WAV masters) and tools/audio/candidates (unapproved drafts): not under public/.',
       'public/audio/candidates/: git-ignored local staging; a local build made after staging would include it, a clean CI checkout does not.',
       'conductor_cms_01: rejected by the founder, listed in voices.json as rejected, never shipped.',

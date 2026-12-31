@@ -31,3 +31,20 @@
   color: var(--muted);
   line-height: 1.3;
 }
+.audio-panel .audio-note summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.audio-panel .audio-note summary::after {
+  content: '+';
+  margin-left: 8px;
+  font-weight: 700;
+}
+.audio-panel .audio-note[open] summary::after {
+  content: '\2212';
+}
+.audio-panel .audio-note p {
+  margin: 0 0 6px;
+}

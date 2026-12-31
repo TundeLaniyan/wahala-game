@@ -8,6 +8,9 @@ of this branch with `66f3e3d` is conflict-free (`src/app/session.ts` is the one 
 type-checks, lints, builds and passes 626 related unit tests. The branch is deliberately left on `00eff0a` for the release owner to merge. Presentation / delivery only: no file under `src/sim`, `src/ai`, `src/input`,
 City Rumble combat or the gameplay release's files was changed, and nothing here is deployed or merged.
 
+**Update 2026-12-31 (decision RC29):** the music sizes below describe the former Pixabay soundtrack. Now a match streams one
+song of 2.7-3.7 MB (Data Saver 1.4-1.9 MB) and the whole audio folder is 46.5 MB instead of 126 MB.
+
 ## 0. How to read the numbers
 
 - **Network bytes** are real: Chromium driven through the real menu journey, `Network.loadingFinished.encodedDataLength`

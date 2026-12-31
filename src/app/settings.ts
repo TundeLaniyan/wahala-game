@@ -83,7 +83,7 @@ export interface GameSettings {
   /** On-screen controls size (decision NV3): Large grows the two buttons and the thumbstick by 15 %. */
   controlSize: 'normal' | 'large';
   /**
-   * Data Saver (docs/MOBILE_PERFORMANCE.md): 'on' plays the smaller 96 kbps music files (about 60 % fewer bytes per match);
+   * Data Saver (docs/MOBILE_PERFORMANCE.md): 'on' plays the smaller 96 kbps music files (about half the music bytes per match);
    * 'auto' (default) turns itself on only when the browser's own Data Saver (`navigator.connection.saveData`) is on.
    * Network only: graphics and battery are the Graphics quality setting, and the simulation never sees either.
    */

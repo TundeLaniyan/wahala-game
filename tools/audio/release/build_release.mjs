@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * Builds the founder-approved audio release into public/audio/ from the two candidate packs (decision AU4).
- *   node tools/audio/release/build_release.mjs [--check]
- * Reads release.config.json, copies the approved MP3s (standard + Data Saver) and the two result stingers, rewrites the
- * WAHALA! entries of public/audio/music/manifest.json (the Pixabay entries are never touched), writes slots.json,
- * SHA256SUMS and audio-release.json. Idempotent: running it twice changes nothing. --check builds in memory and fails
- * when the committed files differ (CI-friendly).
- * Needs the district pack MP3s, which are built from the founder's ZIP by tools/audio/production/build_districts.sh
- * (they are git-ignored; the committed public/audio files are the shipped truth, pinned by SHA256SUMS).
+ * Builds the one final soundtrack (decisions AU4, RC29) into public/audio/.
+ *   node tools/audio/release/build_release.mjs [--wiring | --check]
+ * Reads release.config.json and the two pack manifests; writes the WHOLE music manifest (the approved WAHALA! songs are the
+ * only music), slots.json, SHA256SUMS and audio-release.json. Idempotent: running it twice changes nothing.
+ *  - no flag:   also copies the approved MP3s (standard + Data Saver) and the two result stingers from the packs. The
+ *               district pack MP3s are built from the founder's ZIP by tools/audio/production/build_districts.sh and are
+ *               git-ignored, so this mode needs the founder's masters;
+ *  - --wiring:  changes only where each song plays: the shipped MP3s are read, never written, and must match SHA256SUMS;
+ *  - --check:   writes nothing and fails when the committed files differ from what the config asks for (runs from a clean
+ *               clone; tests/audio/releaseGate.test.ts runs it).
  */
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -21,11 +23,12 @@ const MUSIC = join(AUDIO, 'music');
 const PACKS = join(here, '..', 'candidates');
 const cfg = JSON.parse(readFileSync(join(here, 'release.config.json'), 'utf8'));
 const check = process.argv.includes('--check');
+const wiring = process.argv.includes('--wiring');
+const install = !check && !wiring; // copy the MP3s from the packs
 
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const pack = (name) => ({ dir: join(PACKS, name), manifest: rj(join(PACKS, name, 'manifest.json')) });
-const WAHALA_ID = /^(dist|lnds)_/;
 
 const dist = pack(cfg.districts.pack);
 const lnds = pack(cfg.lnds.pack);
@@ -38,7 +41,7 @@ const byId = (m, id) => {
 /** files to install: [source, destination] (destinations relative to public/audio) */
 const copies = [];
 const need = (src) => {
-  if (!existsSync(src))
+  if (install && !existsSync(src))
     throw new Error(`missing ${src}: build the pack first (tools/audio/production/build_districts.sh)`);
   return src;
 };
@@ -50,7 +53,7 @@ const suddenDeathFor = {};
 const approvedFields = (t, extra) => ({
   id: t.id,
   title: t.title.replace(/, start point [A-D]$/, (m) => m), // keep the pack's title
-  artist: null,
+  artist: cfg.artist,
   source: t.source,
   licence: cfg.licence,
   file: t.file,
@@ -61,7 +64,7 @@ const approvedFields = (t, extra) => ({
   ...extra,
 });
 
-for (const [family, s] of Object.entries(cfg.districts.songs)) {
+for (const family of cfg.districts.families) {
   const ids = cfg.districts.shipTracks.map((x) => `dist_${family}_${x}`);
   for (const id of ids) {
     const t = byId(dist, id);
@@ -70,12 +73,19 @@ for (const [family, s] of Object.entries(cfg.districts.songs)) {
   const sd = byId(dist, `dist_${family}_sd`);
   tracks.push(approvedFields(sd, { grid: sd.grid, family }));
   suddenDeathFor[family] = sd.id;
-  arenas[s.arena] = { tracks: ids, start: ids[0], signature: null, fallback: s.pixabayFallback };
   for (const f of new Set([...ids, sd.id].map((id) => byId(dist, id).file))) {
     add(dist.dir, f, `music/${f}`);
     add(dist.dir, `lite/${f}`, `music/lite/${f}`);
   }
 }
+for (const [arena, [family, ...starts]] of Object.entries(cfg.arenas)) {
+  const ids = starts.map((x) => `dist_${family}_${x}`);
+  for (const id of ids)
+    if (!tracks.some((t) => t.id === id)) throw new Error(`arena ${arena}: ${id} is not shipped`);
+  // the empty fallback list sends an arena whose song cannot load to the default pool (src/audio/playlist.ts)
+  arenas[arena] = { tracks: ids, start: ids[0], signature: null, fallback: [] };
+}
+const defaultPool = cfg.districts.families.map((f) => `dist_${f}_a`);
 for (const id of [cfg.lnds.menu, ...cfg.lnds.boss]) {
   const t = byId(lnds, id);
   const boss = cfg.lnds.boss.includes(id);
@@ -99,18 +109,17 @@ for (const [slot, id] of Object.entries(cfg.lnds.stingers)) {
   };
 }
 
-// ---- manifest: Pixabay entries untouched, WAHALA! entries replaced
+// ---- manifest: written whole, so nothing but the approved songs can be listed
 const mpath = join(MUSIC, 'manifest.json');
-const live = rj(mpath);
-const keep = live.tracks.filter((t) => !WAHALA_ID.test(t.id));
 const out = {
-  ...live,
-  tracks: [...keep, ...tracks],
+  _comment:
+    "WAHALA!'s soundtrack: the eight founder-approved original songs, AI-generated with Google Gemini (decisions AU4, RC29). Generated by tools/audio/release/build_release.mjs from release.config.json: do not edit by hand. A district song is one seamless loop file with four start points (_a to _d) and its own Sudden Death loop (_sd). See docs/AUDIO_RELEASE.md.",
+  version: 2,
+  tracks,
+  playlists: { default: defaultPool, arenas },
   menu: [cfg.lnds.menu],
   variants: { suddenDeathFor, boss: cfg.lnds.boss },
 };
-for (const [a, v] of Object.entries(arenas)) out.playlists.arenas[a] = v;
-delete out.variants.suddenDeath;
 
 const sums = [];
 const files = [];
@@ -119,11 +128,11 @@ const files_for = (rel) => {
   return { rel: `public/audio/${rel}`, bytes: statSync(p).size, sha256: sha(p) };
 };
 
-if (!check) {
+const sumsPath = join(here, 'SHA256SUMS');
+const relPath = join(here, 'audio-release.json');
+if (install) {
   mkdirSync(join(MUSIC, 'lite'), { recursive: true });
   for (const [src, dest] of copies) copyFileSync(src, join(AUDIO, dest));
-  writeFileSync(mpath, `${JSON.stringify(out, null, 2)}\n`);
-  writeFileSync(join(AUDIO, 'slots.json'), `${JSON.stringify({ slots }, null, 2)}\n`);
 }
 const shipped = [...new Set(copies.map(([, d]) => d))].sort();
 for (const rel of shipped) files.push(files_for(rel));
@@ -131,16 +140,18 @@ for (const f of files) sums.push(`${f.sha256}  ${f.rel}`);
 const sumsText = `${sums.join('\n')}\n`;
 const rel = {
   _comment:
-    'Integration manifest of the founder-approved audio release (decision AU4). Generated by build_release.mjs; verify with `npm run audio:release-verify`.',
+    'Integration manifest of the founder-approved audio release (decisions AU4, RC29). Generated by build_release.mjs; verify with `npm run audio:release-verify`.',
   approvedOn: cfg.approvedOn,
+  wiringApprovedOn: cfg.wiringApprovedOn,
   licence: cfg.licence,
   files: files.map((f) => ({
     ...f,
     kind: f.rel.includes('/lite/') ? 'music-lite' : f.rel.includes('/music/') ? 'music' : 'sting',
   })),
   arenaMap: Object.fromEntries(
-    Object.entries(arenas).map(([a, v]) => [a, { tracks: v.tracks, start: v.start, fallback: v.fallback }]),
+    Object.entries(arenas).map(([a, v]) => [a, { tracks: v.tracks, start: v.start }]),
   ),
+  defaultPool,
   suddenDeathFor,
   boss: cfg.lnds.boss,
   menu: cfg.lnds.menu,
@@ -155,11 +166,13 @@ const rel = {
   },
 };
 const relText = `${JSON.stringify(rel, null, 2)}\n`;
-const sumsPath = join(here, 'SHA256SUMS');
-const relPath = join(here, 'audio-release.json');
+const slotsPath = join(AUDIO, 'slots.json');
+if (wiring && readFileSync(sumsPath, 'utf8') !== sumsText)
+  throw new Error('the shipped MP3s are not the approved ones (SHA256SUMS): --wiring never changes audio');
 if (check) {
   const bad = [];
   if (readFileSync(sumsPath, 'utf8') !== sumsText) bad.push('SHA256SUMS');
+  if (JSON.stringify(rj(slotsPath)) !== JSON.stringify({ slots })) bad.push('public/audio/slots.json');
   if (readFileSync(relPath, 'utf8') !== relText) bad.push('audio-release.json');
   if (JSON.stringify(rj(mpath)) !== JSON.stringify(out)) bad.push('public/audio/music/manifest.json');
   if (bad.length) {
@@ -168,6 +181,8 @@ if (check) {
   }
   console.log(`release check ok: ${shipped.length} files`);
 } else {
+  writeFileSync(mpath, `${JSON.stringify(out, null, 2)}\n`);
+  writeFileSync(slotsPath, `${JSON.stringify({ slots }, null, 2)}\n`);
   writeFileSync(sumsPath, sumsText);
   writeFileSync(relPath, relText);
   console.log(

@@ -38,10 +38,10 @@ async function musicRequestFor(page: Page, setting: 'on' | 'off' | 'auto'): Prom
 test('Data Saver On streams the lite file; Off streams the full file', async ({ page, browser }) => {
   test.skip(test.info().project.name !== 'desktop');
   test.setTimeout(240_000);
-  expect(await musicRequestFor(page, 'on')).toMatch(/\/audio\/music\/lite\/pixabay_\d+\.mp3$/);
+  expect(await musicRequestFor(page, 'on')).toMatch(/\/audio\/music\/lite\/dist_[a-z]+\.mp3$/);
   const ctx = await browser.newContext(test.info().project.use as never);
   const second = await ctx.newPage();
-  expect(await musicRequestFor(second, 'off')).toMatch(/\/audio\/music\/pixabay_\d+\.mp3$/);
+  expect(await musicRequestFor(second, 'off')).toMatch(/\/audio\/music\/dist_[a-z]+\.mp3$/);
   await ctx.close();
 });
 
@@ -57,7 +57,7 @@ test("Auto follows the browser's own Data Saver (navigator.connection.saveData)"
   expect(await musicRequestFor(page, 'auto')).toMatch(/\/audio\/music\/lite\//);
   const ctx = await browser.newContext(test.info().project.use as never);
   const plain = await ctx.newPage();
-  expect(await musicRequestFor(plain, 'auto')).toMatch(/\/audio\/music\/pixabay_\d+\.mp3$/);
+  expect(await musicRequestFor(plain, 'auto')).toMatch(/\/audio\/music\/dist_[a-z]+\.mp3$/);
   await ctx.close();
 });
 

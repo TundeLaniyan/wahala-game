@@ -51,6 +51,7 @@
     "audio:stage-candidates": "node tools/audio/candidates/stage.mjs",
     "audio:unstage-candidates": "node tools/audio/candidates/stage.mjs --clean",
     "audio:release-build": "node tools/audio/release/build_release.mjs",
+    "audio:release-wiring": "node tools/audio/release/build_release.mjs --wiring",
     "audio:release-check": "node tools/audio/release/build_release.mjs --check",
     "audio:release-verify": "node tools/audio/release/verify.mjs"
   },

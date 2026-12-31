@@ -52,6 +52,6 @@ Processing (all in `tools/audio/`): loudness to -14 LUFS with decoded true peak 
 5. **Records.** Keep the generation history (account, date, prompt, model) and the original ZIP and MP3s: they are the evidence. They are deliberately not in the repository; neither is the conversation address (above).
 6. **Derivatives.** Masters, loops, stem instrumental, pitch-shifted boss material, stingers and Sudden Death loops inherit the source's rights, whatever they are. Google's pages do not address editing or mixing.
 7. **Vocals.** Fadeyi-Somolu has sung lines (instrumental from stems, ghost vocals possible); the others have short sung bursts inside the loops. Performer / lyric / likeness questions follow the recordings; whether any prompt named a real artist is not recorded.
-8. **Public repository.** The files are downloadable from the repository and the deployed site. The Pixabay Content License forbids standalone distribution of the Pixabay tracks; for the originals, the same discipline applies (`public/audio/LICENSES.md`): no "download the soundtrack".
+8. **Public repository.** The files are downloadable from the repository and the deployed site. The former Pixabay tracks (archived since decision RC29) may not be distributed on their own; for the originals, the same discipline applies (`public/audio/LICENSES.md`): no "download the soundtrack".
 
-Not affected: the Pixabay tracks (licence unchanged) and the Gemini TTS voice clips (their own open points are in `docs/AUDIO.md`).
+Not covered here: the Gemini TTS voice clips (their own open points are in `docs/AUDIO.md`).

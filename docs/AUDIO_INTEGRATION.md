@@ -80,7 +80,6 @@ Audition: `npm run audio:stage-candidates && npm run dev`, then `/?audiodraft` (
 ## 8. What is still missing (exact)
 
 **Music**
-- Approved Pixabay track #7 `pixabay_496406.mp3` (listed, file never supplied).
 - Menu/title music: none approved (the menu playlist is empty).
 - Campaign and story music: none. Missions and bosses use the arena tracks.
 - Boss music: none. Seven bosses have no theme.

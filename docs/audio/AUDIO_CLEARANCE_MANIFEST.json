@@ -3,63 +3,33 @@
   "statusDefinitions": {
     "evidence-in-repo": "The repository holds the licence terms that apply AND a per-file record tying this file to them. Not a legal opinion.",
     "founder-authorised-only": "The file ships because the founder authorised or approved it. That is not a licence and proves no commercial rights.",
-    "licence-matched": "The published licence allows use inside a larger work, and a public listing under that licence matches this file by uploader, title and length (docs/audio/PUBLIC_EVIDENCE.json). Not proved: who downloaded it and when. Not a legal opinion.",
     "unverified": "A licence is named, but the repository holds neither its terms as published nor per-file proof that it applies."
   },
   "summary": {
-    "shippedFiles": 113,
-    "bytes": 131530203,
+    "shippedFiles": 85,
+    "bytes": 46522230,
     "byKind": {
       "result stinger": 2,
       "edit of an original song": 18,
-      "Data Saver copy": 32,
-      "Pixabay track": 14,
+      "Data Saver copy": 18,
       "voice clip": 47
     },
     "distinctWorks": {
-      "Pixabay tracks": 14,
       "original source songs": 8,
       "voice clips": 47
     },
-    "shippedButUnused": [
-      "public/audio/music/lite/pixabay_455231.mp3",
-      "public/audio/music/pixabay_455231.mp3"
-    ],
+    "shippedButUnused": [],
     "byStatus": {
       "evidence-in-repo": 0,
       "founder-authorised-only": 85,
-      "licence-matched": 28,
       "unverified": 0
     },
     "byGroup": {
-      "pixabay": 28,
       "originals": 38,
       "voices": 47
     }
   },
   "groups": {
-    "pixabay": {
-      "commercialUse": "licence-matched",
-      "evidence": [
-        {
-          "file": "docs/audio/PUBLIC_EVIDENCE.json",
-          "says": "All 14 tracks match a public Pixabay listing by uploader, title and length. The licence wording is quoted from a search engine's copy of the official pages: pixabay.com answers automated requests with a bot challenge, so no Pixabay page was opened."
-        },
-        {
-          "file": "public/audio/LICENSES.md",
-          "says": "Names the Pixabay Content License, the uploader, the Pixabay id and the date the founder supplied each file."
-        },
-        {
-          "file": "public/audio/music/manifest.json",
-          "says": "Per track: licence name, licence URL, Pixabay id, uploader handle taken from the downloaded file name."
-        }
-      ],
-      "missingEvidence": [
-        "confirmation that the files came from Pixabay downloads made by or for the studio (the file names say so; nobody has stated it in writing)",
-        "answer to the standalone-distribution question for the raw MP3 files in the public repository (docs/AUDIO_CLEARANCE.md)",
-        "whether any track is registered with YouTube Content ID (only those tracks have a downloadable certificate)"
-      ]
-    },
     "originals": {
       "commercialUse": "founder-authorised-only",
       "evidence": [
@@ -129,22 +99,18 @@
       "the repository has no LICENSE file or written assignment of the code to the studio"
     ]
   },
-  "missing": [
-    {
-      "path": "public/audio/music/pixabay_496406.mp3",
-      "referencedBy": "music/manifest.json (pixabay_496406)"
-    }
-  ],
+  "missing": [],
   "notShipped": [
+    "tools/audio/archive/pixabay: the former Pixabay soundtrack, removed from the release on 2026-12-31 (decision RC29).",
     "tools/audio/voices/masters (WAV masters) and tools/audio/candidates (unapproved drafts): not under public/.",
     "public/audio/candidates/: git-ignored local staging; a local build made after staging would include it, a clean CI checkout does not.",
     "conductor_cms_01: rejected by the founder, listed in voices.json as rejected, never shipped."
   ],
   "notes": [
     "public/audio/slots.json and the \"Other recordings\" table of public/audio/LICENSES.md still say \"rights review pending\" for the two stingers; release-clearance.json (decision AU5) records them as founder-authorised. Neither is a licence.",
-    "pixabay_455231 ships but no playlist uses it (its arena was retired).",
+    "Players are told in Settings > Audio that the music and the voices are AI-generated with Google Gemini (decision RC30).",
     "tools/audio/candidates/ holds unapproved draft songs. They are not in any build, but the public repository serves them.",
-    "LICENSES.md, AUDIO.md and the manifest speak of ten approved Pixabay tracks of which nine were supplied, plus five City Rumble tracks supplied later: 14 present, 1 missing."
+    "tools/audio/archive/pixabay/ holds the former Pixabay soundtrack (decision RC29). It is not in any build, but the public repository serves it."
   ],
   "files": [
     {
@@ -191,10 +157,12 @@
       "group": "originals",
       "kind": "edit of an original song",
       "inUse": true,
-      "role": "rumbleEbuteMetta: arena track",
+      "role": "default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleEbuteMetta: arena track; thirdMainland: arena track; raidRailYardGoods: arena track; campaignEbuteFreightYard: arena track",
       "trackIds": [
         "dist_ebute_a",
-        "dist_ebute_b"
+        "dist_ebute_b",
+        "dist_ebute_c",
+        "dist_ebute_d"
       ],
       "title": "Steel and Skin (Ebute-Metta), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 05_Ebute-Metta_Steel-and-Skin.mp3 (SHA-256 a4e16a3ff9aedad0...)",
@@ -238,10 +206,12 @@
       "group": "originals",
       "kind": "edit of an original song",
       "inUse": true,
-      "role": "rumbleFadeyi: arena track",
+      "role": "default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleFadeyi: arena track; yabaAfterDark: arena track; raidJunctionToolShed: arena track; campaignFadeyiTollCorridor: arena track; campaignFadeyiSideRoutes: arena track",
       "trackIds": [
         "dist_fadeyi_a",
-        "dist_fadeyi_b"
+        "dist_fadeyi_b",
+        "dist_fadeyi_c",
+        "dist_fadeyi_d"
       ],
       "title": "We Still Dey Move (Fadeyi-Somolu), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 04_Fadeyi-Somolu_We-Still-Dey-Move.mp3 (SHA-256 2225031e5500418f...)",
@@ -285,10 +255,12 @@
       "group": "originals",
       "kind": "edit of an original song",
       "inUse": true,
-      "role": "rumbleLagosIsland: arena track",
+      "role": "default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleLagosIsland: arena track; balogunMarket: arena track; lagoonJetty: arena track; raidRecordsVault: arena track; campaignLagosLedgerLanes: arena track; campaignLagosPressYards: arena track",
       "trackIds": [
         "dist_lagosisland_a",
-        "dist_lagosisland_b"
+        "dist_lagosisland_b",
+        "dist_lagosisland_c",
+        "dist_lagosisland_d"
       ],
       "title": "Lagos Market Swagger (Lagos Island), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 06_Lagos-Island_Lagos-Market-Swagger.mp3 (SHA-256 5f489756d375f906...)",
@@ -332,10 +304,12 @@
       "group": "originals",
       "kind": "edit of an original song",
       "inUse": true,
-      "role": "rumbleLekki: arena track",
+      "role": "default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleLekki: arena track; lekkiRoadworks: arena track; raidStandbyPlant: arena track; campaignLekkiEstateGate: arena track; campaignLekkiInnerEstate: arena track",
       "trackIds": [
         "dist_lekki_a",
-        "dist_lekki_b"
+        "dist_lekki_b",
+        "dist_lekki_c",
+        "dist_lekki_d"
       ],
       "title": "Lekki Power Move (Lekki), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 07_Lekki_Lekki-Power-Move.mp3 (SHA-256 37aa90c591d8dfea...)",
@@ -379,10 +353,12 @@
       "group": "originals",
       "kind": "edit of an original song",
       "inUse": true,
-      "role": "rumbleMushin: arena track",
+      "role": "default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleMushin: arena track; ajegunleBackstreets: arena track; surulerePowerYard: arena track; raidPartsStoreroom: arena track; campaignMushinPartsRow: arena track; campaignMushinMarketHall: arena track",
       "trackIds": [
         "dist_mushin_a",
-        "dist_mushin_b"
+        "dist_mushin_b",
+        "dist_mushin_c",
+        "dist_mushin_d"
       ],
       "title": "Mushin Heat (Mushin), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 03_Mushin_Mushin-Heat.mp3 (SHA-256 5e681205240c20f4...)",
@@ -426,10 +402,12 @@
       "group": "originals",
       "kind": "edit of an original song",
       "inUse": true,
-      "role": "rumbleOjuelegba: arena track",
+      "role": "default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleOjuelegba: arena track; danfoBusPark: arena track; campaignOjuelegbaSouthStreets: arena track; campaignOjuelegbaBusInterchange: arena track",
       "trackIds": [
         "dist_ojuelegba_a",
-        "dist_ojuelegba_b"
+        "dist_ojuelegba_b",
+        "dist_ojuelegba_c",
+        "dist_ojuelegba_d"
       ],
       "title": "Asphalt Throne (Ojuelegba), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 01_Ojuelegba_Asphalt-Throne.mp3 (SHA-256 2a9efe2bad8d14f5...)",
@@ -473,10 +451,12 @@
       "group": "originals",
       "kind": "edit of an original song",
       "inUse": true,
-      "role": "rumbleOshodi: arena track",
+      "role": "default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleOshodi: arena track; oshodiInterchange: arena track; raidWarehouseDispatchDepot: arena track; campaignOshodiOrita: arena track; campaignOshodiRailside: arena track",
       "trackIds": [
         "dist_oshodi_a",
-        "dist_oshodi_b"
+        "dist_oshodi_b",
+        "dist_oshodi_c",
+        "dist_oshodi_d"
       ],
       "title": "Oshodi Transit (Oshodi), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 02_Oshodi_Oshodi-Transit.mp3 (SHA-256 69d7b869bcad923b...)",
@@ -520,10 +500,12 @@
       "group": "originals",
       "kind": "Data Saver copy",
       "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleEbuteMetta: arena track",
+      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleEbuteMetta: arena track; thirdMainland: arena track; raidRailYardGoods: arena track; campaignEbuteFreightYard: arena track",
       "trackIds": [
         "dist_ebute_a",
-        "dist_ebute_b"
+        "dist_ebute_b",
+        "dist_ebute_c",
+        "dist_ebute_d"
       ],
       "title": "Steel and Skin (Ebute-Metta), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 05_Ebute-Metta_Steel-and-Skin.mp3 (SHA-256 a4e16a3ff9aedad0...)",
@@ -567,10 +549,12 @@
       "group": "originals",
       "kind": "Data Saver copy",
       "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleFadeyi: arena track",
+      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleFadeyi: arena track; yabaAfterDark: arena track; raidJunctionToolShed: arena track; campaignFadeyiTollCorridor: arena track; campaignFadeyiSideRoutes: arena track",
       "trackIds": [
         "dist_fadeyi_a",
-        "dist_fadeyi_b"
+        "dist_fadeyi_b",
+        "dist_fadeyi_c",
+        "dist_fadeyi_d"
       ],
       "title": "We Still Dey Move (Fadeyi-Somolu), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 04_Fadeyi-Somolu_We-Still-Dey-Move.mp3 (SHA-256 2225031e5500418f...)",
@@ -614,10 +598,12 @@
       "group": "originals",
       "kind": "Data Saver copy",
       "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleLagosIsland: arena track",
+      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleLagosIsland: arena track; balogunMarket: arena track; lagoonJetty: arena track; raidRecordsVault: arena track; campaignLagosLedgerLanes: arena track; campaignLagosPressYards: arena track",
       "trackIds": [
         "dist_lagosisland_a",
-        "dist_lagosisland_b"
+        "dist_lagosisland_b",
+        "dist_lagosisland_c",
+        "dist_lagosisland_d"
       ],
       "title": "Lagos Market Swagger (Lagos Island), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 06_Lagos-Island_Lagos-Market-Swagger.mp3 (SHA-256 5f489756d375f906...)",
@@ -661,10 +647,12 @@
       "group": "originals",
       "kind": "Data Saver copy",
       "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleLekki: arena track",
+      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleLekki: arena track; lekkiRoadworks: arena track; raidStandbyPlant: arena track; campaignLekkiEstateGate: arena track; campaignLekkiInnerEstate: arena track",
       "trackIds": [
         "dist_lekki_a",
-        "dist_lekki_b"
+        "dist_lekki_b",
+        "dist_lekki_c",
+        "dist_lekki_d"
       ],
       "title": "Lekki Power Move (Lekki), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 07_Lekki_Lekki-Power-Move.mp3 (SHA-256 37aa90c591d8dfea...)",
@@ -708,10 +696,12 @@
       "group": "originals",
       "kind": "Data Saver copy",
       "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleMushin: arena track",
+      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleMushin: arena track; ajegunleBackstreets: arena track; surulerePowerYard: arena track; raidPartsStoreroom: arena track; campaignMushinPartsRow: arena track; campaignMushinMarketHall: arena track",
       "trackIds": [
         "dist_mushin_a",
-        "dist_mushin_b"
+        "dist_mushin_b",
+        "dist_mushin_c",
+        "dist_mushin_d"
       ],
       "title": "Mushin Heat (Mushin), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 03_Mushin_Mushin-Heat.mp3 (SHA-256 5e681205240c20f4...)",
@@ -755,10 +745,12 @@
       "group": "originals",
       "kind": "Data Saver copy",
       "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleOjuelegba: arena track",
+      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleOjuelegba: arena track; danfoBusPark: arena track; campaignOjuelegbaSouthStreets: arena track; campaignOjuelegbaBusInterchange: arena track",
       "trackIds": [
         "dist_ojuelegba_a",
-        "dist_ojuelegba_b"
+        "dist_ojuelegba_b",
+        "dist_ojuelegba_c",
+        "dist_ojuelegba_d"
       ],
       "title": "Asphalt Throne (Ojuelegba), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 01_Ojuelegba_Asphalt-Throne.mp3 (SHA-256 2a9efe2bad8d14f5...)",
@@ -802,10 +794,12 @@
       "group": "originals",
       "kind": "Data Saver copy",
       "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleOshodi: arena track",
+      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own, and the fallback of every arena); rumbleOshodi: arena track; oshodiInterchange: arena track; raidWarehouseDispatchDepot: arena track; campaignOshodiOrita: arena track; campaignOshodiRailside: arena track",
       "trackIds": [
         "dist_oshodi_a",
-        "dist_oshodi_b"
+        "dist_oshodi_b",
+        "dist_oshodi_c",
+        "dist_oshodi_d"
       ],
       "title": "Oshodi Transit (Oshodi), start point A",
       "source": "Gemini-generated, founder pack 2026-11-24, 02_Oshodi_Oshodi-Transit.mp3 (SHA-256 69d7b869bcad923b...)",
@@ -934,454 +928,6 @@
       "commercialUse": "founder-authorised-only"
     },
     {
-      "path": "public/audio/music/lite/pixabay_406552.mp3",
-      "distPath": "audio/music/lite/pixabay_406552.mp3",
-      "sha256": "22cc54bc0d358498e668c6bbc36029bf86b75fdf2f0c1f6a3eb465cb524cc428",
-      "bytes": 2878605,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); lagoonJetty: signature",
-      "trackIds": [
-        "pixabay_406552"
-      ],
-      "title": "Pause",
-      "source": "https://pixabay.com/music/afrobeat-pause-406552/",
-      "provenance": {
-        "uploader": "audiolibraryinfinite",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-pause-406552/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 406552,
-          "uploader": "audiolibraryinfinite",
-          "title": "PAUSE",
-          "listedLength": "3:59",
-          "shippedSeconds": 239.8,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_406552.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_439622.mp3",
-      "distPath": "audio/music/lite/pixabay_439622.mp3",
-      "sha256": "decf72fc4d2b07ab3826b134e62d496acc46d6ecf42bf4836168c48c886a67cb",
-      "bytes": 1326647,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); yabaAfterDark: signature",
-      "trackIds": [
-        "pixabay_439622"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-439622/",
-      "provenance": {
-        "uploader": "sigmamusicart",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-439622/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 439622,
-          "uploader": "SigmaMusicArt",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "1:50",
-          "shippedSeconds": 110.5,
-          "foundOn": "https://pixabay.com/music/search/afrobeat/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_439622.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_455231.mp3",
-      "distPath": "audio/music/lite/pixabay_455231.mp3",
-      "sha256": "ff23b8897949b33914b074119dcea44220d7642768911d99ae9e7a3423c158b1",
-      "bytes": 2794624,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": false,
-      "role": "Data Saver copy (96 kbps) of: listed, in no playlist",
-      "trackIds": [
-        "pixabay_455231"
-      ],
-      "title": "Where the Sun Is Born",
-      "source": "Pixabay track 455231 by ruslansikunov (founder download; exact page URL not reachable from the build environment)",
-      "provenance": {
-        "uploader": "ruslansikunov",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": null,
-        "suppliedByFounderOn": "2026-10-25",
-        "publicListing": {
-          "id": 455231,
-          "uploader": "RuslanSikunov",
-          "title": "Where the Sun Is Born",
-          "listedLength": "3:52",
-          "shippedSeconds": 232.9,
-          "foundOn": "https://pixabay.com/music/search/instrumental%20africa/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_455231.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_491432.mp3",
-      "distPath": "audio/music/lite/pixabay_491432.mp3",
-      "sha256": "d3014e84f4c82667483b5b1222c1c78664405c958d2d7f249637d63ea9efb133",
-      "bytes": 2090925,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); surulerePowerYard: signature",
-      "trackIds": [
-        "pixabay_491432"
-      ],
-      "title": "Afrobeat (Afro Beat) 2",
-      "source": "https://pixabay.com/music/beats-afrobeat-afro-beat-2-491432/",
-      "provenance": {
-        "uploader": "apalonbeats",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/beats-afrobeat-afro-beat-2-491432/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 491432,
-          "uploader": "APALONBeats",
-          "title": "Afrobeat Afro Beat 2",
-          "listedLength": "2:54",
-          "shippedSeconds": 174.2,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%20world/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_491432.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_491433.mp3",
-      "distPath": "audio/music/lite/pixabay_491433.mp3",
-      "sha256": "adebbf89556ad074d011b537b114b85489e5ec70bb8b5cda527900e7bc53decd",
-      "bytes": 2191437,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); lekkiRoadworks: signature",
-      "trackIds": [
-        "pixabay_491433"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
-      "provenance": {
-        "uploader": "apalonbeats",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 491433,
-          "uploader": "APALONBeats",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "3:02",
-          "shippedSeconds": 182.6,
-          "foundOn": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
-          "idSeenInPageUrl": true
-        },
-        "derivedFrom": "public/audio/music/pixabay_491433.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_504898.mp3",
-      "distPath": "audio/music/lite/pixabay_504898.mp3",
-      "sha256": "59f2548fbad94d5eba29c5184031bf4306411505fcde9bd237ebce380305a8e8",
-      "bytes": 1688589,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); danfoBusPark: signature",
-      "trackIds": [
-        "pixabay_504898"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "https://pixabay.com/music/electronic-afrobeat-afro-beat-504898/",
-      "provenance": {
-        "uploader": "freemusicforvideo",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/electronic-afrobeat-afro-beat-504898/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 504898,
-          "uploader": "FreeMusicForVideo",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "2:20",
-          "shippedSeconds": 140.7,
-          "foundOn": "https://pixabay.com/music/search/afro-beats/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_504898.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_515507.mp3",
-      "distPath": "audio/music/lite/pixabay_515507.mp3",
-      "sha256": "065e257d9fc140448e17c7c060b3988b5dbcc5349e494b6a51c73b7f49685b9e",
-      "bytes": 1297181,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleOjuelegba: fallback",
-      "trackIds": [
-        "pixabay_515507"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "Pixabay track 515507 by solarflex (founder download; exact page URL not reachable from the build environment)",
-      "provenance": {
-        "uploader": "solarflex",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": null,
-        "suppliedByFounderOn": "2026-10-25",
-        "publicListing": {
-          "id": 515507,
-          "uploader": "SolarFLEX",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "1:48",
-          "shippedSeconds": 108.1,
-          "foundOn": "https://pixabay.com/music/search/afrobeat/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_515507.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_540950.mp3",
-      "distPath": "audio/music/lite/pixabay_540950.mp3",
-      "sha256": "e5b6f98f8bd85e2e397ac490824033c180257e12fefd40bc9fc9c3f4f0a62400",
-      "bytes": 1333230,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); thirdMainland: signature",
-      "trackIds": [
-        "pixabay_540950"
-      ],
-      "title": "Afro Beat Afrobeat Instrumental",
-      "source": "https://pixabay.com/music/afrobeat-afro-beat-afrobeat-instrumental-540950/",
-      "provenance": {
-        "uploader": "hitslab",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-afro-beat-afrobeat-instrumental-540950/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 540950,
-          "uploader": "HitsLab",
-          "title": "Afro Beat - Afrobeat Instrumental",
-          "listedLength": "1:51",
-          "shippedSeconds": 111,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_540950.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_554543.mp3",
-      "distPath": "audio/music/lite/pixabay_554543.mp3",
-      "sha256": "e4fd702efeeaca17918d83f5a98ce13df59278426043251a8ddd633c75972e98",
-      "bytes": 2600273,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleLagosIsland: fallback",
-      "trackIds": [
-        "pixabay_554543"
-      ],
-      "title": "Afro Beat Groovy Instrumental",
-      "source": "Pixabay track 554543 by rediskasound (founder download; exact page URL not reachable from the build environment)",
-      "provenance": {
-        "uploader": "rediskasound",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": null,
-        "suppliedByFounderOn": "2026-10-25",
-        "publicListing": {
-          "id": 554543,
-          "uploader": "rediskasound",
-          "title": "Afro Beat Groovy Instrumental",
-          "listedLength": "3:36",
-          "shippedSeconds": 216.7,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_554543.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_569473.mp3",
-      "distPath": "audio/music/lite/pixabay_569473.mp3",
-      "sha256": "4b401774f52ef87e08702d91d0819142af4e2a87d01d1f9867b7bc397d9aeb17",
-      "bytes": 1739173,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); oshodiInterchange: signature",
-      "trackIds": [
-        "pixabay_569473"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
-      "provenance": {
-        "uploader": "arpmedia",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 569473,
-          "uploader": "ARPMedia",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "2:24",
-          "shippedSeconds": 144.9,
-          "foundOn": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
-          "idSeenInPageUrl": true
-        },
-        "derivedFrom": "public/audio/music/pixabay_569473.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_573648.mp3",
-      "distPath": "audio/music/lite/pixabay_573648.mp3",
-      "sha256": "e427e91a7b11f1aa16833d49c1e809b3e28801cad4c09d2b115e3b99cfc91b64",
-      "bytes": 1714509,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); balogunMarket: signature",
-      "trackIds": [
-        "pixabay_573648"
-      ],
-      "title": "Afrobeat Instrumental Summer Groove",
-      "source": "https://pixabay.com/music/modern-jazz-afrobeat-instrumental-summer-groove-573648/",
-      "provenance": {
-        "uploader": "alex-morgan",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/modern-jazz-afrobeat-instrumental-summer-groove-573648/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 573648,
-          "uploader": "alex-morgan",
-          "title": "Afrobeat Instrumental Summer Groove",
-          "listedLength": "2:22",
-          "shippedSeconds": 142.8,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_573648.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_588999.mp3",
-      "distPath": "audio/music/lite/pixabay_588999.mp3",
-      "sha256": "9554011b43187fa082f2aaca9e3fb42cab61f412fe4efa213ed1486fddcb4298",
-      "bytes": 1154239,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); ajegunleBackstreets: signature",
-      "trackIds": [
-        "pixabay_588999"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-588999/",
-      "provenance": {
-        "uploader": "solarflex",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-588999/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 588999,
-          "uploader": "SolarFLEX",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "1:36",
-          "shippedSeconds": 96.1,
-          "foundOn": "https://pixabay.com/music/search/afrobeat/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_588999.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_601035.mp3",
-      "distPath": "audio/music/lite/pixabay_601035.mp3",
-      "sha256": "34cb959b21fd2f9482b98f065cc2b0f4f42cee07fe97029a66b8d080f1b4975c",
-      "bytes": 2063927,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleOshodi: fallback",
-      "trackIds": [
-        "pixabay_601035"
-      ],
-      "title": "Afrobeat Type Beat 2026 - Reach (Afrobeat Instrumental)",
-      "source": "Pixabay track 601035 by dmsoundworks (founder download; exact page URL not reachable from the build environment)",
-      "provenance": {
-        "uploader": "dmsoundworks",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": null,
-        "suppliedByFounderOn": "2026-10-25",
-        "publicListing": {
-          "id": 601035,
-          "uploader": "DMSOUNDWORKS",
-          "title": "Afrobeat Type Beat 2026 - REACH Afrobeat Instrumental",
-          "listedLength": "2:51",
-          "shippedSeconds": 172,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%202026/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_601035.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/lite/pixabay_623364.mp3",
-      "distPath": "audio/music/lite/pixabay_623364.mp3",
-      "sha256": "22a60a6df67358723e03b34762381be4c64f0fae9a7919403eabd309958f98eb",
-      "bytes": 966471,
-      "group": "pixabay",
-      "kind": "Data Saver copy",
-      "inUse": true,
-      "role": "Data Saver copy (96 kbps) of: rumbleLekki: fallback",
-      "trackIds": [
-        "pixabay_623364"
-      ],
-      "title": "Afrobeat Groove",
-      "source": "Pixabay track 623364 by sonican (founder download; exact page URL not reachable from the build environment)",
-      "provenance": {
-        "uploader": "sonican",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": null,
-        "suppliedByFounderOn": "2026-10-25",
-        "publicListing": {
-          "id": 623364,
-          "uploader": "Sonican",
-          "title": "Afrobeat Groove",
-          "listedLength": "1:20",
-          "shippedSeconds": 80.5,
-          "foundOn": "https://pixabay.com/users/sonican-38947841/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": "public/audio/music/pixabay_623364.mp3"
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
       "path": "public/audio/music/lnds_boss_1.mp3",
       "distPath": "audio/music/lnds_boss_1.mp3",
       "sha256": "fc140ef070685eaf0c8fa8118d99bc7fc6c9e4268b01d56adddf510fcce81ec0",
@@ -1472,454 +1018,6 @@
         "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
-    },
-    {
-      "path": "public/audio/music/pixabay_406552.mp3",
-      "distPath": "audio/music/pixabay_406552.mp3",
-      "sha256": "b12807accd817f0588ea8f0911b94cb155f8d6603c9b0559db2b683fc40cde57",
-      "bytes": 7674624,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "default match pool (boards with no playlist of their own: raids, campaign); lagoonJetty: signature",
-      "trackIds": [
-        "pixabay_406552"
-      ],
-      "title": "Pause",
-      "source": "https://pixabay.com/music/afrobeat-pause-406552/",
-      "provenance": {
-        "uploader": "audiolibraryinfinite",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-pause-406552/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 406552,
-          "uploader": "audiolibraryinfinite",
-          "title": "PAUSE",
-          "listedLength": "3:59",
-          "shippedSeconds": 239.8,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_439622.mp3",
-      "distPath": "audio/music/pixabay_439622.mp3",
-      "sha256": "0355d7d2dd2cbf8ace19d3c473a5f0fa48b4341a4904e3c0974d670f59fffa40",
-      "bytes": 3535934,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "default match pool (boards with no playlist of their own: raids, campaign); yabaAfterDark: signature",
-      "trackIds": [
-        "pixabay_439622"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-439622/",
-      "provenance": {
-        "uploader": "sigmamusicart",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-439622/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 439622,
-          "uploader": "SigmaMusicArt",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "1:50",
-          "shippedSeconds": 110.5,
-          "foundOn": "https://pixabay.com/music/search/afrobeat/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_455231.mp3",
-      "distPath": "audio/music/pixabay_455231.mp3",
-      "sha256": "cdc21c51a3f1dfaad0581fd8a45d58c3e06f0b80103dcb718c9f9ff5ade0e801",
-      "bytes": 4657677,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": false,
-      "role": "listed, in no playlist",
-      "trackIds": [
-        "pixabay_455231"
-      ],
-      "title": "Where the Sun Is Born",
-      "source": "Pixabay track 455231 by ruslansikunov (founder download; exact page URL not reachable from the build environment)",
-      "provenance": {
-        "uploader": "ruslansikunov",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": null,
-        "suppliedByFounderOn": "2026-10-25",
-        "publicListing": {
-          "id": 455231,
-          "uploader": "RuslanSikunov",
-          "title": "Where the Sun Is Born",
-          "listedLength": "3:52",
-          "shippedSeconds": 232.9,
-          "foundOn": "https://pixabay.com/music/search/instrumental%20africa/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_491432.mp3",
-      "distPath": "audio/music/pixabay_491432.mp3",
-      "sha256": "2c4c1552b66aab65ee4f690a67d7da1adb19c1fcca01957aca6fc5407044ec01",
-      "bytes": 5574144,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "default match pool (boards with no playlist of their own: raids, campaign); surulerePowerYard: signature",
-      "trackIds": [
-        "pixabay_491432"
-      ],
-      "title": "Afrobeat (Afro Beat) 2",
-      "source": "https://pixabay.com/music/beats-afrobeat-afro-beat-2-491432/",
-      "provenance": {
-        "uploader": "apalonbeats",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/beats-afrobeat-afro-beat-2-491432/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 491432,
-          "uploader": "APALONBeats",
-          "title": "Afrobeat Afro Beat 2",
-          "listedLength": "2:54",
-          "shippedSeconds": 174.2,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%20world/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_491433.mp3",
-      "distPath": "audio/music/pixabay_491433.mp3",
-      "sha256": "f945b60f58560f253f76ed95bfc6bf89d08c182a28f244ef539918b58ec192fc",
-      "bytes": 5842176,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "default match pool (boards with no playlist of their own: raids, campaign); lekkiRoadworks: signature",
-      "trackIds": [
-        "pixabay_491433"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
-      "provenance": {
-        "uploader": "apalonbeats",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 491433,
-          "uploader": "APALONBeats",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "3:02",
-          "shippedSeconds": 182.6,
-          "foundOn": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
-          "idSeenInPageUrl": true
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_504898.mp3",
-      "distPath": "audio/music/pixabay_504898.mp3",
-      "sha256": "297ff36331011da760d8b7a830ad5d7b160a01730c9075ce825defee318e2aa1",
-      "bytes": 4501248,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "default match pool (boards with no playlist of their own: raids, campaign); danfoBusPark: signature",
-      "trackIds": [
-        "pixabay_504898"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "https://pixabay.com/music/electronic-afrobeat-afro-beat-504898/",
-      "provenance": {
-        "uploader": "freemusicforvideo",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/electronic-afrobeat-afro-beat-504898/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 504898,
-          "uploader": "FreeMusicForVideo",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "2:20",
-          "shippedSeconds": 140.7,
-          "foundOn": "https://pixabay.com/music/search/afro-beats/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_515507.mp3",
-      "distPath": "audio/music/pixabay_515507.mp3",
-      "sha256": "71451492198cd0ab5a85a3855937d4bcec287c5c8e385b27a51ff596d600aafa",
-      "bytes": 2161938,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "rumbleOjuelegba: fallback",
-      "trackIds": [
-        "pixabay_515507"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "Pixabay track 515507 by solarflex (founder download; exact page URL not reachable from the build environment)",
-      "provenance": {
-        "uploader": "solarflex",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": null,
-        "suppliedByFounderOn": "2026-10-25",
-        "publicListing": {
-          "id": 515507,
-          "uploader": "SolarFLEX",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "1:48",
-          "shippedSeconds": 108.1,
-          "foundOn": "https://pixabay.com/music/search/afrobeat/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_540950.mp3",
-      "distPath": "audio/music/pixabay_540950.mp3",
-      "sha256": "2ff643ebfa84e6bb57896e8bf02ec2cdf61dc0e2407ac1bcbe476dd3e9e108b4",
-      "bytes": 3553489,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "default match pool (boards with no playlist of their own: raids, campaign); thirdMainland: signature",
-      "trackIds": [
-        "pixabay_540950"
-      ],
-      "title": "Afro Beat Afrobeat Instrumental",
-      "source": "https://pixabay.com/music/afrobeat-afro-beat-afrobeat-instrumental-540950/",
-      "provenance": {
-        "uploader": "hitslab",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-afro-beat-afrobeat-instrumental-540950/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 540950,
-          "uploader": "HitsLab",
-          "title": "Afro Beat - Afrobeat Instrumental",
-          "listedLength": "1:51",
-          "shippedSeconds": 111,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_554543.mp3",
-      "distPath": "audio/music/pixabay_554543.mp3",
-      "sha256": "da726110a8b632626159612106cacc12ba289b612427f684099026d04a5200cc",
-      "bytes": 4333759,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "rumbleLagosIsland: fallback",
-      "trackIds": [
-        "pixabay_554543"
-      ],
-      "title": "Afro Beat Groovy Instrumental",
-      "source": "Pixabay track 554543 by rediskasound (founder download; exact page URL not reachable from the build environment)",
-      "provenance": {
-        "uploader": "rediskasound",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": null,
-        "suppliedByFounderOn": "2026-10-25",
-        "publicListing": {
-          "id": 554543,
-          "uploader": "rediskasound",
-          "title": "Afro Beat Groovy Instrumental",
-          "listedLength": "3:36",
-          "shippedSeconds": 216.7,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_569473.mp3",
-      "distPath": "audio/music/pixabay_569473.mp3",
-      "sha256": "8cc3ae6499844eeaa75c039a36f325395eee6d3eda52ac03c2bfd2b8f1547f07",
-      "bytes": 4636003,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "default match pool (boards with no playlist of their own: raids, campaign); oshodiInterchange: signature",
-      "trackIds": [
-        "pixabay_569473"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
-      "provenance": {
-        "uploader": "arpmedia",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 569473,
-          "uploader": "ARPMedia",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "2:24",
-          "shippedSeconds": 144.9,
-          "foundOn": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
-          "idSeenInPageUrl": true
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_573648.mp3",
-      "distPath": "audio/music/pixabay_573648.mp3",
-      "sha256": "578d21387e1634fd73c67a8c0d1bcadb3e1adba69b27a286d553ecfb1911c55b",
-      "bytes": 4570368,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "default match pool (boards with no playlist of their own: raids, campaign); balogunMarket: signature",
-      "trackIds": [
-        "pixabay_573648"
-      ],
-      "title": "Afrobeat Instrumental Summer Groove",
-      "source": "https://pixabay.com/music/modern-jazz-afrobeat-instrumental-summer-groove-573648/",
-      "provenance": {
-        "uploader": "alex-morgan",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/modern-jazz-afrobeat-instrumental-summer-groove-573648/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 573648,
-          "uploader": "alex-morgan",
-          "title": "Afrobeat Instrumental Summer Groove",
-          "listedLength": "2:22",
-          "shippedSeconds": 142.8,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_588999.mp3",
-      "distPath": "audio/music/pixabay_588999.mp3",
-      "sha256": "bd65412a216cf16ec5616a79e5ac41e8493d0a97552b343e6f6073c4bf12f5cf",
-      "bytes": 3076179,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "default match pool (boards with no playlist of their own: raids, campaign); ajegunleBackstreets: signature",
-      "trackIds": [
-        "pixabay_588999"
-      ],
-      "title": "Afrobeat (Afro Beat)",
-      "source": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-588999/",
-      "provenance": {
-        "uploader": "solarflex",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-588999/",
-        "suppliedByFounderOn": "2026-10-23",
-        "publicListing": {
-          "id": 588999,
-          "uploader": "SolarFLEX",
-          "title": "Afrobeat Afro Beat",
-          "listedLength": "1:36",
-          "shippedSeconds": 96.1,
-          "foundOn": "https://pixabay.com/music/search/afrobeat/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_601035.mp3",
-      "distPath": "audio/music/pixabay_601035.mp3",
-      "sha256": "b85f6acc6e426008ac425b5a916910740ff95076177ce7f574d2d35d478c2d3d",
-      "bytes": 3439849,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "rumbleOshodi: fallback",
-      "trackIds": [
-        "pixabay_601035"
-      ],
-      "title": "Afrobeat Type Beat 2026 - Reach (Afrobeat Instrumental)",
-      "source": "Pixabay track 601035 by dmsoundworks (founder download; exact page URL not reachable from the build environment)",
-      "provenance": {
-        "uploader": "dmsoundworks",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": null,
-        "suppliedByFounderOn": "2026-10-25",
-        "publicListing": {
-          "id": 601035,
-          "uploader": "DMSOUNDWORKS",
-          "title": "Afrobeat Type Beat 2026 - REACH Afrobeat Instrumental",
-          "listedLength": "2:51",
-          "shippedSeconds": 172,
-          "foundOn": "https://pixabay.com/music/search/afrobeat%202026/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
-    },
-    {
-      "path": "public/audio/music/pixabay_623364.mp3",
-      "distPath": "audio/music/pixabay_623364.mp3",
-      "sha256": "107f9afe62444592bbad214f207419803fa5000f18f92d93f8a7dd4656bc74a2",
-      "bytes": 1610755,
-      "group": "pixabay",
-      "kind": "Pixabay track",
-      "inUse": true,
-      "role": "rumbleLekki: fallback",
-      "trackIds": [
-        "pixabay_623364"
-      ],
-      "title": "Afrobeat Groove",
-      "source": "Pixabay track 623364 by sonican (founder download; exact page URL not reachable from the build environment)",
-      "provenance": {
-        "uploader": "sonican",
-        "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
-        "trackPageUrl": null,
-        "suppliedByFounderOn": "2026-10-25",
-        "publicListing": {
-          "id": 623364,
-          "uploader": "Sonican",
-          "title": "Afrobeat Groove",
-          "listedLength": "1:20",
-          "shippedSeconds": 80.5,
-          "foundOn": "https://pixabay.com/users/sonican-38947841/",
-          "idSeenInPageUrl": false
-        },
-        "derivedFrom": null
-      },
-      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/voices/recorded/conductor_no_change_01.mp3",

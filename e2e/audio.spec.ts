@@ -47,12 +47,12 @@ const STING_FILES = new Set(
     ).slots,
   ).map((s) => s.file),
 );
-/** Tracks of the music manifest (the missing #7 excluded): what the player lists as available. */
+/** Tracks of the music manifest: what the player lists as available. */
 const AVAILABLE_TRACKS = (
   JSON.parse(readFileSync(new URL('../public/audio/music/manifest.json', import.meta.url), 'utf8')) as {
     tracks: { id: string; file: string }[];
   }
-).tracks.filter((t) => t.file !== 'pixabay_496406.mp3').length;
+).tracks.length;
 
 /** The approved voice clips (public/audio/voices/recorded.json). */
 const VOICE_FILES = new Set(
@@ -98,6 +98,26 @@ test.describe('audio settings, persistence and music start', () => {
     expect(await sliderValue(page, 'music')).toBe('90');
     expect(await sliderValue(page, 'ambience')).toBe('45');
     await expect(page.getByTestId('toggle-voices')).toContainText('on');
+  });
+
+  test('audio credits: Settings > Audio says the music and the voices are AI-generated, readable on every screen', async ({
+    page,
+  }) => {
+    await open(page, '&nobots');
+    await openSettings(page);
+    const credits = page.getByTestId('audio-credits');
+    const summary = credits.locator('summary');
+    await summary.scrollIntoViewIfNeeded();
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText('music and voices are AI-generated');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(credits.getByText(/AI-generated with Google Gemini/)).toBeHidden();
+    await summary.click();
+    for (const text of [/AI-generated with Google Gemini/, /Google Gemini text-to-speech/, /sound code/]) {
+      const line = credits.getByText(text);
+      await line.scrollIntoViewIfNeeded();
+      await expect(line).toBeInViewport({ ratio: 1 });
+    }
   });
 
   test('mute is remembered, shared by Home and Settings, and the panel is also in the pause menu', async ({
@@ -292,9 +312,7 @@ const musicState = (page: Page): Promise<MusicState> =>
   page.evaluate(() => (window as unknown as { __WAHALA__: { music: () => MusicState } }).__WAHALA__.music());
 
 test.describe('the approved soundtrack in a real browser', () => {
-  test('every supplied track (the fourteen Pixabay songs and the WAHALA! originals) fetches and decodes as real audio', async ({
-    page,
-  }) => {
+  test('every track of the soundtrack fetches and decodes as real audio', async ({ page }) => {
     await open(page, '&nobots');
     const decoded = await page.evaluate(
       async (files) => {
@@ -315,14 +333,10 @@ test.describe('the approved soundtrack in a real browser', () => {
       [...APPROVED_FILES],
     );
     const ok = decoded.filter((d) => d.ok);
-    expect(ok.map((d) => d.file).sort()).toEqual(
-      [...APPROVED_FILES].filter((f) => f !== 'pixabay_496406.mp3').sort(),
-    );
-    // the shortest Pixabay track (sonican, Lekki Nightworks) is 80 s; the originals are bar-aligned loops (the Sudden
-    // Death loops are about 31-37 s, the menu and boss files 35 s)
-    for (const d of ok) expect(d.seconds, d.file).toBeGreaterThan(/^(pixabay_)/.test(d.file) ? 75 : 25);
-    // track #7 is not supplied yet: its slot stays empty
-    expect(decoded.find((d) => d.file === 'pixabay_496406.mp3')?.ok).toBe(false);
+    expect(ok.map((d) => d.file).sort()).toEqual([...APPROVED_FILES].sort());
+    // bar-aligned loops: the seven district songs are 113-155 s, the Sudden Death, menu and boss loops 31-37 s
+    for (const d of ok)
+      expect(d.seconds, d.file).toBeGreaterThan(/^dist_[a-z]+\.mp3$/.test(d.file) ? 110 : 25);
   });
 
   test('a match plays its arena track, escalates pitch-preserved in the final 30 s, pauses and rotates', async ({
@@ -341,7 +355,9 @@ test.describe('the approved soundtrack in a real browser', () => {
       .poll(async () => (await musicState(page)).available.length, { timeout: 30_000 })
       .toBe(AVAILABLE_TRACKS);
     // the first bus-park match opens with the bus park's starting track, and it really plays
-    await expect.poll(async () => (await musicState(page)).track, { timeout: 30_000 }).toBe('pixabay_504898');
+    await expect
+      .poll(async () => (await musicState(page)).track, { timeout: 30_000 })
+      .toBe('dist_ojuelegba_c');
     await page.evaluate(() => {
       (
         window as unknown as { __WAHALA__: { controller(): { frozen: boolean } } }
@@ -385,14 +401,16 @@ test.describe('the approved soundtrack in a real browser', () => {
     await page.keyboard.press('p');
     await expect.poll(async () => (await musicState(page)).paused).toBe(false);
 
-    // quit, then another arena: its own starting track; back to the bus park: a different track, tempo reset
+    // quit, then another arena: its own starting track; back to the bus park: its own song again, tempo reset
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('pause-overlay')).toBeVisible();
     await exitMatch(page);
     await expect(page.getByTestId('title-screen')).toBeVisible();
     await chooseArena(page, 'balogunMarket');
     await startMatch(page, { competitors: 2 });
-    await expect.poll(async () => (await musicState(page)).track, { timeout: 30_000 }).toBe('pixabay_573648');
+    await expect
+      .poll(async () => (await musicState(page)).track, { timeout: 30_000 })
+      .toBe('dist_lagosisland_c');
     expect((await musicState(page)).rate).toBe(1);
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('pause-overlay')).toBeVisible();
@@ -402,8 +420,7 @@ test.describe('the approved soundtrack in a real browser', () => {
     await startMatch(page, { competitors: 2 });
     await expect.poll(async () => (await musicState(page)).history.length, { timeout: 30_000 }).toBe(3);
     const third = await musicState(page);
-    expect(third.track).not.toBe('pixabay_573648');
-    expect(['pixabay_406552', 'pixabay_491432', 'pixabay_504898']).toContain(third.track);
+    expect(['dist_ojuelegba_c', 'dist_ojuelegba_d']).toContain(third.track);
     expect(third.rate).toBe(1);
   });
 });

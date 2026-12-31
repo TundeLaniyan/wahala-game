@@ -27,6 +27,15 @@ describe('approved soundtrack: integrity', () => {
     expect(r.stdout).toContain('files match SHA256SUMS');
   });
 
+  it('the manifest, slots and records are exactly what release.config.json asks for', () => {
+    const r = spawnSync(process.execPath, ['tools/audio/release/build_release.mjs', '--check'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+  });
+
   it('SHA256SUMS lists every approved music file and nothing else is shipped under the approved names', () => {
     const listed = read('tools/audio/release/SHA256SUMS')
       .trim()
@@ -35,7 +44,7 @@ describe('approved soundtrack: integrity', () => {
     const manifest = json('public/audio/music/manifest.json') as {
       tracks: { id: string; file: string; lite?: string }[];
     };
-    for (const t of manifest.tracks.filter((x) => /^(dist|lnds)_/.test(x.id))) {
+    for (const t of manifest.tracks) {
       expect(listed, t.id).toContain(`public/audio/music/${t.file}`);
       if (t.lite) expect(listed, `${t.id} Data Saver`).toContain(`public/audio/music/${t.lite}`);
     }

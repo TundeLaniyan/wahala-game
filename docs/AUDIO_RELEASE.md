@@ -1,4 +1,6 @@
-# WAHALA! final approved audio: release handoff (decision AU4)
+# WAHALA! final approved audio (decisions AU4, RC29)
+
+**Current state (2026-12-31, decision RC29):** the eight WAHALA! songs are the only music in the game. Sections 1, 2, 5 and 9 describe it. Sections 3, 4, 6-8, 10 and 11 are the November hand-over records: where they mention Pixabay tracks or fallbacks, that has been superseded.
 
 Branch `audio/wahala-production-soundtrack-v1`, based on production `claude/wahala-stitch-uiux-v1` at `31d583b` (merged in; nothing newer existed when this was written). **Not merged, not deployed; Architecture owns the release.** Everything the founder approved (2026-11-25: the seven mastered district songs and the *Lagos No Dey Sleep* package) is now ordinary shipped audio on this branch, through the existing engine: no second audio system, no new playback path. No song was generated or changed for this handoff; the creative approval is not reopened.
 
@@ -13,7 +15,8 @@ Rights: released on the founder's documented authorisation (2026-11-25), **not**
 | City Rumble Sudden Death | that song's own intensified loop (`dist_<family>_sd`), entered on the same beat phase | `variants.suddenDeathFor[family]`, `musicVariantFor(state)` from the authoritative sim state |
 | Campaign boss fight | `lnds_boss_1..3` (stalking, engaged, all-out), by mission phase and hits taken | `variants.boss`; the three share one 16-bar grid and switch at the same playback position |
 | Match result | `win_sting` / `lose_sting` = `lnds_victory.mp3` / `lnds_defeat.mp3` (the synthesised `draw_sting` stays) | `public/audio/slots.json` |
-| Standard arenas (nine), experimental, raid and campaign boards | unchanged: founder-assigned Pixabay song (standard) or the default Pixabay pool | unchanged |
+| Standard arenas (nine), raids and campaign areas | the song of their district (section 2) | `playlists.arenas[id]` |
+| Test boards, and any arena whose own song cannot load | the seven district songs in rotation | `playlists.default` |
 | Gameplay effects | the synthesised engine, plus the new generator / combat / movement / UI / boss / warning sounds of AU2 | `src/audio/recipes`, `eventRouter.ts` |
 
 The generic *Lagos No Dey Sleep* rumble mix (`lnds_rumble`) and its Sudden Death are **not shipped and not wired**: no arena uses them (founder: do not replace the district songs with it). They stay in `tools/audio/candidates/lagos_no_dey_sleep_v1/` and in `?audiodraft=lnds`. Also not shipped, because the engine has no event for them yet: the logo sting and the three campaign atmosphere cues (`lnds_sting`, `lnds_camp_*`); they stay candidates (`?audiodraft`). Each is one manifest/hook addition when a hook exists.
@@ -22,21 +25,22 @@ The generic *Lagos No Dey Sleep* rumble mix (`lnds_rumble`) and its Sudden Death
 
 Source of truth: `public/audio/music/manifest.json` (`playlists.arenas`), checked for every arena id by `tests/audio/releaseWiring.test.ts` (it reads `ARENAS`, `RAID_ARENAS` and `CAMPAIGN_ARENAS`, so a new arena fails the test until it is assigned or documented).
 
-| Arena id | Song (start point A, then B alternate) | Tempo | Sudden Death loop | Earlier Pixabay track, kept as fallback |
-| --- | --- | --- | --- | --- |
-| `rumbleOjuelegba` | Asphalt Throne `dist_ojuelegba_a/b` | 110 | `dist_ojuelegba_sd` | `pixabay_515507` |
-| `rumbleOshodi` | Oshodi Transit `dist_oshodi_a/b` | 124 | `dist_oshodi_sd` | `pixabay_601035` |
-| `rumbleMushin` | Mushin Heat `dist_mushin_a/b` | 110 | `dist_mushin_sd` | none: the default Pixabay pool |
-| `rumbleFadeyi` | We Still Dey Move `dist_fadeyi_a/b` | 110 | `dist_fadeyi_sd` | none: the default Pixabay pool |
-| `rumbleEbuteMetta` | Steel and Skin `dist_ebute_a/b` | 105 | `dist_ebute_sd` | none: the default Pixabay pool |
-| `rumbleLagosIsland` | Lagos Market Swagger `dist_lagosisland_a/b` | 110 | `dist_lagosisland_sd` | `pixabay_554543` |
-| `rumbleLekki` | Lekki Power Move `dist_lekki_a/b` | 110 | `dist_lekki_sd` | `pixabay_623364` |
-| the nine standard arenas | unchanged founder signature (decision N12) | | none (no loop of its own) | n/a |
-| `mobileTest13x9`, `mobileTest15x9`, the six raid boards, campaign boards | default Pixabay pool (unchanged) | | none | n/a |
+| Song | City Rumble (A / B) | Standard arenas (C / D) | Campaign boards and raid (C / D) |
+| --- | --- | --- | --- |
+| Asphalt Throne (`ojuelegba`, 110 BPM) | Ojuelegba | Danfo Bus Park | South Streets, Bus Interchange |
+| Oshodi Transit (`oshodi`, 124) | Oshodi | Oshodi Interchange | Orita Gate, Railside; Dispatch Depot raid |
+| Mushin Heat (`mushin`, 110) | Mushin | Surulere Power Yard, Ajegunle Backstreets | Parts Row, Market Hall; Parts Storeroom raid |
+| We Still Dey Move (`fadeyi`, 110) | Fadeyi | Yaba After Dark | Toll Corridor, Side Routes; Junction Tool Shed raid |
+| Steel and Skin (`ebute`, 105) | Ebute-Metta | Third Mainland Checkpoint | Freight Yard; Goods Shed raid |
+| Lagos Market Swagger (`lagosisland`, 110) | Lagos Island | Balogun Market, Lagos Lagoon Jetty | Ledger Lanes, Press Yards; Records Vault raid |
+| Lekki Power Move (`lekki`, 110) | Lekki | Lekki Roadworks | Estate Gate, Inner Estate; Standby Plant raid |
+| Lagos No Dey Sleep (`lnds`) | - | - | main menu, the three boss levels, win and lose stingers |
 
-A and B are two start points of the **same file** (no extra download): the first match on an arena opens on A, later matches alternate, never the same start twice in a row. **Choice to confirm:** the candidate overlay also mapped three standard arenas that share a district (`oshodiInterchange`, `lekkiRoadworks`, `balogunMarket`) to a third start point. That was not part of the founder's approval and would replace those arenas' founder-assigned Pixabay songs, so it is **not applied**; the same applies to the four proposed new-arena fits in `tools/audio/candidates/lagos_districts_v1/manifest.json` (`proposedNotApplied`). Enabling either is a manifest edit plus a deliberate test change.
+A, B, C and D are four start points of the **same file**, on bar lines, so sharing a song costs no extra download. The first match on an arena opens on its first start point and later matches alternate, never the same twice in a row. Rumble arenas use A and B, every other board C and D; Ajegunle and the Lagoon Jetty open on D because they share a song with another standard arena. The fits follow the song's own district, then the pack's proposals (`proposedNotApplied` in `tools/audio/candidates/lagos_districts_v1/manifest.json`); Danfo Bus Park and Ajegunle were assigned here. Third Mainland Checkpoint was rated a weak fit for *Steel and Skin* and is the first one to change if the founder wants another song there.
 
-Fallbacks (`playlists.arenas[x].fallback`, new in the manifest schema): when none of an arena's own files can be played (missing, 404, decode failure), the player uses the arena's listed fallback, then the default pool; silence only if nothing at all is available. A missing Sudden Death file leaves the song playing.
+To move a song: edit `arenas` in `tools/audio/release/release.config.json`, run `npm run audio:release-wiring`, and update the table in `tests/audio/releaseWiring.test.ts`.
+
+Fallbacks: when none of an arena's own files can be played (missing, 404, decode failure), the player uses the arena's `fallback` list (empty today), then the default pool; silence only if nothing at all is available. A missing Sudden Death file leaves the song playing.
 
 ## 3. Sudden Death reliability
 
@@ -63,12 +67,12 @@ Not audited by ear; the matrix is from code and tests (`docs/AUDIO_COVERAGE.md` 
 
 ## 5. Package, checksums, how to rebuild
 
-Shipped files (38): 14 district MP3s and 14 Data Saver MP3s, 4 + 4 for the menu and boss, 2 stingers. Total **30.4 MB standard + 15.2 MB Data Saver + 0.16 MB stingers = 45.7 MB** added to the repository and the deploy (about +80% of the audio folder); a player downloads one song and, only when needed, its Sudden Death loop, never the whole set.
+Shipped files (38): 14 district MP3s and 14 Data Saver MP3s, 4 + 4 for the menu and boss, 2 stingers. Total **30.4 MB standard + 15.2 MB Data Saver + 0.16 MB stingers = 45.7 MB**; with the voices the whole `audio/` folder is 46.5 MB (it was 126 MB with the Pixabay music); a player downloads one song and, only when needed, its Sudden Death loop, never the whole set.
 
 - `tools/audio/release/SHA256SUMS`: SHA-256 of every shipped file. `npm run audio:release-verify` checks them from a clean clone (also checks every listed track and its Data Saver file exist, the Data Saver file is smaller, every arena/variant id exists).
 - `tools/audio/release/audio-release.json`: the integration manifest (file, bytes, SHA-256, kind; arena map; Sudden Death map; boss; menu; stingers; what is not shipped).
 - `tools/audio/release/release.config.json`: the only wiring input (which approved tracks play where). `provenance.json`: sources, hashes, tools, unresolved rights items.
-- `npm run audio:release-build` regenerates `public/audio/` from the two packs; `npm run audio:release-check` fails when the committed files differ from a fresh build (CI-usable). The Pixabay manifest entries are never touched.
+- `npm run audio:release-wiring` rewrites the manifest, slots and records from the config without touching a single MP3; `npm run audio:release-check` fails when they differ (runs from a clean clone, and in the unit suite). `npm run audio:release-build` also copies the MP3s from the packs and needs the founder's masters.
 
 Rebuilding the masters themselves from the founder's recordings: `tools/audio/production/build_districts.sh WAHALA_Seven_District_Soundtracks_VERIFIED_2026-11-24.zip [fadeyi_instrumental.wav]` (verifies the ZIP against its SHA-256 manifest first), `tools/audio/production/make_candidates.py` for the *Lagos No Dey Sleep* pack (steps in `docs/AUDIO_PRODUCTION.md`), then `npm run audio:release-build`. The pipeline is scripted with fixed loop points in `report.json`, but source separation (Demucs) and MP3 encoding are not guaranteed bit-identical across machines or library versions: **the SHA-256 list pins the shipped bytes, not the build**. The source recordings are not committed (rights); keep them with the generation history.
 
@@ -92,9 +96,9 @@ Engine / app: `src/audio/playlist.ts` (manifest may carry `startAt`, `grid`, `fa
 5. Rollback is deleting the new `tracks`, `menu`, `variants` and `fallback` entries (or `git revert` of the promotion commit); the Pixabay entries and files are untouched, so the previous behaviour returns.
 6. Do not run `audio:stage-candidates` in CI or release; `?audiodraft` remains an opt-in audition of the files that are not shipped.
 
-## 9. Pixabay fallback audio
+## 9. The former Pixabay audio
 
-All 15 Pixabay tracks, their files, Data Saver files and manifest entries are retained unchanged; the four Rumble arenas that had a Pixabay signature keep it as `fallback`; every other arena still plays them. Removing them (smaller repo) is a later decision after real-device verification and the rights resolution.
+Removed from the release on 2026-12-31 (decision RC29): 14 tracks, their Data Saver copies and all 15 manifest entries. The source files and their former assignments are kept, unshipped, in `tools/audio/archive/pixabay/`.
 
 ## 10. Unresolved blockers (stated, not hidden)
 
