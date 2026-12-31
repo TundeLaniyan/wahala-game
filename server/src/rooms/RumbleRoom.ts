@@ -24,7 +24,14 @@ import {
   gameQuickMode,
   parseQuickMode,
 } from '../../../src/net/protocol';
-import type { NoticeMsg, PongMsg, ResultsMsg, SignalInMsg, WelcomeMsg } from '../../../src/net/protocol';
+import type {
+  NoticeMsg,
+  PongMsg,
+  ResultsMsg,
+  RoomSettings,
+  SignalInMsg,
+  WelcomeMsg,
+} from '../../../src/net/protocol';
 import {
   validateTelemetry,
   validatePlayerName,
@@ -49,6 +56,7 @@ import {
   parseGuestId,
   parseJoinOptions,
   parseRoomOptions,
+  lockoutProfile,
   parseSettingsPatch,
 } from '../core/options';
 import type { RuntimeConfig, TeamExperiment } from '../core/options';
@@ -883,6 +891,17 @@ export class RumbleRoom extends Room {
   }
 
   /**
+   * The team rules of this match, or null for the shipped ones. A private room's host may pick Squad Skirmish or Hold the Junction
+   * (`RoomSettings.teamFormat`; the lobby already made the seats fit it); the same-target lockout is the server's own choice
+   * (`RUMBLE_TEAM_LOCKOUT`, decision RC3) and never applies to the 16 v 16 or to any other mode.
+   */
+  private teamRulesFor(s: RoomSettings, seats: SeatSpec[]): TeamExperiment | null {
+    if (s.game === 'team' && s.teamFormat && s.teamFormat !== 'rumble')
+      return { format: s.teamFormat, profile: lockoutProfile(this.rt.teamLockout) };
+    return this.teamExperimentFor(s.game, seats);
+  }
+
+  /**
    * The operator's team-combat experiment (`RUMBLE_TEAM_EXPERIMENT`, decision TC7) for this match, or null. It only ever
    * applies to a Team Rumble. A format with its own fighter count (squad 16, junction 8) trims the bot seats to it; if more
    * humans than that are seated the match plays the shipped rules instead (a human is never dropped). Mutates `seats`.
@@ -910,7 +929,7 @@ export class RumbleRoom extends Room {
     if (this.quick) this.lobby.setArena(drawArena((n) => randomInt(n)));
     const seats = this.lobby.begin();
     const s = this.lobby.settings;
-    const experiment = this.teamExperimentFor(s.game, seats);
+    const experiment = this.teamRulesFor(s, seats);
     this.matchCount++;
     let match: RumbleMatch;
     try {
@@ -1058,7 +1077,7 @@ export class RumbleRoom extends Room {
         game: s.game,
         arenaId: s.arenaId,
         ...(this.lobby.isPrivate || this.quick ? { roomCode: this.code } : {}),
-        seats: MATCH_SEATS,
+        seats: match.state.players.length,
         // what kind of match this is, stamped HERE (the signed report carries it; the platform never believes a client about it)
         source: this.matchSource(),
         startedAt: this.matchStartedAt || new Date().toISOString(),

@@ -195,6 +195,32 @@ paths:
       requestBody:
         { content: { application/json: { schema: { $ref: '#/components/schemas/ProviderCredential' } } } }
       responses: { '200': { description: OK }, '409': { $ref: '#/components/responses/Err' } }
+  /v1/auth/recovery-code:
+    post:
+      security: [{ player: [] }]
+      summary: Make a one-time recovery code for a guest account (shown once; replaces an earlier one)
+      responses: { '201': { description: '{ code }' }, '409': { $ref: '#/components/responses/Err' } }
+  /v1/auth/recover:
+    post:
+      summary: Open a guest account on this device with its recovery code (single use; signs its other devices out)
+      requestBody:
+        {
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      required: [code],
+                      properties:
+                        { code: { type: string }, platform: { type: string }, deviceLabel: { type: string } },
+                    },
+                },
+            },
+        }
+      responses: { '200': { description: OK }, '422': { $ref: '#/components/responses/Err' } }
   /v1/auth/reauth:
     post:
       security: [{ player: [] }]
@@ -707,7 +733,7 @@ paths:
         {
           '200':
             {
-              description: '{ state: open|busy|paused|off, humans, maxPlayers, retryAfterSec, xpAwarded: false }',
+              description: '{ state: open|busy|paused|off, humans, maxPlayers, retryAfterSec, xpAwarded: boolean }',
             },
         }
   /v1/quick-match/ticket:

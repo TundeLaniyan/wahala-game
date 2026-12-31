@@ -587,3 +587,39 @@ describe('career (Stage B)', () => {
       expect(JSON.stringify(r.body ?? {})).not.toMatch(/xp|level|result|reward/i);
   });
 });
+
+describe('guest recovery codes', () => {
+  it('a code made on one device opens the same guest on another, once', async () => {
+    const fake = new FakePlatform();
+    const old = setup(fake);
+    old.room.typed = 'Ada';
+    await old.c.actions.open();
+    const code = await old.c.actions.createRecoveryCode();
+    expect(code).toMatch(/^[A-Z2-9]{20}$/);
+
+    const next = setup(fake);
+    await next.c.actions.open();
+    expect(next.s().me?.id).not.toBe(old.s().me?.id);
+    expect(await next.c.actions.recover(` ${code!.toLowerCase()} `)).toBe(true);
+    expect(next.s()).toMatchObject({ phase: 'ready', me: { id: old.s().me!.id, displayName: 'Ada' } });
+    expect(next.room.names.at(-1)).toBe('Ada');
+    expect(next.s().message?.text).toBe('Welcome back, Ada.');
+
+    const third = setup(fake);
+    await third.c.actions.open();
+    const mine = third.s().me!.id;
+    expect(await third.c.actions.recover(code!)).toBe(false);
+    expect(third.s()).toMatchObject({ phase: 'ready', me: { id: mine } }); // a refused code changes nothing here
+    expect(third.s().message).toMatchObject({ tone: 'bad', text: 'That recovery code does not work.' });
+  });
+
+  it('is refused while the player is in a room: the seat belongs to the guest they are now', async () => {
+    const { fake, c, s, room } = setup();
+    await c.actions.open();
+    room.room = 'ABCDE';
+    const before = fake.requests.length;
+    expect(await c.actions.recover('A'.repeat(20))).toBe(false);
+    expect(fake.requests.slice(before).some((r) => r.path === '/v1/auth/recover')).toBe(false);
+    expect(s().message?.text).toContain('Leave the room');
+  });
+});

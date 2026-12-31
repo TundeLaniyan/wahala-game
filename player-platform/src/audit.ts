@@ -4,6 +4,8 @@ import type { Queryable } from './db/types';
 /** Security-relevant events. `detail` is small structured data: never tokens, credentials, e-mail or free text. */
 export type AuditType =
   | 'guest.created'
+  | 'recovery.created'
+  | 'recovery.used'
   | 'session.refreshed'
   | 'session.reuse_detected'
   | 'session.revoked'

@@ -155,7 +155,13 @@ export async function createPlatform(
   const matches = new MatchService({ db, clock, presence, parties, career });
   const quickPlay = new QuickPlayService({ db, clock, identity, signer });
   const testSessions = new TestSessionService({ db, clock, identity, signer });
-  const quickMatch = new QuickMatchService({ db, clock, identity, signer });
+  const quickMatch = new QuickMatchService({
+    db,
+    clock,
+    identity,
+    signer,
+    careerEnabled: career.enabled,
+  });
   // account deletion erases every module's rows in the same transaction
   identity.registerErasure((q, id, now) => parties.erase(q, id, now));
   identity.registerErasure((q, id) => social.erase(q, id));

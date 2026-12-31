@@ -11,7 +11,7 @@ import type { Db, Queryable } from '../db/types';
 import type { Logger } from '../logger';
 import { DAY, HOUR, MINUTE, addMs } from '../util/clock';
 import type { Clock } from '../util/clock';
-import { hashToken, newCode } from '../util/secrets';
+import { hashToken, newCode, normaliseCode } from '../util/secrets';
 import { capabilitiesFor } from './capabilities';
 import { checkNickname, generateGuestName, nicknameProblemText } from './nickname';
 import type { NameDenylist } from './nickname';
@@ -40,6 +40,8 @@ import type {
 } from './types';
 
 export const FRIEND_CODE_LENGTH = 8;
+/** 20 characters of a 31-letter alphabet: about 99 bits, far out of reach of guessing whatever the rate limits. */
+export const RECOVERY_CODE_LENGTH = 20;
 export const NAME_CHANGE_COOLDOWN_MS = 24 * HOUR;
 export const NONCE_TTL_MS = 10 * MINUTE;
 export const DELETED_NAME = 'Deleted player';
@@ -297,6 +299,7 @@ export class IdentityService {
         "UPDATE players SET kind = 'registered', upgraded_at = $2 WHERE id = $1 AND kind = 'guest'",
         [principal.playerId, now],
       );
+      await q.query('DELETE FROM recovery_codes WHERE player_id = $1', [principal.playerId]); // the sign-in replaces it
       await revokeAllSessions(q, now, principal.playerId, 'upgrade');
       const tokens = await createSession(q, now, this.d.policy, {
         playerId: principal.playerId,
@@ -311,6 +314,69 @@ export class IdentityService {
         detail: { provider: identity.provider },
       });
       return { profile: await this.profileOf(q, principal.playerId), tokens };
+    });
+  }
+
+  /**
+   * A guest's recovery code (decision RC7): shown once, stored only as a hash, replaces any earlier one. It is the way back to a guest
+   * account from another device; a registered account signs in with its provider instead.
+   */
+  async createRecoveryCode(principal: Principal): Promise<{ code: string }> {
+    if (principal.kind !== 'guest')
+      throw conflict('This account is already registered: sign in with it instead.');
+    const now = this.d.clock();
+    const code = newCode(RECOVERY_CODE_LENGTH);
+    await this.d.db.tx(async (q) => {
+      await q.query(
+        `INSERT INTO recovery_codes (player_id, code_hash, created_at) VALUES ($1, $2, $3)
+         ON CONFLICT (player_id) DO UPDATE SET code_hash = EXCLUDED.code_hash, created_at = EXCLUDED.created_at`,
+        [principal.playerId, hashToken(code), now],
+      );
+      await audit(q, now, {
+        type: 'recovery.created',
+        actor: principal.playerId,
+        subject: principal.playerId,
+        detail: {},
+      });
+    });
+    return { code };
+  }
+
+  /**
+   * Back into a guest account with its recovery code. The code is spent, every other session of the account ends (the lost device
+   * stops working), and one answer covers "wrong", "used" and "replaced" so nothing can be probed.
+   */
+  async recover(input: {
+    code: string;
+    platform: ClientPlatform;
+    deviceLabel?: string;
+  }): Promise<{ profile: MyProfile; tokens: Tokens }> {
+    const refused = (): ApiError => new ApiError('recovery_rejected', 'That recovery code does not work.');
+    const code = normaliseCode(input.code, RECOVERY_CODE_LENGTH);
+    if (code === null) throw refused();
+    const now = this.d.clock();
+    return this.d.db.tx(async (q) => {
+      const spent = await q.query<{ player_id: string }>(
+        'DELETE FROM recovery_codes WHERE code_hash = $1 RETURNING player_id',
+        [hashToken(code)],
+      );
+      const playerId = spent.rows[0]?.player_id;
+      if (playerId === undefined) throw refused();
+      const p = await q.query<{ status: string }>('SELECT status FROM players WHERE id = $1 FOR UPDATE', [
+        playerId,
+      ]);
+      if (p.rows[0]?.status === 'suspended') throw forbidden('this account is suspended');
+      if (p.rows[0]?.status !== 'active') throw refused();
+      await revokeAllSessions(q, now, playerId, 'recovery');
+      const tokens = await createSession(q, now, this.d.policy, {
+        playerId,
+        authMethod: 'guest',
+        platform: input.platform,
+        deviceLabel: input.deviceLabel,
+        reauth: false,
+      });
+      await audit(q, now, { type: 'recovery.used', actor: playerId, subject: playerId, detail: {} });
+      return { profile: await this.profileOf(q, playerId), tokens };
     });
   }
 
@@ -699,6 +765,7 @@ export class IdentityService {
       for (const hook of this.erasures) await hook(q, playerId, now);
       await q.query('DELETE FROM identity_links WHERE player_id = $1', [playerId]);
       await q.query('DELETE FROM sessions WHERE player_id = $1', [playerId]);
+      await q.query('DELETE FROM recovery_codes WHERE player_id = $1', [playerId]);
       await q.query(
         `UPDATE profiles SET display_name = $2, name_skeleton = NULL, selected_character = $3, loadout = '{}'::jsonb,
                 presence_visibility = 'nobody', settings = '{}'::jsonb, updated_at = $4 WHERE player_id = $1`,

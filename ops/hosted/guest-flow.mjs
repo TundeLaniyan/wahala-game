@@ -221,8 +221,8 @@ async function quick() {
     JSON.stringify(st?.json),
   );
   row(
-    st?.json?.xpAwarded === false && !('roomCode' in (st?.json ?? {})) && !('code' in (st?.json ?? {})),
-    'the status never carries a room code and says casual matches award no XP',
+    typeof st?.json?.xpAwarded === 'boolean' && !('roomCode' in (st?.json ?? {})) && !('code' in (st?.json ?? {})),
+    'the status never carries a room code and says whether this server pays Career XP',
   );
   const t = await api('POST', '/v1/quick-match/ticket', { token, body: {} });
   if (expect !== 'open') {

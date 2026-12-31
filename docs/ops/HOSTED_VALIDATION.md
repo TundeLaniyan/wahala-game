@@ -44,7 +44,7 @@ Does **not** prove, and cannot from here:
 - a real domain, a real Let's Encrypt certificate (`cert` is the earlier, separately validated tool);
 - a rented machine's speed. **The simulated run's timing verdict was FAIL on this sandbox** (step time p99 38 ms against a 16 ms budget, 1 dropped tick, tick rate low point 56 Hz, container capped at 1 core, nested Docker on shared CPUs, other work on the host). That is why `HOSTED_BETA.md` says the first real session on the rented machine is the capacity measurement. I did not compare against the base branch under identical conditions, so I cannot say how much of the figure is the sandbox and how much (if any) is the branch: the changes to the match server are one HTTP route and one variable move, and the monitor's sampling is a separate container;
 - human capacity of any size, phones, or Nigerian mobile networks. **Synthetic load is not human capacity verification.**
-- Career XP: the code is not in this branch, so there is nothing to disable; when merged, its flags must be off in capacity tests.
+- Career XP: off by default (`career off`); keep it off in capacity tests so they measure the match server.
 
 ## Full `validate-hosted.sh` output (46 passed, 0 failed)
 

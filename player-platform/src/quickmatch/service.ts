@@ -38,8 +38,11 @@ export interface QuickStatus {
   humans: number;
   maxPlayers: number;
   retryAfterSec: number;
-  /** Casual matches award no XP, rating, rank or reward. Always false; the page shows it. */
-  xpAwarded: false;
+  /**
+   * A Quick Match is a PUBLIC match (decision RC4): it pays Career XP by the ordinary public rules while Career is switched on here
+   * (`PLATFORM_CAREER_ENABLED`), and nothing otherwise. The page says which. The award itself is only ever made from the signed report.
+   */
+  xpAwarded: boolean;
 }
 
 export interface QuickMatchDeps {
@@ -47,6 +50,8 @@ export interface QuickMatchDeps {
   clock: Clock;
   identity: IdentityService;
   signer: HandoffSigner;
+  /** Whether this platform pays Career XP at all (`CareerService.enabled`). */
+  careerEnabled: boolean;
 }
 
 export class QuickMatchService {
@@ -79,14 +84,14 @@ export class QuickMatchService {
   status(): QuickStatus {
     const a = this.current();
     if (!a || a.state === 'off')
-      return { state: 'off', humans: 0, maxPlayers: 0, retryAfterSec: 0, xpAwarded: false };
+      return { state: 'off', humans: 0, maxPlayers: 0, retryAfterSec: 0, xpAwarded: this.d.careerEnabled };
     const full = a.state === 'open' && a.humans + this.reserved >= a.maxPlayers;
     return {
       state: full ? 'busy' : a.state,
       humans: Math.min(a.maxPlayers, a.humans + this.reserved),
       maxPlayers: a.maxPlayers,
       retryAfterSec: full ? Math.max(5, a.retryAfterSec) : a.retryAfterSec,
-      xpAwarded: false,
+      xpAwarded: this.d.careerEnabled,
     };
   }
 

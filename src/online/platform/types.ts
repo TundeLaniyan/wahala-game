@@ -158,14 +158,14 @@ export interface TestSessionTicket {
   audience: string;
 }
 
-/** `GET /v1/quick-match`: what the always-on casual match offers right now (never a room code). Casual matches award no XP. */
+/** `GET /v1/quick-match`: what the always-on casual match offers right now (never a room code). It is a public match: Career XP follows the public rules when the server has Career on. */
 export interface QuickMatchStatus {
   /** `open`: joinable now. `busy`: at the casual limit or full. `paused`: the host is running an organised test. `off`: not offered here. */
   state: 'open' | 'busy' | 'paused' | 'off';
   humans: number;
   maxPlayers: number;
   retryAfterSec: number;
-  xpAwarded: false;
+  xpAwarded: boolean;
 }
 
 // ------------------------------------------------------------------------------------------------ Career (Stage B)

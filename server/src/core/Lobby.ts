@@ -7,7 +7,7 @@
  * runs) promotes the next connected member. Seats are decided at the end of the countdown: humans in join order, then
  * bots up to 32. Nothing here knows about sockets, ticks or the simulation.
  */
-import { CHARACTER_IDS } from '../../../src/sim';
+import { CHARACTER_IDS, TEAM_FORMATS } from '../../../src/sim';
 import type { CharacterId, Difficulty } from '../../../src/sim';
 import { PLAYER_NAME_MAX, nameSkeleton } from '../../../src/net/protocol';
 import type {
@@ -17,6 +17,7 @@ import type {
   LobbyPhase,
   RoomSettings,
 } from '../../../src/net/protocol';
+import { normalizeSettings } from './options';
 import type { SeatSpec } from './RumbleMatch';
 
 export interface LobbyConfig {
@@ -125,6 +126,10 @@ export interface LobbyTick {
   begin: boolean;
 }
 
+/** Fighters a match with these settings has: the format's own number, else the full room. */
+const seatsOf = (s: RoomSettings, full: number): number =>
+  (s.game === 'team' && s.teamFormat ? TEAM_FORMATS[s.teamFormat].fighters : 0) || full;
+
 export class Lobby {
   phase: LobbyPhase = 'lobby';
   settings: RoomSettings;
@@ -156,16 +161,18 @@ export class Lobby {
     return this.list.length;
   }
 
-  /** Seats in the next match: 32 normally, the test's humans + bots in a controlled session. */
+  /** Seats in the next match: 32 normally, the format's own (squad 16, junction 8), the test's humans + bots in a controlled session. */
   private get seatCount(): number {
     return this.controlled
       ? Math.min(this.cfg.seats, this.controlled.humans + this.controlled.bots)
-      : this.cfg.seats;
+      : seatsOf(this.settings, this.cfg.seats);
   }
 
-  /** Humans the room admits: the test's target in a controlled session. */
+  /** Humans the room admits: the test's target in a controlled session, never more than the chosen format seats. */
   private get humanCap(): number {
-    return this.controlled ? Math.min(this.cfg.maxHumans, this.controlled.humans) : this.cfg.maxHumans;
+    return this.controlled
+      ? Math.min(this.cfg.maxHumans, this.controlled.humans)
+      : Math.min(this.cfg.maxHumans, this.seatCount);
   }
 
   get isControlled(): boolean {
@@ -316,7 +323,12 @@ export class Lobby {
         'public rooms use the same settings for everybody; use a private room to choose',
       );
     if (this.phase !== 'lobby') return no('bad_phase', 'settings can only change in the lobby');
-    this.settings = { ...this.settings, ...patch };
+    const next = normalizeSettings({ ...this.settings, ...patch });
+    const seats = seatsOf(next, this.cfg.seats);
+    // nobody is ever dropped by a settings change: the host picks a mode the people in the room fit into
+    if (this.list.length > seats)
+      return no('too_many_players', `this mode seats ${seats} players and ${this.list.length} are here`);
+    this.settings = next;
     return OK;
   }
 

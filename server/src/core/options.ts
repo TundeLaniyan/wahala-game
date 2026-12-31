@@ -2,7 +2,13 @@
  * Validation of everything a client can put into room / join options, and the server's own runtime configuration.
  * Pure (no Colyseus import): unit-testable, and the single place where "what may a client ask for" is decided.
  */
-import { CHARACTER_IDS, DIFFICULTIES, RUMBLE_ARENA_IDS, parseCombatProfile } from '../../../src/sim';
+import {
+  CHARACTER_IDS,
+  DIFFICULTIES,
+  RUMBLE_ARENA_IDS,
+  TEAM_MODE_PROFILE,
+  parseCombatProfile,
+} from '../../../src/sim';
 import type { CharacterId, CombatProfile, Difficulty, TeamFormat } from '../../../src/sim';
 import {
   DEFAULT_QUICK_MODE,
@@ -21,6 +27,8 @@ import type { LimitsConfig } from './limits';
 
 export type RumbleGameKind = RoomSettings['game'];
 
+/** The team formats a private room's host may pick (Team Rumble only). */
+export const TEAM_FORMAT_IDS: readonly TeamFormat[] = ['rumble', 'squad', 'junction'];
 export const GAME_KINDS: readonly RumbleGameKind[] = ['survival', 'deathmatch', 'team'];
 export const DEFAULT_ARENA_ID = 'rumbleOshodi';
 export const DEFAULT_GAME: RumbleGameKind = 'deathmatch';
@@ -43,7 +51,29 @@ export interface TeamExperiment {
   profile: CombatProfile;
 }
 
+/**
+ * The same-target lockout of SQUAD SKIRMISH and HOLD THE JUNCTION on this server (`RUMBLE_TEAM_LOCKOUT`, decision RC3): `balanced`
+ * (the default: profile B with its shared control-free window) or `baseline` (the shipped lockout: the rollback, no client change
+ * needed, because the profile travels in the match descriptor). A client can never send it, and no other mode reads it.
+ */
+export type TeamLockout = 'baseline' | 'balanced';
+export const TEAM_LOCKOUTS: readonly TeamLockout[] = ['baseline', 'balanced'];
+export const lockoutProfile = (l: TeamLockout): CombatProfile =>
+  l === 'balanced' ? TEAM_MODE_PROFILE : 'baseline';
+
+export function parseTeamLockout(raw: string | undefined): TeamLockout {
+  const v = raw?.trim().toLowerCase();
+  if (!v) return DEFAULT_TEAM_LOCKOUT;
+  const known = TEAM_LOCKOUTS.find((l) => l === v);
+  // a mistyped rollback must not silently keep the experimental rule
+  if (!known) throw new Error(`RUMBLE_TEAM_LOCKOUT must be one of ${TEAM_LOCKOUTS.join(', ')}`);
+  return known;
+}
+export const DEFAULT_TEAM_LOCKOUT: TeamLockout = 'balanced';
+
 export interface RuntimeConfig {
+  /** `RUMBLE_TEAM_LOCKOUT`: the lockout of the two team modes (`balanced` by default, `baseline` = rollback). */
+  teamLockout: TeamLockout;
   /** `RUMBLE_TEAM_EXPERIMENT` ("squad", "junction:C", "rumble:B"); null = the shipped rules. Refused in production. */
   teamExperiment: TeamExperiment | null;
   /**
@@ -97,6 +127,7 @@ export const DEFAULT_GRACE_SECONDS = 5;
 export const MAX_GRACE_SECONDS = 60;
 
 export const DEFAULT_RUNTIME: RuntimeConfig = {
+  teamLockout: DEFAULT_TEAM_LOCKOUT,
   teamExperiment: null,
   reconnectSeconds: 30,
   graceSeconds: DEFAULT_GRACE_SECONDS,
@@ -150,6 +181,7 @@ export function loadRuntimeConfig(env: Record<string, string | undefined> = proc
     ...DEFAULT_RUNTIME,
     fast,
     teamExperiment,
+    teamLockout: parseTeamLockout(env.RUMBLE_TEAM_LOCKOUT),
     reconnectSeconds: positiveNumber(
       env.RUMBLE_RECONNECT_SECONDS,
       DEFAULT_RUNTIME.reconnectSeconds,
@@ -239,6 +271,11 @@ export function parseSettingsPatch(raw: unknown, rt: RuntimeConfig): Parsed<Part
     if (typeof o.friendlyFire !== 'boolean') return fail('friendlyFire must be a boolean');
     out.friendlyFire = o.friendlyFire;
   }
+  if (!isUnset(o.teamFormat)) {
+    if (typeof o.teamFormat !== 'string' || !(TEAM_FORMAT_IDS as readonly string[]).includes(o.teamFormat))
+      return fail('unknown team format');
+    out.teamFormat = o.teamFormat as TeamFormat;
+  }
   return { ok: true, value: out };
 }
 
@@ -250,6 +287,13 @@ export function defaultSettings(): RoomSettings {
     botDifficulty: DEFAULT_DIFFICULTY,
     friendlyFire: false,
   };
+}
+
+/** Settings with no leftover: a team format only exists in a Team match, and the 16 v 16 is the absence of one. */
+export function normalizeSettings(s: RoomSettings): RoomSettings {
+  if (s.game === 'team' && s.teamFormat && s.teamFormat !== 'rumble') return { ...s };
+  const { teamFormat: _dropped, ...rest } = s;
+  return rest;
 }
 
 export interface RoomOptions {
@@ -291,7 +335,10 @@ export function parseRoomOptions(raw: unknown, rt: RuntimeConfig): Parsed<RoomOp
       ? { ...defaultSettings(), ...patch.value }
       : { ...defaultSettings(), game: quickModeGame(mode) };
   if (!isPrivate && rt.fast && isUnset(o.game)) settings.game = quickModeGame(mode);
-  return { ok: true, value: { private: isPrivate, settings, autoStartSec, mode } };
+  return {
+    ok: true,
+    value: { private: isPrivate, settings: normalizeSettings(settings), autoStartSec, mode },
+  };
 }
 
 /** A guest session id (`gid`) sent by the client, when well formed. */

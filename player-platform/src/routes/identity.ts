@@ -28,7 +28,10 @@ export function identityRoutes(
       async handler(ctx) {
         const b = obj(ctx.json(), ['nickname', 'platform', 'deviceLabel', 'ageGroup', 'inviteCode']);
         if (!invites.allows(optStr(b, 'inviteCode', 1, 128)))
-          throw new ApiError('invite_required', 'this beta is invite-only: an invite code is needed to create an account');
+          throw new ApiError(
+            'invite_required',
+            'this beta is invite-only: an invite code is needed to create an account',
+          );
         const budget = guestBudget?.();
         if (budget && !budget.ok)
           throw new ApiError('rate_limited', 'too many new players right now: try again in a few minutes', {
@@ -117,6 +120,35 @@ export function identityRoutes(
           body: await identity.upgrade(ctx.principal, {
             provider: oneOf(b, 'provider', PROVIDER_IDS),
             credential: str(b, 'credential', 20, 8192),
+          }),
+        };
+      },
+    },
+    {
+      method: 'POST',
+      path: '/v1/auth/recovery-code',
+      auth: 'player',
+      rate: 'auth',
+      summary: 'Make a one-time recovery code for a guest account (shown once; replaces an earlier one)',
+      async handler(ctx) {
+        obj(ctx.json(), []);
+        return { status: 201, body: await identity.createRecoveryCode(ctx.principal) };
+      },
+    },
+    {
+      method: 'POST',
+      path: '/v1/auth/recover',
+      auth: 'none',
+      rate: 'auth',
+      summary:
+        'Open a guest account on this device with its recovery code (single use; signs its other devices out)',
+      async handler(ctx) {
+        const b = obj(ctx.json(), ['code', 'platform', 'deviceLabel']);
+        return {
+          body: await identity.recover({
+            code: str(b, 'code', 1, 64),
+            platform: optOneOf(b, 'platform', CLIENT_PLATFORMS) ?? 'web',
+            deviceLabel: optStr(b, 'deviceLabel', 1, 60),
           }),
         };
       },

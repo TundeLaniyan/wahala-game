@@ -41,4 +41,4 @@ export const ownedBanners = (c: CareerView): CareerBanner[] => c.banners.filter(
 
 /** The guest warning: a guest career is real and kept on the server, but only THIS device (and server address) can reach it. */
 export const GUEST_CAREER_NOTE =
-  'Guest progress is saved on the server, but only this browser can reach it. Clearing browser data, switching device, or a changed test address (the beta tunnel) means a new guest and no way back to this one. Sign in with an account to keep it.';
+  'Guest progress is saved on the server, but only this browser can reach it. Clearing browser data, switching device, or a changed test address (the beta tunnel) means a new guest. Make a recovery code in the YOU tab to get back to this one.';

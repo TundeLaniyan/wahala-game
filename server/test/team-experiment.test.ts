@@ -143,11 +143,12 @@ describe('the server-chosen experiment in a match', () => {
 });
 
 describe('no client can choose the combat rules', () => {
-  it('a settings message with the experiment keys is rejected', () => {
+  it('a settings message with a combat rule (or an unknown format) is rejected', () => {
     for (const msg of [
-      { teamFormat: 'squad' },
       { combatProfile: 'lockout15' },
-      { game: 'team', teamFormat: 'junction' },
+      { game: 'team', teamFormat: 'junction', combatProfile: 'baseline' },
+      { teamFormat: 'chaos' },
+      { teamFormat: 1 },
       { arenaId: 'rumbleOjuelegba', combatProfile: 'lockout20' },
       { recoveryScale: 0.1 },
       { lockoutTicks: 1 },
@@ -155,17 +156,22 @@ describe('no client can choose the combat rules', () => {
       expect(validateSettingsMsg(msg)).toBeNull();
     }
     expect(validateSettingsMsg({ game: 'team' })).toEqual({ game: 'team' });
+    // the FORMAT is an ordinary choice of a private room's host (decision RC2)
+    expect(validateSettingsMsg({ game: 'team', teamFormat: 'junction' })).toEqual({
+      game: 'team',
+      teamFormat: 'junction',
+    });
   });
-  it('room and settings options carry no experiment field, even when a client sends one', () => {
+  it('room and settings options never carry a combat profile, even when a client sends one', () => {
     const rt = { ...DEFAULT_RUNTIME, fast: true };
     const sent = { private: true, game: 'team', teamFormat: 'squad', combatProfile: 'lockout15' };
     const room = parseRoomOptions(sent, rt);
     expect(room.ok).toBe(true);
     if (room.ok) {
-      expect(room.value.settings).not.toHaveProperty('teamFormat');
+      expect(room.value.settings.teamFormat).toBe('squad');
       expect(room.value.settings).not.toHaveProperty('combatProfile');
     }
     const patch = parseSettingsPatch(sent, rt);
-    expect(patch.ok && patch.value).not.toHaveProperty('teamFormat');
+    expect(patch.ok && patch.value).not.toHaveProperty('combatProfile');
   });
 });

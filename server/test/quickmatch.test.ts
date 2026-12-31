@@ -2,12 +2,7 @@
  * QUICK MATCH rules (docs/ops/HOSTED_QUICK_MATCH.md), pure: room caps, pausing for an organised test, back-off, what the platform is told.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  QUICK_DEFAULTS,
-  QUICK_MATCH_XP,
-  QuickMatchManager,
-  loadQuickMatchConfig,
-} from '../src/core/quickMatch';
+import { QUICK_DEFAULTS, QuickMatchManager, loadQuickMatchConfig } from '../src/core/quickMatch';
 import type { QuickAnnouncement, QuickMatchConfig, QuickPhase, QuickRoomView } from '../src/core/quickMatch';
 
 interface FakeRoom {
@@ -183,10 +178,6 @@ describe('Quick Match manager', () => {
     await r.beat();
     await r.m.shutdown();
     expect(r.last().state).toBe('off');
-  });
-
-  it('awards nothing: casual matches carry zero XP', () => {
-    expect(QUICK_MATCH_XP).toBe(0);
   });
 });
 

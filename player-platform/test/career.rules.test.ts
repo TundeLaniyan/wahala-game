@@ -112,10 +112,14 @@ describe('the award decision', () => {
     expect(decideAward(R, match(), seat(), hist())).toMatchObject({ eligible: true, total: 50, won: false });
   });
 
-  it('pays half in a private match and never a win bonus there', () => {
-    const d = decideAward(R, match({ source: 'private', winnerSeat: 0 }), seat(), hist());
-    expect(d).toMatchObject({ participation: 25, winBonus: 0, total: 25 });
-    expect(d.reductions).toEqual(['private_match']);
+  it('pays the approved private rates: 50 for a win, 25 for a loss or a draw', () => {
+    const win = decideAward(R, match({ source: 'private', winnerSeat: 0 }), seat(), hist());
+    expect(win).toMatchObject({ participation: 25, winBonus: 25, total: 50 });
+    expect(win.reductions).toEqual(['private_match']);
+    const loss = decideAward(R, match({ source: 'private' }), seat(), hist());
+    expect(loss).toMatchObject({ participation: 25, winBonus: 0, total: 25 });
+    const draw = decideAward(R, match({ source: 'private', winnerSeat: 0, draw: true }), seat(), hist());
+    expect(draw).toMatchObject({ winBonus: 0, total: 25 });
   });
 
   it.each(['beta_test', 'simulated', 'unknown'] as const)('%s never pays', (source) => {

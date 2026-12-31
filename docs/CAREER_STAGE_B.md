@@ -25,7 +25,7 @@ tests. A new version is a new object; old ledger rows keep the version they were
 | Levels | 20. XP gaps 100, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, then 400 x 6. Level 3 = 200 XP, Level 5 = 475 XP, Level 20 = 5 000 XP |
 | Participation | 50 XP |
 | Win bonus | +50 XP, so a win pays 100: exactly 2x participation (cap `winMultiplierCap = 2`, enforced and tested) |
-| Private matches | 50 % of participation, **no win bonus** |
+| Private matches | half of the public rate: a win 50, anything else 25 (`career-beta-2`, decision RC5; `career-beta-1` paid no private win bonus) |
 | Eligibility | at least 2 distinct human players, match length >= 60 s, the player in control >= 45 s and >= 40 % of the match, active input >= 10 s |
 | Early quit | a seat a bot controls at the end (the player left for good) pays 0 (`earlyQuitFactor`, configurable) |
 | Bot time | control seconds = duration - autopilot - absent; time a bot played the seat is not counted, so a partial-bot seat is judged only on what the human did. The 30 s reconnect grace is the match server's own and is not changed: a seat that came back inside it keeps its control |

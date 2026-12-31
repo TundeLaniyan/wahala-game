@@ -236,6 +236,25 @@ export class PlatformClient {
     return ok(r.value.profile);
   }
 
+  /** A new one-time recovery code for this guest account (it replaces an earlier one; the platform keeps only its hash). */
+  async createRecoveryCode(): Promise<Result<string>> {
+    const r = await this.call<{ code: string }>('POST', '/v1/auth/recovery-code', {});
+    return r.ok ? ok(r.value.code) : r;
+  }
+
+  /** Opens another guest account here with its recovery code. On success it REPLACES this device's session. */
+  async recover(code: string): Promise<Result<MyProfile>> {
+    const r = await this.raw<{ profile: MyProfile; tokens: Tokens }>(
+      'POST',
+      '/v1/auth/recover',
+      { code, platform: 'web' },
+      null,
+    );
+    if (!r.ok) return r;
+    this.o.tokens.set(r.value.tokens);
+    return ok(r.value.profile);
+  }
+
   async me(): Promise<Result<MyProfile>> {
     const r = await this.call<{ profile: MyProfile }>('GET', '/v1/me');
     return r.ok ? ok(r.value.profile) : r;

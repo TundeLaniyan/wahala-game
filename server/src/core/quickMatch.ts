@@ -38,9 +38,6 @@ export const QUICK_DEFAULTS: QuickMatchConfig = {
   resultsLingerSec: 45,
 };
 
-/** Casual matches award nothing: no XP, rating, rank or reward exists in the match record they produce. Pinned by tests. */
-export const QUICK_MATCH_XP = 0 as const;
-
 export function loadQuickMatchConfig(
   env: Record<string, string | undefined> = process.env,
 ): QuickMatchConfig {

@@ -157,8 +157,9 @@ export function CareerPanel(p: CareerPanelProps): ReactElement {
         </p>
       )}
       <p className="cr-guest-note" data-testid="cr-rules-note">
-        Closed beta rules ({c.rulesVersion}). Public matches pay full XP, private matches half. A match needs
-        at least two real players; bots, test and practice matches pay nothing.
+        Closed beta rules ({c.rulesVersion}). Public match: 100 XP for a win, 50 for finishing. Private match:
+        50 and 25. Leaving early pays nothing. A match needs at least two real players; bots, test and
+        practice matches pay nothing.
       </p>
       {p.me.kind === 'guest' && (
         <p className="cr-guest-note" data-testid="cr-guest-note">

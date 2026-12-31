@@ -25,10 +25,21 @@ const announce = (o: Record<string, unknown>) =>
   });
 
 describe('Quick Match: platform side', () => {
+  it('says plainly when this server pays no Career XP', async () => {
+    const off = await startHarness({ PLATFORM_CAREER_ENABLED: '0' });
+    try {
+      const a = client(off.base);
+      const g = await newGuest(a);
+      expect((await a.get('/v1/quick-match', g.access)).body.xpAwarded).toBe(false);
+    } finally {
+      await off.close();
+    }
+  });
+
   it('is off until the match server says otherwise, and says so without a room code', async () => {
     const g = await newGuest(api);
     const s = await api.get('/v1/quick-match', g.access);
-    expect(s.body).toMatchObject({ state: 'off', xpAwarded: false });
+    expect(s.body).toMatchObject({ state: 'off', xpAwarded: true });
     expect((await api.post('/v1/quick-match/ticket', {}, g.access)).status).toBe(404);
   });
 
@@ -55,7 +66,7 @@ describe('Quick Match: platform side', () => {
     expect((await announce({})).status).toBe(200);
     const g = await newGuest(api);
     const s = await api.get('/v1/quick-match', g.access);
-    expect(s.body).toEqual({ state: 'open', humans: 1, maxPlayers: 4, retryAfterSec: 0, xpAwarded: false });
+    expect(s.body).toEqual({ state: 'open', humans: 1, maxPlayers: 4, retryAfterSec: 0, xpAwarded: true });
     expect(JSON.stringify(s.body)).not.toContain(ROOM);
     const t = await api.post('/v1/quick-match/ticket', {}, g.access);
     expect(t.status).toBe(201);

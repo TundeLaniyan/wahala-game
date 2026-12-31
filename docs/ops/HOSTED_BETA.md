@@ -68,7 +68,7 @@ then open the private link the panel prints (`http://127.0.0.1:18077/?k=<token f
 
 **Two ways in, same panel.** From a laptop: the SSH tunnel above (always available, the fallback). From a phone, with no laptop: `wahala-hosted.sh admin-web enable`, then `admin-web add NAME`, and open `https://beta.yourdomain.com:8444/`: a generated password plus an authenticator code, roles, lockouts and an audit log ([HOSTED_ADMIN_ACCESS.md](HOSTED_ADMIN_ACCESS.md)).
 
-**Players do not wait for you.** Guests can press **Quick Match** at any time: the server keeps a casual lobby open (capped, rate limited, no XP, paused while your organised test is open): [HOSTED_QUICK_MATCH.md](HOSTED_QUICK_MATCH.md).
+**Players do not wait for you.** Guests can press **Quick Match** at any time: the server keeps a casual lobby open (capped, rate limited, Career XP only if you switch it on, paused while your organised test is open): [HOSTED_QUICK_MATCH.md](HOSTED_QUICK_MATCH.md).
 
 Simulated-client runs (headless clients inside the server's own Docker network) are available in the panel and are labelled **SIMULATED** everywhere: they test the plumbing, never human acceptance.
 

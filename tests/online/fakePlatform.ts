@@ -84,6 +84,8 @@ export class FakePlatform {
     maxPlayers: number;
   } | null = null;
   nameChanges = new Map<string, number>();
+  /** Live recovery codes: code -> player (single use, one per player, like the real one). */
+  recovery = new Map<string, string>();
   private seq = 0;
 
   private next(prefix: string): string {
@@ -232,6 +234,30 @@ export class FakePlatform {
     body: Record<string, unknown> | null,
   ): Response {
     const m = (re: RegExp) => re.exec(path);
+    if (path === '/v1/auth/recovery-code' && method === 'POST') {
+      const p = this.me(auth);
+      this.strict(body, []);
+      const made = this.code(20);
+      for (const [c, id] of this.recovery) if (id === p.id) this.recovery.delete(c);
+      this.recovery.set(made, p.id);
+      return this.json(201, { code: made });
+    }
+    if (path === '/v1/auth/recover' && method === 'POST') {
+      const typed = String(this.strict(body, ['code', 'platform', 'deviceLabel']).code).replace(/[\s-]/g, '');
+      const id = this.recovery.get(typed.toUpperCase());
+      if (!id) return this.err(422, 'recovery_rejected', 'That recovery code does not work.');
+      this.recovery.delete(typed.toUpperCase());
+      for (const x of this.sessions) if (x.playerId === id) x.revoked = true;
+      const x: Session = {
+        playerId: id,
+        access: this.next('acc'),
+        refresh: this.next('ref'),
+        previous: new Set(),
+        revoked: false,
+      };
+      this.sessions.push(x);
+      return this.json(200, { profile: this.profile(this.players.get(id)!), tokens: this.tokens(x) });
+    }
     if (method === 'POST' && path === '/v1/auth/guest') {
       const b = this.strict(body, ['nickname', 'platform', 'deviceLabel', 'ageGroup', 'inviteCode']);
       if (this.inviteCodes && !this.inviteCodes.includes(String(b.inviteCode ?? '')))

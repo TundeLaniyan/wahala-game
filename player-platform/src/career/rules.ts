@@ -32,7 +32,7 @@ export interface CareerRules {
   /** Extra XP for a win. `participationXp + winBonusXp` must stay at or below `winMultiplierCap * participationXp`. */
   winBonusXp: number;
   winMultiplierCap: number;
-  /** What a private match pays relative to a public one. Participation only: a private match never pays the win bonus. */
+  /** What a private match pays relative to a public one, participation and win bonus alike (founder rates: 50 for a win, 25 otherwise). */
   privateFactor: number;
   /** Distinct, platform-tracked human players needed in the match (public and private alike). One human + bots is practice. */
   minHumans: number;
@@ -54,9 +54,12 @@ export interface CareerRules {
   repeat: { freeMatches: number; factor: number };
 }
 
-/** The numbers the founder approved for the closed beta (docs/CAREER_STAGE_B.md). */
+/**
+ * The numbers the founder approved for the beta (docs/CAREER_STAGE_B.md): public win 100, public loss or draw 50, private win 50, private
+ * loss or draw 25, early quit / test / bots-only 0. `career-beta-2` differs from `career-beta-1` only in the private win bonus.
+ */
 export const CAREER_RULES: CareerRules = {
-  version: 'career-beta-1',
+  version: 'career-beta-2',
   // 20 levels. Level 3 = 200 XP = about 4 participations or 2-3 matches with a win; level 5 = 475 XP.
   levelGaps: [100, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, 400, 400, 400, 400, 400],
   participationXp: 50,
@@ -320,8 +323,8 @@ export function decideAward(r: CareerRules, m: MatchFacts, s: SeatFacts, h: Play
 
   const f = factors.sourceFactor * factors.dailyFactor * factors.repeatFactor * factors.quitFactor;
   const participation = Math.floor(r.participationXp * f);
-  // the win bonus is for public matches only (private is participation XP), and shrinks by the same factors
-  const winBonus = won && m.source === 'public' ? Math.floor(r.winBonusXp * f) : 0;
+  // the win bonus shrinks by the same factors as the participation row (a private match by `privateFactor`)
+  const winBonus = won ? Math.floor(r.winBonusXp * f) : 0;
   const total = participation + winBonus;
   if (total <= 0) return { ...no('daily_limit'), reductions, factors };
   return { eligible: true, reason: 'awarded', participation, winBonus, total, won, reductions, factors };

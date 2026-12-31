@@ -370,7 +370,7 @@ describe('connecting, failures, loading', () => {
     const e = (reason: Parameters<typeof ErrorScreen>[0]['reason']) =>
       html(createElement(ErrorScreen, { reason, detail: null, onRetry: noop, onBack: noop }));
     expect(e('unreachable')).toContain(
-      'Can&#x27;t reach the online server. Check your connection and that the server address is right.',
+      'Can&#x27;t reach the game server. Check your connection and try again in a moment.',
     );
     expect(e('unreachable')).toContain('data-testid="ro-retry"');
     expect(e('room-not-found')).toContain('There is no room with that code');

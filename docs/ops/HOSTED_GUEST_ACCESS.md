@@ -29,15 +29,17 @@ Admin access is separate and unchanged: the Control Centre (loopback, SSH tunnel
 
 ## Quick Match: playing without an administrator
 
-Admission (above) decides who may create a guest. **Quick Match** decides where that guest can go without you: into the one casual lobby the **server** keeps open ([HOSTED_QUICK_MATCH.md](HOSTED_QUICK_MATCH.md)). The platform issues a ticket only for the room the match server announced; the guest still cannot create a room, pick settings, start a match or get a party ticket (`PLATFORM_TICKET_SCOPE=test-session` is unchanged). Casual matches award no XP. While you have an organised test open, Quick Match pauses. The organised 2 / 4 / 8 / 16 / 32-human tests stay in the Control Centre, are zero-XP, and run as before.
+Admission (above) decides who may create a guest. **Quick Match** decides where that guest can go without you: into the one casual lobby the **server** keeps open ([HOSTED_QUICK_MATCH.md](HOSTED_QUICK_MATCH.md)). The platform issues a ticket only for the room the match server announced; the guest still cannot create a room, pick settings, start a match or get a party ticket (`PLATFORM_TICKET_SCOPE=test-session` is unchanged). Casual matches pay Career XP only while you have it switched on (`career on`). While you have an organised test open, Quick Match pauses. The organised 2 / 4 / 8 / 16 / 32-human tests stay in the Control Centre, are zero-XP, and run as before.
 
-## Career XP and the experiments
+## Private rooms, Career XP and the team modes
 
-**Confirmed again at this commit:** the multiplayer **Squad Skirmish** (team experiment) and the **Career XP** system are **not** in this branch. `src/sim/teamExperiment.ts`, `src/sim/systems/junction.ts`, `src/render/views/JunctionViews.ts` and `tests/team-combat.test.ts` do not exist here; there is no "Squad Skirmish" string in `src/` or `server/`; there is no Career code (a search for "career" in `src/`, `server/` and `player-platform/` is empty). "Hold the Junction" appears only as the existing single-player **campaign mission 20** text (`src/campaign/content/finale.ts`), not as a multiplayer mode. The new team features live only on `origin/claude/wahala-team-combat-experiment-v1` (22 files) and Career on `origin/claude/wahala-career-stage-b-v1` / `...-career-arsenal-v1`; none is merged here, and nothing here was merged into the production game. Hosted matches therefore run the current base rules only.
+All three are in this branch since the release-candidate integration, each behind an operator switch:
 
-(Original note, kept:)
-
-Career XP, team-combat rules and generator variants **are not in this branch** (verified: no Career code in `src/`; the team experiment `11454a6a` and Career Stage B `b7526d2f` are separate branches and are not merged here). When Career is merged later, its feature flags must be OFF for capacity tests so that results measure the match server, not a progression system: record that in the test plan, not just in your head.
+| Switch | Default | What it does |
+| --- | --- | --- |
+| `rooms on / off` | off | lets a player open a **private room** and share its code (`PLATFORM_TICKET_SCOPE=all`). Refused while admission is OPEN: strangers could use up the match slots (finding H1). `access open` turns it off again. Squad Skirmish and Hold the Junction are chosen inside a private room. |
+| `career on / off` | off | pays Career XP for real matches (`PLATFORM_CAREER_ENABLED`). Control Centre tests always pay 0. Keep it off in capacity tests. |
+| `lockout balanced / baseline` | balanced | the close-attack lockout of the two team modes; `baseline` is the rollback (decision RC3). No other mode reads it. |
 
 ## Operating it
 
@@ -58,7 +60,7 @@ To close the door completely without stopping anything: `access invite` and revo
 | --- | --- |
 | Someone guesses a room code | Join needs a signed, single-use, 2-minute ticket bound to that room |
 | Someone scripts thousands of guest sign-ups (`open`) | Per-address sign-up limit, global hourly cap, edge rate zones; the match server's playing-room cap means extra accounts cannot create extra matches |
-| A guest tries to host a room of their own | `403` on the ticket route (ticket scope) |
+| A guest tries to host a room of their own | `403` on the ticket route (ticket scope), unless you switched `rooms on` for a coded group |
 | A leaked join link | Revoke that one code; nothing else changes. The page strips it from the address bar |
 | A tester reads secrets from the page | Verified by `ops/hosted/leak-check.mjs` over the page, logs and containers: no server secret value anywhere |
 | A tester finds the admin paths | `/control /admin /internal /metrics /ready /debug` are 404 at the edge (checked by `wahala-hosted.sh check`); the Control Centre is not on a public port at all |

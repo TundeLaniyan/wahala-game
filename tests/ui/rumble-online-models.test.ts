@@ -150,7 +150,7 @@ describe('entry', () => {
 describe('failure wording', () => {
   it('has plain words for every reason the session reports', () => {
     expect(errorMessage('unreachable').text).toBe(
-      "Can't reach the online server. Check your connection and that the server address is right.",
+      "Can't reach the game server. Check your connection and try again in a moment.",
     );
     expect(errorMessage('protocol').text).toMatch(/version of the game and the server don't match/);
     expect(errorMessage('room-not-found').text).toMatch(/no room with that code/);

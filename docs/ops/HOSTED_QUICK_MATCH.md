@@ -4,7 +4,7 @@
 
 ## What a player sees
 
-On the entry screen of a hosted build: a **Quick Match** card ("Jump into a casual match", `n of 16 players waiting. Bots fill the rest and it starts on its own.`, "Casual practice: no XP, rank or rewards.") and one button. No room code, no settings, no host. If every casual match is busy it says so with a retry time; while you have an organised test open it says the host is running a test.
+On the entry screen of a hosted build: a **Quick Match** card ("Jump into a casual match", `n of 16 players waiting. Bots fill the rest and it starts on its own.`, a line that says whether Career XP is on: it follows the server's switch) and one button. No room code, no settings, no host. If every casual match is busy it says so with a retry time; while you have an organised test open it says the host is running a test.
 
 ## How it works (server-controlled, nothing a client can steer)
 
@@ -21,7 +21,7 @@ match server (owns the room)            player platform                     gues
 * **Caps (all enforced on the server):** `RUMBLE_QUICK_MAX_PLAYING` casual matches playing at once (default **1**, kept below `RUMBLE_MAX_PLAYING_ROOMS` = 2 so an organised test can still start); the existing CPU budget and per-room limits still apply; one seat per account in a room; tickets only for the announced room; **one ticket per player per 4 s**; seats handed out are counted before the server's own count catches up (no stampede past the cap); the platform's per-address and everyone-together guest limits still apply (`PLATFORM_GUEST_HOURLY_CAP`, edge zones).
 * **No privilege.** The platform's `test-session` ticket scope still refuses party tickets (a guest cannot make a room of their own, verified); no administrative route exists for Quick Match; the match server's control plane and the platform admin API are untouched.
 * **Organised tests keep priority.** While a Control Centre test is open, Quick Match **pauses**: no new casual lobby, tickets answer 409 "the host is running an organised test", empty casual lobbies are closed. It returns by itself when the test closes. A casual match already in progress finishes first (at most about 3 minutes); the panel then shows `another_match_running` until it ends.
-* **Zero XP.** There is no XP, Career, rank or reward code in this branch at all; a casual match records the same match facts as any match, and the API states `xpAwarded: false`. The constant is `QUICK_MATCH_XP = 0` (`server/src/core/quickMatch.ts`), so when Career is merged later it has an explicit hook to honour. The organised tests are zero-XP by the same rule.
+* **Career XP follows one switch (decision RC4).** A Quick Match is a *public* match, so with Career on (`wahala-hosted.sh career on`) it pays the public rate (100 for a win, 50 otherwise) from the signed report; with Career off (the default) nothing is paid. The API states which with `xpAwarded: true / false` and the page shows it. A match with one human and bots pays 0, an early quit pays 0, and the organised Control Centre tests always pay 0.
 * **Fails closed.** A mistyped `RUMBLE_QUICK_*` value stops the match server at start with a clear message. A match server that falls silent for 45 s is treated as "off" by the platform, so players are never pointed at a vanished room. Creation failures back off 15 s.
 
 ## Settings (written by `init`, change with `wahala-hosted.sh quick on|off|status`)

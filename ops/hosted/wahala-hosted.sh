@@ -35,6 +35,9 @@ WAHALA! hosted beta: operator commands  (everything else of the validated beta t
   up | down | status | logs [svc]        start / stop / look (players' data stays on `down`)
   access [open|link|invite|status]       who may enter:  open = nickname only;  link = a join link with a hidden code;  invite = players type a code
   quick [on|off|status]                  Quick Match: one always-open casual lobby so guests can play without you opening a test (on by default)
+  rooms [on|off|status]                  private rooms: may players open their own room and share its code? (off by default; needs access link or invite)
+  career [on|off|status]                 Career XP for real matches (off by default; Control Centre tests never pay XP)
+  lockout [balanced|baseline|status]     close-attack lockout of Squad Skirmish / Hold the Junction; baseline is the rollback
   link new|list|revoke CODE              join links (access link): make one, show them, withdraw one
   panel [--show-link]                    start the Control Centre on THIS server's loopback (SSH tunnel) and, if switched on, its HTTPS sign-in for a phone
   admin-web enable|disable|status        the phone entry: https://YOUR-DOMAIN:8444/ with a generated password + authenticator code (docs/ops/HOSTED_ADMIN_ACCESS.md)
@@ -100,6 +103,8 @@ RUMBLE_QUICK_MAX_HUMANS=16
 RUMBLE_QUICK_MAX_PLAYING=1
 RUMBLE_QUICK_FILL_SEC=25
 RUMBLE_QUICK_DURATION_SEC=180
+PLATFORM_CAREER_ENABLED=0
+RUMBLE_TEAM_LOCKOUT=balanced
 SAMPLE_SECONDS=60
 SAMPLES_KEEP_DAYS=30
 CONTROL_RUMBLE_PORT=18090
@@ -160,9 +165,9 @@ cmd_access() {
     status) say "admission: $(cmd_access_status)";;
     open) setenv_ INVITE_ONLY 0; setenv_ PLATFORM_TICKET_SCOPE test-session; [ "$(getenv_ PLATFORM_GUEST_HOURLY_CAP)" != "0" ] || setenv_ PLATFORM_GUEST_HOURLY_CAP 300
           apply_access; say "OPEN: anyone with the address can pick a nickname and play. They can only ever get a ticket for the Quick Match lobby the server keeps open, or for the test room YOU open in the Control Centre (never a room of their own); at most $(getenv_ PLATFORM_GUEST_HOURLY_CAP) new guests an hour in total; per-address limits at the edge and the platform.";;
-    link) setenv_ INVITE_ONLY 1; setenv_ PLATFORM_TICKET_SCOPE test-session; apply_access
+    link) setenv_ INVITE_ONLY 1; apply_access
           say "LINK: a new guest needs a code, carried inside the join link. Make one:  ops/hosted/wahala-hosted.sh link new";;
-    invite) setenv_ INVITE_ONLY 1; setenv_ PLATFORM_TICKET_SCOPE test-session; apply_access; say "INVITE: players type a code (ops/hosted/wahala-hosted.sh link new prints one too).";;
+    invite) setenv_ INVITE_ONLY 1; apply_access; say "INVITE: players type a code (ops/hosted/wahala-hosted.sh link new prints one too).";;
     *) die "usage: access open | link | invite | status";;
   esac
 }
@@ -171,13 +176,45 @@ cmd_quick() {
   need_init
   local on; on="$(getenv_ RUMBLE_QUICK_MATCH || true)"
   case "${1:-status}" in
-    status) say "Quick Match: $([ "$on" = "1" ] && echo "ON (up to $(getenv_ RUMBLE_QUICK_MAX_HUMANS) humans a match, $(getenv_ RUMBLE_QUICK_MAX_PLAYING) casual match at a time, starts $(getenv_ RUMBLE_QUICK_FILL_SEC)s after the first player, $(getenv_ RUMBLE_QUICK_DURATION_SEC)s long, no XP)" || echo OFF)";;
+    status) say "Quick Match: $([ "$on" = "1" ] && echo "ON (up to $(getenv_ RUMBLE_QUICK_MAX_HUMANS) humans a match, $(getenv_ RUMBLE_QUICK_MAX_PLAYING) casual match at a time, starts $(getenv_ RUMBLE_QUICK_FILL_SEC)s after the first player, $(getenv_ RUMBLE_QUICK_DURATION_SEC)s long, Career XP $([ "$(getenv_ PLATFORM_CAREER_ENABLED || true)" = "1" ] && echo on || echo off))" || echo OFF)";;
     on|off) local v=0; [ "$1" = on ] && v=1
       setenv_ RUMBLE_QUICK_MATCH "$v"
       for k in MAX_HUMANS:16 MAX_PLAYING:1 FILL_SEC:25 DURATION_SEC:180; do [ -n "$(getenv_ "RUMBLE_QUICK_${k%%:*}" || true)" ] || setenv_ "RUMBLE_QUICK_${k%%:*}" "${k##*:}"; done
       dc up -d --force-recreate rumble >/dev/null || die "the match server did not restart: ops/hosted/wahala-hosted.sh logs rumble"
       say "Quick Match is now $1 (the match server was restarted; a match in progress was ended). It always pauses while a Control Centre test is open.";;
     *) die "usage: quick on | off | status";;
+  esac
+}
+
+cmd_rooms() { # H1 in docs/ops/HOSTED_SECURITY.md: strangers must never open rooms, so this is refused while anybody may enter
+  need_init
+  case "${1:-status}" in
+    status) say "Private rooms: $([ "$(getenv_ PLATFORM_TICKET_SCOPE)" = "all" ] && echo "ON (a player may open a room and share its code)" || echo OFF)";;
+    on) [ "$(getenv_ INVITE_ONLY)" = "1" ] || die "private rooms need a code to enter: run  ops/hosted/wahala-hosted.sh access link  first (with OPEN admission strangers could use up the server's match slots)"
+      setenv_ PLATFORM_TICKET_SCOPE all; apply_access; say "Private rooms are ON. They share the server's $(getenv_ RUMBLE_MAX_PLAYING_ROOMS || true) match slots with Quick Match and your organised tests.";;
+    off) setenv_ PLATFORM_TICKET_SCOPE test-session; apply_access; say "Private rooms are OFF.";;
+    *) die "usage: rooms on | off | status";;
+  esac
+}
+
+cmd_career() {
+  need_init
+  case "${1:-status}" in
+    status) say "Career XP: $([ "$(getenv_ PLATFORM_CAREER_ENABLED || true)" = "1" ] && echo ON || echo OFF)";;
+    on) setenv_ PLATFORM_CAREER_ENABLED 1; apply_access; say "Career XP is ON: a public match pays 100 for a win and 50 otherwise, a private one 50 and 25. Bot-only matches, early quits and Control Centre tests pay nothing.";;
+    off) setenv_ PLATFORM_CAREER_ENABLED 0; apply_access; say "Career XP is OFF. XP already earned is kept.";;
+    *) die "usage: career on | off | status";;
+  esac
+}
+
+cmd_lockout() {
+  need_init
+  case "${1:-status}" in
+    status) say "Team-mode lockout: $(getenv_ RUMBLE_TEAM_LOCKOUT || true)";;
+    balanced|baseline) setenv_ RUMBLE_TEAM_LOCKOUT "$1"
+      dc up -d --force-recreate rumble >/dev/null || die "the match server did not restart: ops/hosted/wahala-hosted.sh logs rumble"
+      say "Squad Skirmish and Hold the Junction now use the $1 lockout (the match server was restarted; a match in progress was ended).";;
+    *) die "usage: lockout balanced | baseline | status";;
   esac
 }
 
@@ -261,6 +298,9 @@ case "$c" in
   access) cmd_access "$@";;
   admin-web) cmd_admin_web "$@";;
   quick) cmd_quick "$@";;
+  rooms) cmd_rooms "$@";;
+  career) cmd_career "$@";;
+  lockout) cmd_lockout "$@";;
   link) cmd_link "$@";;
   panel) cmd_panel "$@";;
   check) cmd_check "$@";;

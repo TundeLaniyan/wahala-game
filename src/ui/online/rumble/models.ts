@@ -120,9 +120,10 @@ export function errorMessage(
     case 'unreachable':
       return {
         title: "Can't connect",
-        text: "Can't reach the online server. Check your connection and that the server address is right.",
+        text: "Can't reach the game server. Check your connection and try again in a moment.",
         canRetry: true,
-        detail: d,
+        // a browser's own wording ("Failed to fetch") tells a player nothing the sentence above does not
+        detail: d && /^(typeerror: )?(failed to fetch|load failed|networkerror)/i.test(d) ? null : d,
       };
     case 'room-not-found':
       return {

@@ -146,6 +146,8 @@ services:
       # Quick-play tickets (docs/CAREER_STAGE_B.md): OFF unless switched on for a supervised Career XP test. With 0 a ticket sent to quick
       # play is refused and quick play stays exactly as before. A Control Centre test match earns no XP whatever this says.
       PLATFORM_QUICK_TICKETS: ${PLATFORM_QUICK_TICKETS:-0}
+      # SQUAD SKIRMISH / HOLD THE JUNCTION close-attack lockout (docs/DECISIONS.md RC3): balanced (default) or baseline (rollback). No other mode reads it.
+      RUMBLE_TEAM_LOCKOUT: ${RUMBLE_TEAM_LOCKOUT:-balanced}
     secrets: [rumble_metrics_token, match_server_secret]
     networks: [app]
     expose: ['2567']

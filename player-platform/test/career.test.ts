@@ -162,7 +162,7 @@ describe('eligible matches pay XP from the server-recorded facts', () => {
     );
   });
 
-  it('a private match pays half of participation and never the win bonus', async () => {
+  it('a private match pays 50 for the win and 25 for the loss', async () => {
     const [a, b] = await pair();
     await play({
       source: 'private',
@@ -172,9 +172,40 @@ describe('eligible matches pay XP from the server-recorded facts', () => {
       ],
       winnerSeat: 0,
     });
-    expect(await xpOf(a)).toBe(25);
+    expect(await xpOf(a)).toBe(50);
     expect(await xpOf(b)).toBe(25);
-    expect((await ledgerRows(a)).map((r) => r.reason)).toEqual(['match_participation']);
+    expect((await ledgerRows(a)).map((r) => r.reason).sort()).toEqual(['match_participation', 'match_win']);
+    expect((await ledgerRows(b)).map((r) => r.reason)).toEqual(['match_participation']);
+  });
+
+  it('a Quick Match (a public match in a room the server announced, so it has a code) pays the public rates', async () => {
+    const [a, b] = await pair();
+    await play({
+      source: 'public',
+      roomCode: ROOM(),
+      seats: [
+        { p: a, seat: 0 },
+        { p: b, seat: 1 },
+        { p: null, seat: 2 },
+      ],
+      winnerSeat: 0,
+    });
+    expect(await xpOf(a)).toBe(100);
+    expect(await xpOf(b)).toBe(50);
+  });
+
+  it('a lone human in a Quick Match full of bots is practice: nothing', async () => {
+    const a = await mk();
+    await play({
+      source: 'public',
+      roomCode: ROOM(),
+      seats: [
+        { p: a, seat: 0 },
+        { p: null, seat: 1 },
+      ],
+      winnerSeat: 0,
+    });
+    expect(await xpOf(a)).toBe(0);
   });
 
   it('a team win is decided by the reported winning team', async () => {

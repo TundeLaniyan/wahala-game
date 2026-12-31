@@ -12,6 +12,7 @@ export type ErrorCode =
   | 'reauth_required'
   | 'provider_not_configured'
   | 'provider_rejected'
+  | 'recovery_rejected'
   | 'payload_too_large'
   | 'restricted_account'
   | 'unavailable'
@@ -31,6 +32,7 @@ const STATUS: Record<ErrorCode, number> = {
   payload_too_large: 413,
   rate_limited: 429,
   provider_rejected: 401,
+  recovery_rejected: 422,
   provider_not_configured: 501,
   unavailable: 503,
   internal: 500,

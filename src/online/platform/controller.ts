@@ -526,6 +526,33 @@ export function createPlatformController(deps: ControllerDeps) {
       say('good', 'Name changed.');
       return true;
     },
+    /** A one-time recovery code for this guest, to show once. Null when the platform refused (the reason is in the message). */
+    async createRecoveryCode(): Promise<string | null> {
+      const r = await act('recovery', () => client.createRecoveryCode());
+      return r.ok ? r.value : null;
+    },
+    /** Opens the guest account a recovery code belongs to on this device, then loads everything again as that player. */
+    async recover(raw: string): Promise<boolean> {
+      const code = raw.trim();
+      if (!code) return false;
+      if (deps.room.currentRoom() !== null || get().party) {
+        say('bad', 'Leave the room and the party first, then open the other guest.');
+        return false;
+      }
+      const r = await act('recovery', () => client.recover(code));
+      if (!r.ok) return false;
+      set({
+        phase: 'idle',
+        career: null,
+        history: [],
+        party: null,
+        inviteNeeded: false,
+        inviteRefused: false,
+      });
+      await actions.open();
+      say('good', `Welcome back, ${r.value.displayName}.`);
+      return true;
+    },
 
     // ---------------------------------------------------------------- friends and blocks
     async addFriend(raw: string): Promise<boolean> {

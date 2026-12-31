@@ -167,11 +167,121 @@ function Identity({ state, act, fighterName }: PlatformPanelProps) {
       <p className="ro-sub" data-testid="pf-fighter">
         Fighter: <b>{fighterName}</b>
       </p>
-      {me.kind === 'guest' && (
-        <p className="ro-sub">A guest lives on this device only: clearing the browser data loses it.</p>
-      )}
+      {me.kind === 'guest' && <KeepGuest state={state} act={act} />}
       <History state={state} />
     </div>
+  );
+}
+
+/**
+ * Keeping a guest account without a third-party sign-in: a recovery code, shown once, that opens this same guest (name, friends, career)
+ * on another device. The other half, using a code here, sits next to it.
+ */
+function KeepGuest({ state, act }: { state: PlatformState; act: PlatformActions }) {
+  const [code, setCode] = useState<string | null>(null);
+  const [copied, flash] = useFlash();
+  return (
+    <section className="pf-keep" aria-label="Keep this guest" data-testid="pf-keep">
+      <small className="mn-kicker">Keep this guest</small>
+      <p className="ro-sub">
+        A guest lives on this device only: clearing the browser data loses it. A recovery code brings it back,
+        here or on another phone.
+      </p>
+      {code === null ? (
+        <button
+          type="button"
+          className="mn-btn mn-secondary small"
+          data-testid="pf-recovery-make"
+          disabled={state.busy === 'recovery'}
+          onClick={() => void act.createRecoveryCode().then(setCode)}
+        >
+          Make a recovery code
+        </button>
+      ) : (
+        <>
+          <div className="pf-id-row">
+            <b className="pf-code" data-testid="pf-recovery-code" aria-label={code.split('').join(' ')}>
+              {code.match(/.{1,5}/g)!.join('-')}
+            </b>
+            <button
+              type="button"
+              className="mn-btn mn-secondary small"
+              data-testid="pf-recovery-copy"
+              onClick={() => void copyText(code).then((ok) => flash(ok ? 'code' : 'failed'))}
+            >
+              {copied === 'code' ? 'Copied' : copied === 'failed' ? 'Copy failed' : 'Copy'}
+            </button>
+          </div>
+          <p className="ro-hint" role="status" data-testid="pf-recovery-note">
+            Save it now: it is shown once and works once. Anyone who has it can take this guest. A new code
+            replaces it.
+          </p>
+        </>
+      )}
+      <UseRecoveryCode state={state} act={act} warn />
+    </section>
+  );
+}
+
+/** Opens the guest a recovery code belongs to. `warn`: this device already has a guest, which the other one replaces. */
+function UseRecoveryCode({
+  state,
+  act,
+  warn = false,
+}: {
+  state: PlatformState;
+  act: PlatformActions;
+  warn?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  if (!open)
+    return (
+      <button type="button" className="ro-link" data-testid="pf-recover-open" onClick={() => setOpen(true)}>
+        I have a recovery code
+      </button>
+    );
+  return (
+    <form
+      className="pf-inline"
+      data-testid="pf-recover"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void act.recover(draft);
+      }}
+    >
+      <label htmlFor="pf-recover-code" className="ro-label">
+        Recovery code
+      </label>
+      <div className="pf-inline-row">
+        <input
+          id="pf-recover-code"
+          className="ro-input pf-code-input"
+          data-testid="pf-recover-code"
+          type="text"
+          autoComplete="off"
+          autoCapitalize="characters"
+          autoCorrect="off"
+          spellCheck={false}
+          maxLength={40}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+        />
+        <button
+          type="submit"
+          className="mn-btn mn-secondary"
+          data-testid="pf-recover-submit"
+          disabled={draft.trim() === '' || state.busy === 'recovery'}
+        >
+          Open
+        </button>
+      </div>
+      <p className="ro-hint">
+        {warn
+          ? 'It replaces the guest on this device, and signs that guest out everywhere else.'
+          : 'It signs that guest out everywhere else.'}
+      </p>
+    </form>
   );
 }
 
@@ -706,7 +816,11 @@ export function PlatformPanel(p: PlatformPanelProps) {
         data-phase={s.phase}
       >
         {s.inviteNeeded ? (
-          <InviteForm state={s} act={p.act} />
+          <>
+            <InviteForm state={s} act={p.act} />
+            <UseRecoveryCode state={s} act={p.act} />
+            <Message state={s} act={p.act} />
+          </>
         ) : (
           <>
             <p className="ro-sub" data-testid="pf-unavailable" role="status">

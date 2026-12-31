@@ -785,8 +785,13 @@
   .ro-room {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   }
-  .ro-sub {
+  /* explanations go on short phones; a status or a reason (role=status, .ro-keep) never does: a disabled button must say why */
+  .ro-sub:not(.ro-keep, [role='status']) {
     display: none;
+  }
+  .ro-sub {
+    font-size: 0.78rem;
+    line-height: 1.25;
   }
   .ro-hint {
     min-height: 1.1em;
