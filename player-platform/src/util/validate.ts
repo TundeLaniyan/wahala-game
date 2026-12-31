@@ -83,3 +83,12 @@ export function isoDate(o: Obj, key: string): Date {
     throw badRequest(`${key} must be an ISO date`);
   return d;
 }
+
+/** A finite number in `min..max`, or null when absent. */
+export function optNum(o: Obj, key: string, min: number, max: number): number | null {
+  const v = o[key];
+  if (v === undefined || v === null) return null;
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max)
+    throw badRequest(`${key} must be a number ${min}..${max}`);
+  return v;
+}

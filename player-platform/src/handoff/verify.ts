@@ -17,6 +17,12 @@ export const TICKET_TTL_SECONDS = 120;
  * reports the code to the platform. Every other ticket names the room it is valid for.
  */
 export const HOST_ROOM = '*';
+/**
+ * `room` of a QUICK-PLAY ticket: "this signed-in player may take a seat in a PUBLIC match". A public room has no code the platform
+ * could name in advance, so the ticket names this marker. The match server accepts it only on quick play (never for a room code),
+ * and a private-room or host ticket never verifies against it (the comparison is an exact string match).
+ */
+export const QUICK_ROOM = '*Q';
 
 export interface TicketClaims {
   /** The platform player id. */

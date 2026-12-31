@@ -368,6 +368,63 @@ paths:
               description: '{ matches: [{ matchId, game, arenaId, endedAt, durationSec, humans, you: { placement, kills, deaths, assists, botKills, botDeaths, botAssists, controlledByBotAtEnd, team } }] }',
             },
         }
+  /v1/me/career:
+    get:
+      security: [{ player: [] }]
+      summary: 'Your career: XP, level, progress, banners (owned or locked), the next unlock and recent match outcomes'
+      responses:
+        {
+          '200':
+            {
+              description: '{ career: { rulesVersion, enabled, xp, level, maxLevel, progress, banners, equippedBanner, nextUnlock, recent, today } }',
+            },
+        }
+  /v1/me/career/matches/{ref}:
+    get:
+      security: [{ player: [] }]
+      summary: 'Your career outcome of one finished match (ref = the room reference in your results message, e.g. ABC123-1)'
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      description: '404 until the platform has processed the match server report (the client asks again). Only your own summary, only a recent one.'
+      responses:
+        {
+          '200':
+            {
+              description: '{ summary: { eligible, reason, message, xpAwarded, levelBefore, levelAfter, unlocked, progress, nextUnlock, ... } }',
+            },
+          '404': { $ref: '#/components/responses/Err' },
+        }
+  /v1/me/career/banner:
+    put:
+      security: [{ player: [] }]
+      summary: 'Equip a banner you have unlocked (bannerId null = none)'
+      description: 'Unknown banner 404; a banner you have not unlocked 403. Cosmetic only.'
+      requestBody:
+        {
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      required: [bannerId],
+                      properties: { bannerId: { type: string, nullable: true } },
+                    },
+                },
+            },
+        }
+      responses:
+        {
+          '200': { description: '{ career }' },
+          '403': { $ref: '#/components/responses/Err' },
+          '404': { $ref: '#/components/responses/Err' },
+        }
+  /v1/quick-play/ticket:
+    post:
+      security: [{ player: [] }]
+      summary: 'A signed two-minute ticket for a PUBLIC (quick play) match'
+      description: 'Lets the match server tie a public seat to this player, which is what makes career XP possible in public matches. Without it a quick-play seat is an anonymous guest and earns nothing.'
+      responses: { '201': { description: '{ ticket (EdDSA JWT), expiresAt, audience }' } }
   /v1/parties:
     post:
       security: [{ player: [] }]
@@ -583,7 +640,7 @@ paths:
     post:
       security: [{ service: [] }]
       summary: 'Match server: a match began (participants with their ticketed player ids)'
-      description: 'Body: { matchId, game: survival|deathmatch|team, arenaId, roomCode?, seats, startedAt, participants: [{ seat, playerId?, name, isBot, team? }] }. Every non-null playerId must hold a ticket issued for roomCode.'
+      description: 'Body: { matchId, game: survival|deathmatch|team, arenaId, roomCode?, seats, source?: public|private|beta_test|simulated, startedAt, participants: [{ seat, playerId?, name, isBot, team? }] }. Every non-null playerId must hold a ticket issued for roomCode (a public match: a quick-play ticket). A missing source is stored as unknown and never earns career XP.'
       responses:
         {
           '201': { description: Recorded },
@@ -595,7 +652,7 @@ paths:
     post:
       security: [{ service: [] }]
       summary: 'Match server: a match ended (final facts per seat). Idempotent: the first call wins'
-      description: 'Body adds endedAt, durationSec and results: [{ seat, placement, kills, deaths, assists, botKills, botDeaths, botAssists, controlledByBotAtEnd }]. Facts only: no XP, rating or reward exists.'
+      description: 'Body adds endedAt, durationSec and results: [{ seat, placement, kills, deaths, assists, botKills, botDeaths, botAssists, controlledByBotAtEnd }]. Also winnerSeat?, winnerTeam?, draw? and, per result, autopilotSeconds?, absentSeconds?, activeSeconds?, drops?. Career XP is computed from these facts in the same transaction; the body carries no XP, level or reward.'
       responses:
         {
           '201': { description: Recorded },

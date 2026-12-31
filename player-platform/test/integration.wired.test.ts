@@ -171,6 +171,31 @@ describe.skipIf(!haveServer)('platform <-> match server, wired', () => {
     });
     expect(mine[0]!.humans).toBe(2);
     expect(mine[0]!.matchId).toMatch(new RegExp(`^${roomCode}-1:[0-9a-f]{8}$`));
+    // the real server stamped what kind of match it was (this one runs in the test-fast mode: simulated) and measured both seats;
+    // the platform paid no career XP for it
+    const rec = await h.platform.db.query<{ source: string }>('SELECT source FROM matches WHERE id = $1', [
+      mine[0]!.matchId,
+    ]);
+    expect(rec.rows[0]!.source).toBe('simulated');
+    const seatRows = await h.platform.db.query<{
+      active_seconds: number | null;
+      autopilot_seconds: number | null;
+    }>(
+      'SELECT active_seconds, autopilot_seconds FROM match_participants WHERE match_id = $1 AND player_id IS NOT NULL',
+      [mine[0]!.matchId],
+    );
+    expect(seatRows.rowCount).toBe(2);
+    for (const r of seatRows.rows) {
+      expect(r.autopilot_seconds).toBe(0);
+      expect(r.active_seconds).not.toBeNull();
+    }
+    const career = (await api.get('/v1/me/career', member.access)).body.career;
+    expect(career.xp).toBe(0);
+    expect(career.recent[0]).toMatchObject({
+      eligible: false,
+      reason: 'not_career_match',
+      source: 'simulated',
+    });
     const leadHistory = (await api.get('/v1/me/matches', lead.access)).body.matches;
     expect(leadHistory).toHaveLength(1);
     expect(leadHistory[0].you.placement).toBeGreaterThanOrEqual(1);

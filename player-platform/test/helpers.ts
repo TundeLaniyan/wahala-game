@@ -78,6 +78,7 @@ export async function startHarness(
     ...loadConfig({
       PLATFORM_ENV: 'test',
       PLATFORM_MOCK_IDP: '1',
+      PLATFORM_CAREER_ENABLED: '1', // off by default in the product; the career suites need it on (tests that want it off pass '0')
       PORT: '0',
       PLATFORM_GOOGLE_CLIENT_IDS: '',
       PLATFORM_MATCH_SERVER_SECRET: TEST_SECRET,

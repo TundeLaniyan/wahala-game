@@ -48,7 +48,7 @@ Environment (all optional: **unset = today's behaviour, nothing changes**): `PLA
    Signing, in full: `sig = hex(HMAC_SHA256(secret, ts + "." + "POST" + "." + path + "." + rawBody))`, headers `X-Wahala-Timestamp: ts`, `X-Wahala-Signature: sig`, `Content-Type: application/json`. Reference implementation: `signServiceRequest` in `player-platform/src/http/serviceAuth.ts` (7 lines; copy it, do not import the platform package into the server).
 4. Tests to add on the server side: unticketed join unchanged; ticket for another room refused; host ticket creates; expired ticket refused; the platform returning 5xx or timing out never delays `beginMatch`.
 
-What the platform guarantees in return: a result naming a player who was never ticketed for that room is **refused** (HTTP 400, nothing stored); results are idempotent (the first call wins); the call never carries or stores XP, rating, rank or reward (those columns do not exist); a player can only read their own history.
+What the platform guarantees in return: a result naming a player who was never ticketed for that room is **refused** (HTTP 400, nothing stored); results are idempotent (the first call wins); the call never carries or stores XP, rating, rank or reward: the platform alone computes Career XP from the facts in the signed report (docs/CAREER_STAGE_B.md); a player can only read their own history.
 
 ## 4. Policies that stay the server's (and are not changed by any of this)
 

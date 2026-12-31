@@ -24,12 +24,24 @@
  * Flags (start): --port N (local edge port, default 18080), --rebuild (rebuild images and the page), --testers a@x,b@y (adds them first),
  * --tunnel-protocol quic|http2 (cloudflared's transport; http2 if QUIC/UDP is blocked), --cloudflared-arg ARG (extra argument, repeatable),
  * --hide-credentials (the Terminal prints no private links, invite codes or Control Centre key: for screen sharing; the double-click launcher uses it),
- * --keep-awake=false (macOS: do not hold the laptop awake), --without-cloudflare-email-check (NOT recommended: only our own locks remain).
+ * --keep-awake=false (macOS: do not hold the laptop awake), --without-cloudflare-email-check (NOT recommended: only our own locks remain),
+ * --career-xp-test (supervised Career XP test: switches ON Career XP and public quick-play tickets for THIS start only; without it both are OFF,
+ * whatever the shell environment says; docs/CAREER_STAGE_B.md).
+ * Other commands: backup (a database backup now), career-reset --player NAME [--apply] (a dry run unless --apply; takes a backup first).
  * Test-only: --simulate-tunnel HOST (a local TLS stand-in for Cloudflare), --simulate-email-check enforce|broken, env BETA_TUNNEL_CLOUDFLARED (the program to run).
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import { dirname, join, resolve } from 'node:path';
@@ -38,9 +50,11 @@ import {
   allowedMailArgs,
   allowedMailSupport,
   buildCloudflaredArgs,
+  careerSwitchEnv,
   credentialLines,
   extractTunnelUrl,
   isInviteCode,
+  judgeCareerSwitches,
   newInviteCode,
   newProbePath,
   newToken,
@@ -104,6 +118,10 @@ function parseArgs(argv) {
     else if (a === '--hide-credentials') o.hideCredentials = true;
     else if (a === '--rebuild') o.rebuild = true;
     else if (a === '--reset-data') o.resetData = true;
+    else if (a === '--career-xp-test') o.careerXpTest = true;
+    else if (a === '--player') o.player = argv[++i];
+    else if (a === '--apply') o.apply = true;
+    else if (a === '--confirm') o.confirm = argv[++i];
     else if (a === '--testers') o.testers = argv[++i];
     else if (a === '--tunnel-protocol') o.protocol = argv[++i];
     else if (a === '--cloudflared-arg') o.cloudflaredArgs.push(argv[++i]);
@@ -813,8 +831,27 @@ function shutdownRest(code) {
   process.exit(ok ? code : code || 1);
 }
 
+/**
+ * The two Career XP switches are decided HERE and nowhere else: only --career-xp-test turns them on, and a value left in the shell
+ * (an old `export`) is removed, so a plain start can never pay XP by accident.
+ */
+function applyCareerSwitches(on) {
+  const env = careerSwitchEnv(on, process.env);
+  for (const k of ['PLATFORM_CAREER_ENABLED', 'PLATFORM_QUICK_TICKETS'])
+    if (env[k] === undefined) delete process.env[k];
+    else process.env[k] = env[k];
+}
+
 async function cmdStart(o) {
+  applyCareerSwitches(!!o.careerXpTest);
   out(bold('\nWAHALA! private multiplayer test from this computer\n'));
+  if (o.careerXpTest)
+    out(
+      bold(
+        '   CAREER XP TEST MODE: Career XP and public quick-play tickets are ON for this start (docs/CAREER_STAGE_B.md).',
+      ) +
+        '\n   Control Centre test matches still pay no XP. Stop and start again without --career-xp-test to switch it off.\n',
+    );
   out('1. Checking this computer');
   const simulate = o.simulate;
   const prereq = checkPrerequisites({ needCloudflared: !simulate });
@@ -1046,10 +1083,31 @@ async function cmdStart(o) {
   const leak = await checkControlNotPublic(origin, simulate);
   out(`   ${leak.ok ? 'PASS' : 'FAIL'}  ${leak.text}`);
   if (!leak.ok) return shutdown('the control plane is reachable through the tunnel', 1);
-  printSummary({ origin, testers, port, emailCheck, panelUrl, hide: !!o.hideCredentials });
+  // the running services say what they were given: a plain start must show Career XP OFF, an XP test start ON (a wrong answer stops everything)
+  const career = checkCareerSwitches(!!o.careerXpTest);
+  out(`   ${career.ok ? 'PASS' : 'FAIL'}  ${career.text}`);
+  if (!career.ok) return shutdown('the Career XP switches are not what was asked for', 1);
+  printSummary({
+    origin,
+    testers,
+    port,
+    emailCheck,
+    panelUrl,
+    hide: !!o.hideCredentials,
+    careerXpTest: !!o.careerXpTest,
+  });
   if (!o.noOpen) openBrowser(panelUrl);
   // stay in the foreground: the tunnel and the services live as long as this window does
   await new Promise(() => undefined);
+}
+
+/**
+ * What the platform and the match server logged at start-up about the two Career switches ("Career XP: ON|OFF", "quick-play tickets
+ * ACCEPTED|NOT accepted"). A line that is missing is only a note; a line that says the wrong thing is a failure.
+ */
+function checkCareerSwitches(expectOn) {
+  const logs = (svc) => compose(['logs', '--no-color', '--tail', '400', svc]).stdout;
+  return judgeCareerSwitches(logs('platform'), logs('rumble'), expectOn);
 }
 
 /** From OUTSIDE the edge: the public address must answer with our own refusal page (so the tunnel works AND the gate is the first thing a stranger meets). */
@@ -1167,7 +1225,7 @@ async function checkEmailProtection(origin, simulate) {
   }
 }
 
-function printSummary({ origin, testers, port, emailCheck, panelUrl, hide = false }) {
+function printSummary({ origin, testers, port, emailCheck, panelUrl, hide = false, careerXpTest = false }) {
   const rows = serviceStates() ?? [];
   out('\n' + '='.repeat(78));
   out(bold('THE TEST IS RUNNING'));
@@ -1175,8 +1233,17 @@ function printSummary({ origin, testers, port, emailCheck, panelUrl, hide = fals
   out(
     `\nControl Centre (YOUR page: choose the test size, start matches, read reports; this computer only):\n  ${bold(panelLineUrl(panelUrl, hide))}`,
   );
-  if (hide) out('  (it opens by itself; to see its private link again, in a second Terminal window:  npm run beta:tunnel:panel)');
+  if (hide)
+    out(
+      '  (it opens by itself; to see its private link again, in a second Terminal window:  npm run beta:tunnel:panel)',
+    );
   out(`\nWebsite (temporary, changes every time you start):\n  ${bold(origin)}`);
+  out(
+    careerXpTest
+      ? bold('\nCAREER XP TEST MODE: ON.') +
+          ' Real two-player matches (private and Quick Play) pay Career XP. Control Centre test matches never do.'
+      : '\nCareer XP: OFF (the normal setting). Matches are played and recorded; no XP is paid.',
+  );
   if (emailCheck)
     out(
       "\nLock 0, Cloudflare's email check: ON. Each tester is first asked for THEIR email address and types the one-time code Cloudflare emails to them; only the addresses on your list are sent a code.",
@@ -1483,6 +1550,62 @@ function cmdLogs(rest) {
   process.exit(r.status ?? 0);
 }
 
+/** `backup`: a database backup now (the same verified pg_dump the nightly one takes), into ops/beta/tunnel-state/backups. Changes no data. */
+function newestBackup() {
+  const dir = join(STATE, 'backups');
+  if (!existsSync(dir)) return null;
+  const files = readdirSync(dir).filter((f) => /^wahala-.*\.dump$/.test(f));
+  files.sort();
+  const f = files.at(-1);
+  return f
+    ? { file: join(dir, f), name: f, size: statSync(join(dir, f)).size, at: statSync(join(dir, f)).mtimeMs }
+    : null;
+}
+
+function takeBackup() {
+  if (!existsSync(ENV_FILE)) fail('nothing has been started yet, so there is no database to back up.');
+  const before = newestBackup()?.name;
+  const r = compose(['run', '--rm', 'backup', 'once'], { stdio: 'inherit' });
+  const b = newestBackup();
+  if (r.status !== 0 || !b || b.name === before)
+    fail('the backup FAILED. Nothing was changed. Do not continue until it works.');
+  return b;
+}
+
+function cmdBackup() {
+  const b = takeBackup();
+  out(`\nBackup written and checked readable: ${b.file} (${b.size} bytes)`);
+  out(
+    'A copy on this same computer protects against a mistake, not against losing the computer: copy that file somewhere else too.',
+  );
+}
+
+/**
+ * `career-reset --player NAME`: shows one test account's Career (changes nothing). With --apply --confirm NAME it first takes a backup, then
+ * resets that one account through the platform's own checked reset (docs/CAREER_STAGE_B.md). The test stack must be running.
+ */
+function cmdCareerReset(o) {
+  if (!o.player)
+    fail(
+      'usage: npm run beta:tunnel -- career-reset --player "NAME"   (then add --apply --confirm "NAME" to really reset it)',
+    );
+  if (!existsSync(ENV_FILE))
+    fail('the test has not been started: start it first (the reset runs against its database).');
+  const args = ['run', '--rm', '--no-deps', 'platform', 'node', 'careerReset.mjs', '--player', o.player];
+  if (o.apply) {
+    if (!o.confirm)
+      fail(
+        'to reset, say it twice:  --apply --confirm "NAME"   (NAME exactly as shown, nothing is changed without it)',
+      );
+    out('Taking a backup before the reset...');
+    const b = takeBackup();
+    out(`Backup ready: ${b.file}\n`);
+    args.push('--apply', '--confirm', o.confirm);
+  }
+  const r = compose(args, { stdio: 'inherit' });
+  process.exit(r.status ?? 1);
+}
+
 // ------------------------------------------------------------------------------------------------------------------------ main
 const argv = parseArgs(process.argv.slice(2));
 const command = argv._[0] ?? 'start';
@@ -1494,8 +1617,10 @@ else if (command === 'testers') cmdTesters(argv._.slice(1));
 else if (command === 'invite') cmdInvite(argv._.slice(1));
 else if (command === 'logs') cmdLogs(argv._.slice(1));
 else if (command === 'check') cmdCheck();
+else if (command === 'backup') cmdBackup();
+else if (command === 'career-reset') cmdCareerReset(argv);
 else
   fail(
-    `unknown command "${command}". Commands: start (default), stop, status, panel, testers, invite, logs, check`,
+    `unknown command "${command}". Commands: start (default), stop, status, panel, testers, invite, logs, check, backup, career-reset`,
   );
 if (!['start'].includes(command)) process.exit(0);

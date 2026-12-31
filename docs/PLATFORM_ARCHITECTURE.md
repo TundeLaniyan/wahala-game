@@ -54,7 +54,7 @@ Conventions: JSON; `/v1` path versioning; one error envelope `{ error: { code, m
 | `blocks` | who blocked whom | no self block; checked both ways by every feature that connects two players |
 | `parties`, `party_members`, `party_invites` | private parties | one live code per party (partial unique index); a player is in **one** party (unique on `player_id`); `in_match` iff a room code is set (CHECK); one pending invite per (party, player) |
 | `handoff_tickets` | log of signed match tickets (no token stored) | what lets the platform refuse a result that names someone never admitted to the room |
-| `matches`, `match_participants` | **non-ranked** facts written only by the signed server calls | `id` = the server's match id (idempotency); no XP / rating / rank / reward column exists (tested); a bot can never carry a player id (CHECK) |
+| `matches`, `match_participants` | **non-ranked** facts written only by the signed server calls | `id` = the server's match id (idempotency); no XP / rating / rank / reward column exists on these two tables (tested); Career Stage B keeps XP only in its own tables (`career_*`, `xp_ledger`; docs/CAREER_STAGE_B.md); a bot can never carry a player id (CHECK) |
 
 Presence is **not** in the database: an in-memory store with a 90 s TTL (`PresenceStore` is the seam for Redis). `in_match` can only be set by the server's signed `started` call.
 

@@ -45,6 +45,11 @@ log.info('player platform listening', {
   database: config.databaseUrl === 'memory' ? 'memory (throw-away)' : 'postgres',
   providers: platform.providers.available(),
 });
+log.info(
+  config.careerEnabled
+    ? 'Career XP: ON (PLATFORM_CAREER_ENABLED)'
+    : 'Career XP: OFF (matches are recorded, no XP is paid)',
+);
 if (config.env !== 'production' && config.databaseUrl === 'memory')
   log.warn('in-memory database: everything is lost on restart');
 

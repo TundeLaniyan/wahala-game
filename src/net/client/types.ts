@@ -25,7 +25,7 @@ export interface JoinInfo {
 }
 
 /**
- * What the player asked for when opening a room. `ticket` (create / join only, never Quick Play): a signed, single-use
+ * What the player asked for when opening a room. `ticket` (create / join; Quick Play has its own optional one): a signed, single-use
  * player-platform match ticket (docs/PLATFORM_MATCH_HANDOFF.md); the server then seats a VERIFIED player. Without it the
  * join is the anonymous guest join. A ticket is fetched right before it is used and never re-sent (reconnection is the
  * server's own token).
@@ -33,8 +33,12 @@ export interface JoinInfo {
 export type OpenRequest =
   | { kind: 'create'; who: JoinInfo; ticket?: string }
   | { kind: 'join'; who: JoinInfo; code: string; ticket?: string }
-  /** QUICK PLAY: public matchmaking in ONE mode (Free-for-All or Team Rumble); never moved to the other. */
-  | { kind: 'quick'; who: JoinInfo; mode: QuickMode };
+  /**
+   * QUICK PLAY: public matchmaking in ONE mode (Free-for-All or Team Rumble); never moved to the other. An optional `ticket` is a
+   * quick-play ticket (a verified seat in a PUBLIC match, so the platform can credit the player for the match); a server that does not use them
+   * refuses it and the flow retries once without it. A quick room is never a party's room.
+   */
+  | { kind: 'quick'; who: JoinInfo; mode: QuickMode; ticket?: string };
 
 /** Everything the session reports, in order. All callbacks are optional-safe: the session never throws into the UI. */
 export interface RumbleSessionEvents {
