@@ -9,7 +9,7 @@
  * and crew bots, convoys, stage hazards, three lives). Prints, per level: wins, mean time, deaths, health lost (and by
  * cause), blasts landed on the boss, windows opened / missed, seconds the boss was exposed and restoring.
  */
-import { MISSION_IDS } from '../src/sim';
+import { CAMPAIGN_MISSION_IDS } from '../src/sim';
 import type { CampaignLevel, MissionId } from '../src/sim';
 import { BOSS_HUMAN, SLOW_BOSS_HUMAN, runBossMeasure } from './lib/bossHuman';
 import type { BossMeasureResult } from './lib/bossHuman';
@@ -20,7 +20,7 @@ const arg = (name: string): string | undefined => {
 };
 const seeds = Number(arg('seeds') ?? 6);
 const id = (arg('id') ?? 'oshodi') as MissionId;
-if (!(MISSION_IDS as readonly string[]).includes(id)) throw new Error(`unknown mission ${id}`);
+if (!(CAMPAIGN_MISSION_IDS as readonly string[]).includes(id)) throw new Error(`unknown mission ${id}`);
 const levels: CampaignLevel[] = arg('level') ? [arg('level') as CampaignLevel] : ['easy', 'normal', 'hard'];
 const players = arg('player') ? [arg('player')!] : ['fair', 'slow'];
 

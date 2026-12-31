@@ -23,7 +23,7 @@ export const OBJECTIVE_LABEL: Readonly<Record<ObjectiveKind, string>> = {
 export const WARNING_LABEL: Readonly<Record<MissionWarningView['kind'], string>> = {
   strike: 'STRIKE',
   convoy: 'CONVOY',
-  window: 'WINDOW',
+  window: 'RAILCAR', // it counts down to the railcar; the window opens once the lane is clear (RC25)
   contingency: 'CONTINGENCY',
   reinforce: 'REINFORCEMENTS',
 };
@@ -51,6 +51,8 @@ export interface MissionBossStatus {
   hits?: { left: number; max: number; label: string };
   /** "BREAK THE OBJECTIVE TO EXPOSE" / "RUNNING TO RESTORE" / "RESTORING: BLAST NOW" */
   hint?: string;
+  /** Ebute Metta: a generator laid now goes off inside the rail window (the hint is drawn as a go signal). */
+  go?: boolean;
 }
 
 export interface MissionWarningLine {
@@ -115,6 +117,15 @@ const clock = (sec: number): string => {
 };
 const seconds = (ticks: number): number => Math.max(0, Math.ceil(ticks / 60));
 
+/** The rail window line (decision RC25): when it opens or closes, and when to lay for the blast to land in it. */
+export function railWindowHint(view: MissionView): { text: string; go: boolean } | null {
+  const w = view.railWindow;
+  if (!w) return null;
+  const s = seconds(w.remainingTicks);
+  const text = w.open ? `WINDOW OPEN ${s}s` : `WINDOW OPENS IN ${s}s`;
+  return { text: `${text}: ${w.layNow ? 'LAY NOW' : w.open ? 'TOO LATE TO LAY' : 'WAIT'}`, go: w.layNow };
+}
+
 /** Everything the rail panel shows, from the sim's mission view. */
 export function missionPanelModel(view: MissionView): MissionPanelModel {
   const finished = view.phaseState === 'exposed' || view.phaseState === 'won';
@@ -131,6 +142,7 @@ export function missionPanelModel(view: MissionView): MissionPanelModel {
   const { done, goal, label } = view.progress;
   const fraction = goal > 0 ? Math.min(1, Math.max(0, done / goal)) : 0;
 
+  const rail = railWindowHint(view);
   const b = view.boss;
   const base: MissionBossStatus = b.defeated
     ? { state: 'defeated', label: 'BOSS DEFEATED', seconds: null }
@@ -150,7 +162,8 @@ export function missionPanelModel(view: MissionView): MissionPanelModel {
             ? b.restoring
               ? 'RESTORING: BLAST NOW'
               : 'RUNNING TO RESTORE'
-            : 'BREAK THE OBJECTIVE TO EXPOSE',
+            : (rail?.text ?? 'BREAK THE OBJECTIVE TO EXPOSE'),
+          ...(rail?.go ? { go: true } : {}),
         }
       : base;
 

@@ -55,6 +55,12 @@ export interface BossHumanOptions {
   viewHalfH: number;
   /** Ticks of fuse an escape from its own generator must leave spare. */
   fuseMargin: number;
+  /**
+   * Play as this script did when the fight digests of tests/boss-relay-scope.test.ts were recorded: it cannot carry a
+   * ledger, clear a crate on its way to a spot, or read the rail timer. Only for comparing the SIMULATION with those
+   * recordings, never for measuring a boss.
+   */
+  asRecorded?: boolean;
 }
 
 /** A competent phone player: 0.3 s to read a cue, six decisions a second, half a second of fuse to spare. */
@@ -401,7 +407,9 @@ export class BossHuman {
 
     const targets = this.targets(s, view);
     // 3. a target in the cross of a generator laid here, and a way out: A, then walk out
-    if (canPlace && targets.fire.some((t) => this.cross(s, here).has(t))) {
+    // (before the timer says so a generator on the switch is wasted: only the crew standing there is worth one)
+    const worth = this.mayLayOnNode(view) ? targets.fire : targets.fire.slice(1);
+    if (canPlace && worth.some((t) => this.cross(s, here).has(t))) {
       const out = this.escapeAfterPlacing(s, danger);
       if (out && out.length > 0) {
         this.placed++;
@@ -435,6 +443,17 @@ export class BossHuman {
       const spot = targets.wait;
       const r = this.route(s, danger, avoid, spot) ?? this.route(s, danger, hazards, spot);
       if (r) return this.go(r);
+      // crates between here and there: walk up to the first one and blast it, as anyone would
+      const rough = this.opts.asRecorded ? null : this.route(s, danger, hazards, spot, 60, true);
+      if (rough && rough.length > 0) {
+        if (s.tiles[rough[0]!] !== Tile.Soft) return this.go([rough[0]!]);
+        const out = canPlace ? this.escapeAfterPlacing(s, danger) : null;
+        if (out && out.length > 0) {
+          this.placed++;
+          this.path = out;
+          return { place: true };
+        }
+      }
     }
     // nothing to do: step off any tile next to an enemy
     if (near.has(here)) {
@@ -470,7 +489,7 @@ export class BossHuman {
       };
     }
     if (view.phaseState !== 'active') return { fire: [], wait: null };
-    if (view.objective === 'evidenceRun') return this.evidenceTargets(s, view);
+    if (view.objective === 'evidenceRun' && !this.opts.asRecorded) return this.evidenceTargets(s, view);
     const foes = this.foes(s);
     const restocking = view.nodes.filter(
       (n) =>
@@ -502,6 +521,12 @@ export class BossHuman {
     const node = best;
     const campers = foes.filter((f) => f.id !== view.boss.playerId && cheb(f.x, f.y, node.x, node.y) <= 2);
     return { fire: [node.y * w + node.x, ...campers.map((f) => f.y * w + f.x)], wait: null };
+  }
+
+  /** Does the HUD say a generator laid now lands in the rail window (Ebute Metta)? True where there is no such line. */
+  private mayLayOnNode(view: MissionView): boolean {
+    if (this.opts.asRecorded) return true;
+    return view.phaseState !== 'active' || !view.railWindow || view.railWindow.layNow;
   }
 
   /**

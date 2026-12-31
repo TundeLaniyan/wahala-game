@@ -49,7 +49,7 @@ export const EBUTE_METTA_BOSS: BossDef = {
       objective: 'Blast the first dispatch switches inside their open window.',
       bossBehaviour: 'Checks his watch and reads out the minute: windows are short and far apart.',
       pressure: 'One switch at a time; railcars sweep a warned track lane.',
-      callout: 'Wait for the green bar. Time the fuse so the blast lands inside the window.',
+      callout: 'Watch the window timer. Lay when it turns green, so the blast lands inside the window.',
     },
     {
       title: 'Peak Timetable',

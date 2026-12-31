@@ -59,13 +59,8 @@ function fieldPlayers(district: string): FieldPlayerName[] {
   if (['oshodi', 'mushin', 'fadeyiSomolu'].includes(district)) return ['district', 'generator', 'fieldAgent'];
   return ['generator', 'district', 'fieldAgent'];
 }
-/**
- * `BossHuman` (the fair, phone-like player) has no ledger-carry behaviour, so it cannot play Lagos Island's evidence run
- * (docs/BOSS_ACCEPTANCE_FU2.md, F7): the generator-strategy agent leads there.
- */
-function bossPlayers(district: string): BossPlayerName[] {
-  return district === 'lagosIsland' ? ['bossAgent', 'bossHuman'] : ['bossHuman', 'bossAgent'];
-}
+/** The player held to a person's limits leads every boss mission (Lagos Island's ledgers too since RC22). */
+const BOSS_PLAYERS: BossPlayerName[] = ['bossHuman', 'bossAgent'];
 const RAID_PLAYERS: RaidPlayerName[] = ['fair', 'slow'];
 
 function makePilot(name: FieldPlayerName | BossPlayerName, seed: number): Pilot {
@@ -348,11 +343,7 @@ export function runChain(o: ChainOptions): ChainResult {
     }
 
     const players: readonly string[] =
-      def.format === 'field'
-        ? fieldPlayers(district)
-        : def.format === 'boss'
-          ? bossPlayers(district)
-          : RAID_PLAYERS;
+      def.format === 'field' ? fieldPlayers(district) : def.format === 'boss' ? BOSS_PLAYERS : RAID_PLAYERS;
     const row: MissionRow = {
       index,
       id: def.id,

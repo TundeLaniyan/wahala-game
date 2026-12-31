@@ -278,6 +278,15 @@ export interface MissionDoorView {
   required: boolean;
 }
 
+/** The rail window's timing (dispatchWindows): read-only, for the HUD. */
+export interface RailWindowView {
+  open: boolean;
+  /** Ticks until it closes (open) or opens (closed; a player boxed in on the track can still delay the railcar). */
+  remainingTicks: number;
+  /** A generator laid now with the match's fuse goes off inside the window. */
+  layNow: boolean;
+}
+
 export interface MissionView {
   /** Optional extension: 'field' for a section field mission; absent for the boss missions (and raids have their own view). */
   format?: 'field';
@@ -304,6 +313,8 @@ export interface MissionView {
   progress: { done: number; goal: number; label: string };
   nodes: MissionNodeView[];
   warnings: MissionWarningView[];
+  /** Ebute Metta, while a phase is on (decision RC25): when the rail window opens or closes. Absent everywhere else. */
+  railWindow?: RailWindowView;
   boss: {
     playerId: number;
     /** The boss's display name (for the HUD boss bar). */

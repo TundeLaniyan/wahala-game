@@ -56,6 +56,11 @@ export interface BossRecipe {
    * (the fight as decided in BX1-BX8).
    */
   balance: BossBalance | null;
+  /**
+   * Decision RC24: only the readable close attacks of the boss balance (BB2), for a fight that keeps its authored
+   * pressure otherwise. For the bosses whose own Punch lands 4 ticks (67 ms) after it starts, which nobody can react to.
+   */
+  meleeWindupTicks?: BossBalance['meleeWindupTicks'];
 }
 
 /** The six district bosses share these numbers; a boss overrides what makes it different (`MissionDef.recipe`). */

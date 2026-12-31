@@ -394,7 +394,11 @@ const EBUTE: MissionDef = {
   factionId: FACTION_IDS.ebuteMetta,
   timeLimitSec: 480,
   parSec: 330,
-  recipe: bossRecipe({ anchor: 'post', callRoles: ['runner', 'objectiveDefender'] }),
+  recipe: bossRecipe({
+    anchor: 'post',
+    callRoles: ['runner', 'objectiveDefender'],
+    meleeWindupTicks: BOSS_BALANCE.meleeWindupTicks, // decision RC24
+  }),
   reinforceMax: 3,
   boss: { name: 'Ikenna Wayside', characterId: 'streetBaller', post: [ebuteX(30), 28], radius: 3 },
   crew: [

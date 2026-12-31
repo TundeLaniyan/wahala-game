@@ -205,7 +205,8 @@ function verbFor(view: MissionView, node: MissionNodeView, legacy: boolean): Ver
   if (o === 'supplyRoutes') return 'blast';
   if (legacy) return 'stand';
   if (o === 'evidenceRun') return node.state === 'locked' ? 'blast' : 'stand';
-  if (o === 'dispatchWindows') return node.state === 'live' ? 'blast' : 'wait';
+  // the HUD's rail timer (decision RC25): lay when the blast will land inside the window
+  if (o === 'dispatchWindows') return view.railWindow?.layNow ? 'blast' : 'wait';
   return 'blast';
 }
 

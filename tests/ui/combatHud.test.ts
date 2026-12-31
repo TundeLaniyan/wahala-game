@@ -225,7 +225,7 @@ describe('mission panel model (HC5)', () => {
   it('warnings: soonest first, with seconds, at most three, the close ones urgent', () => {
     const m = missionPanelModel(view());
     expect(m.warnings).toHaveLength(MISSION_WARNINGS_MAX);
-    expect(m.warnings.map((w) => w.label)).toEqual(['STRIKE 2s', 'CONVOY 4s', 'WINDOW 10s']);
+    expect(m.warnings.map((w) => w.label)).toEqual(['STRIKE 2s', 'CONVOY 4s', 'RAILCAR 10s']);
     expect(m.warnings.map((w) => w.urgent)).toEqual([true, false, false]);
   });
 

@@ -2,7 +2,7 @@ import type { GameState } from '../types';
 import { makeCtx } from './ctx';
 import { fieldMissionView } from './field';
 import { OBJECTIVES } from './objectives';
-import { trainLane } from './objectives/windows';
+import { railWindowView, trainLane } from './objectives/windows';
 import { pendingWarnings } from './strikes';
 import type { MissionNodeView, MissionView, MissionWarningView } from './types';
 import { onBossAnchor } from './boss';
@@ -44,6 +44,7 @@ export function missionView(state: GameState): MissionView | null {
       remainingTicks: Math.max(0, r.atTick - state.tick),
     });
   }
+  const railWindow = railWindowView(ctx);
   const exposed = m.phaseState === 'exposed';
   const goal = ctx.pd.goal;
   const crewAlive = m.seats.filter(
@@ -62,6 +63,7 @@ export function missionView(state: GameState): MissionView | null {
     },
     nodes,
     warnings,
+    ...(railWindow ? { railWindow } : {}),
     boss: bossView(state),
     lives: { used: m.livesUsed, max: m.livesMax },
     timeRemainingSec: Math.max(0, Math.ceil((m.tuning.timeLimitTicks - state.match.playTicks) / 60)),

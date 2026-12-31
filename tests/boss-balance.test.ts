@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { createBot } from '../src/ai';
 import {
   BOSS_BALANCE,
+  CAMPAIGN_MISSION_IDS,
   MISSION_DEFS,
   MISSION_IDS,
   buildMissionGame,
@@ -17,7 +18,7 @@ import {
   tick,
   tuningFor,
 } from '../src/sim';
-import type { CampaignLevel, GameState, Intents, SimEvent } from '../src/sim';
+import type { CampaignLevel, GameState, Intents, MissionId, SimEvent } from '../src/sim';
 import { directiveFor } from '../src/sim/mission/directives';
 import { beginAttack } from '../src/sim/systems/skills';
 import { tryPlaceGenerator } from '../src/sim/systems/generators';
@@ -30,7 +31,7 @@ const AWAY = { x: 30, y: 30 };
 const LEVELS: CampaignLevel[] = ['easy', 'normal', 'hard'];
 
 /** A boss mission at a level, crates cleared, stage off, playing. */
-function missionAt(id: 'oshodi' | 'mushin', level: CampaignLevel, seed = 3): GameState {
+function missionAt(id: MissionId, level: CampaignLevel, seed = 3): GameState {
   const options = buildMissionGame({ spec: { id }, humanCharacter: 'streetBaller', seed, level });
   options.settings = { ...options.settings, stageHazards: false };
   const state = createGame(options);
@@ -196,6 +197,32 @@ describe('BB2: every bot seat of the boss fight winds up readably', () => {
     const half = readTelegraph(state, boss, state.tick + windup / 2, emptyTelegraph());
     expect(half.progress).toBeGreaterThan(0.4);
     expect(half.progress).toBeLessThan(0.6);
+  });
+
+  it('RC24: Ebute Metta and the finale wind up as readably, and nothing else of their fight is eased', () => {
+    for (const id of ['ebuteMetta', 'ojuelegba'] as const)
+      for (const level of LEVELS) {
+        const state = missionAt(id, level);
+        const [me, boss] = [state.players[0]!, state.players[1]!];
+        put(state, 0, boss.x + 1, boss.y);
+        expect(beginAttack(state, boss, me, 'right', [], 'push'), id).toBe(true);
+        expect(boss.attack!.resolveTick - state.tick, `${id} ${level}`).toBe(
+          BOSS_BALANCE.meleeWindupTicks[level],
+        );
+        expect(MISSION_DEFS[id].recipe.balance, id).toBeNull();
+        expect(state.mission!.tuning.boss).not.toHaveProperty('groundTiles');
+        expect(state.mission!.tuning.boss).not.toHaveProperty('exposedGenerators');
+      }
+  });
+
+  it('no campaign boss has a primary attack that lands before anyone could see it start (12 ticks)', () => {
+    for (const id of CAMPAIGN_MISSION_IDS) {
+      const state = missionAt(id, 'hard');
+      const boss = state.players[1]!;
+      put(state, 0, boss.x + 1, boss.y);
+      expect(beginAttack(state, boss, state.players[0]!, 'right', []), id).toBe(true);
+      expect(boss.attack!.resolveTick - state.tick, id).toBeGreaterThanOrEqual(12);
+    }
   });
 
   it('a boss fight without a balance keeps the catalogue wind-up', () => {
