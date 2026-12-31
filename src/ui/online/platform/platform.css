@@ -6,6 +6,11 @@
 .pf-panel {
   grid-column: 1 / -1;
 }
+.pf-keep {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
 .pf-tabs {
   margin-bottom: 2px;
 }
@@ -273,6 +278,26 @@
 }
 
 @media (max-height: 520px) {
+  /* Quick Match is the guest's one way in: its button stays on the first screenful of a 360 px high phone */
+  .pf-quick-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+  }
+  .pf-quick-card > * {
+    grid-column: 1;
+  }
+  .pf-quick-card .mn-kicker {
+    display: none;
+  }
+  .pf-quick-card .mn-btn {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+  .pf-tabs > * {
+    min-height: 44px;
+  }
   .pf-code {
     font-size: 1.3rem;
   }

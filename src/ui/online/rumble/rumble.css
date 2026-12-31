@@ -789,6 +789,10 @@
   .ro-sub:not(.ro-keep, [role='status']) {
     display: none;
   }
+  /* this card is only an explanation: without its text it would be an empty frame */
+  .ro-beta-card {
+    display: none;
+  }
   .ro-sub {
     font-size: 0.78rem;
     line-height: 1.25;

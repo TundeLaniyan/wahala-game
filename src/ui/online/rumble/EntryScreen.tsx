@@ -112,7 +112,7 @@ export function EntryScreen(p: EntryProps) {
         </section>
 
         {p.privateBeta ? (
-          <section className="ro-card" aria-label="Private beta">
+          <section className="ro-card ro-beta-card" aria-label="Private beta">
             <p className="ro-sub" data-testid="ro-beta-note">
               Private beta: one person makes a party below, invites friends, and starts a private match. The
               others join it automatically.

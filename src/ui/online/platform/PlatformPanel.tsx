@@ -183,7 +183,7 @@ function KeepGuest({ state, act }: { state: PlatformState; act: PlatformActions 
   return (
     <section className="pf-keep" aria-label="Keep this guest" data-testid="pf-keep">
       <small className="mn-kicker">Keep this guest</small>
-      <p className="ro-sub">
+      <p className="ro-sub ro-keep">
         A guest lives on this device only: clearing the browser data loses it. A recovery code brings it back,
         here or on another phone.
       </p>
@@ -292,7 +292,7 @@ function History({ state }: { state: PlatformState }) {
     <section className="pf-history" aria-label="Recent matches" data-testid="pf-history">
       <small className="mn-kicker">Recent matches</small>
       {rows.length === 0 ? (
-        <p className="ro-sub" data-testid="pf-history-empty">
+        <p className="ro-sub ro-keep" data-testid="pf-history-empty">
           None yet. A match you play in a party is recorded here by the match server.
         </p>
       ) : (

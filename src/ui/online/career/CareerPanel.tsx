@@ -134,7 +134,7 @@ export function CareerPanel(p: CareerPanelProps): ReactElement {
       <section aria-label="Recent matches and XP">
         <small className="mn-kicker">Recent XP</small>
         {c.recent.length === 0 ? (
-          <p className="ro-sub" data-testid="cr-recent-empty">
+          <p className="ro-sub ro-keep" data-testid="cr-recent-empty">
             No career matches yet. Play a match with at least one other real player to start earning XP.
           </p>
         ) : (
