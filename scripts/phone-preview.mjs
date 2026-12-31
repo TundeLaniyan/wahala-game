@@ -1,138 +1,135 @@
+#!/usr/bin/env node
 /**
- * One-command PHONE PREVIEW of the team-combat experiment (docs/PHONE_PLAYTEST.md):
+ * `npm run preview:phone` (alias `npm run phone`): the offline game of THIS checkout, built and served to phones on the same Wi-Fi.
+ * Nothing is published: it is a local web server on this machine (0.0.0.0), the offline build (the online adapter is
+ * NOT compiled in: any WAHALA_ONLINE_* value in the environment is removed for the build), and nothing leaves the
+ * machine. docs/CAREER_ARSENAL_PREVIEW.md.
  *
- *   npm run phone                 build, serve on the local network, print the URL to open on the phone
- *   npm run phone -- --skip-build serve the build that is already in dist/ (a few seconds)
- *   npm run phone -- --port 4180  another port (default 4173)
- *
- * It runs the normal OFFLINE production build (no server, no online code: the same build the public site is made from)
- * and serves it with `vite preview` bound to every network interface. The Test Lab is part of that build and opens with
- * `?testlab=1`, so the printed address already carries it. Nothing is deployed, uploaded or saved anywhere.
+ * It prints the addresses to open on the phone, including the `?arsenal` link (Fighter & Loadout with the three
+ * experimental generators) and the Test Lab link. Ctrl-C stops it.
+ * Options: `--port N` (default 4180), `--no-build` (serve the dist/ already built), `--local` (this machine only), `--help`.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
-import { dirname, join } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lanAddresses } from './dev-online.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const args = process.argv.slice(2);
-const skipBuild = args.includes('--skip-build');
-const portAt = args.indexOf('--port');
-const port = portAt >= 0 ? Number(args[portAt + 1]) : Number(process.env.PORT || 4173);
-const BASE = '/wahala-game/';
-const vite = join(root, 'node_modules', '.bin', 'vite');
+export const DEFAULT_PORT = 4180;
+/** `vite preview` serves the build under the repository's Pages path (vite.config.ts). */
+export const BASE = '/wahala-game/';
 
-const line = (s = '') => process.stdout.write(`${s}\n`);
-const fail = (msg) => {
-  console.error(`\n${msg}\n`);
-  process.exit(1);
+export const parseArgs = (argv) => {
+  const out = { port: DEFAULT_PORT, build: true, lan: true, help: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--help' || a === '-h') out.help = true;
+    else if (a === '--no-build' || a === '--skip-build') out.build = false;
+    else if (a === '--local') out.lan = false;
+    else if (a === '--port') out.port = Number(argv[++i]);
+    else throw new Error(`unknown option ${a} (try --help)`);
+  }
+  if (!Number.isInteger(out.port) || out.port < 1 || out.port > 65535)
+    throw new Error('--port needs 1-65535');
+  return out;
 };
 
-if (!Number.isInteger(port) || port < 1024 || port > 65535)
-  fail('--port must be a number between 1024 and 65535.');
-if (!existsSync(vite)) fail('The dependencies are not installed. Run:  npm ci   and then   npm run phone');
-
-/** The addresses a phone on the same Wi-Fi can use, best guess first (private ranges, Wi-Fi / Ethernet names first). */
-function lanAddresses() {
-  const out = [];
-  for (const [name, list] of Object.entries(networkInterfaces())) {
-    for (const a of list ?? []) {
-      if (a.family !== 'IPv4' || a.internal) continue;
-      const priv = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address);
-      const wifi = /^(en0|en1|wlan|wl|wi-?fi|eth|en\d)/i.test(name);
-      // a VPN / virtual adapter (utun, bridge, docker, vmnet) is the wrong one for a phone
-      const virtual = /^(utun|awdl|llw|bridge|docker|veth|vmnet|vboxnet|tailscale|lo)/i.test(name);
-      out.push({ name, address: a.address, rank: (priv ? 0 : 4) + (wifi ? 0 : 2) + (virtual ? 8 : 0) });
-    }
-  }
-  return out.sort((a, b) => a.rank - b.rank);
-}
-
-if (!skipBuild) {
-  line('1/2  Building the experimental game (about a minute)...');
-  // the plain offline build: never an online or platform build, whatever the shell has set
-  const env = { ...process.env };
-  for (const k of Object.keys(env)) if (k.startsWith('WAHALA_')) delete env[k];
-  const built = spawnSync(vite, ['build', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit', env });
-  if (built.status !== 0) fail('The build failed (see above). Nothing is being served.');
-} else if (!existsSync(join(root, 'dist', 'index.html'))) {
-  fail('--skip-build was given but there is no dist/ yet. Run  npm run phone  once without it.');
-}
-
-line(skipBuild ? 'Starting the preview server...' : '2/2  Starting the preview server...');
-const server = spawn(
-  vite,
-  ['preview', '--host', '0.0.0.0', '--port', String(port), '--strictPort', '--logLevel', 'warn'],
-  {
-    cwd: root,
-    stdio: ['ignore', 'inherit', 'inherit'],
-    env: { ...process.env, WAHALA_ONLINE_ENABLED: '' },
-  },
-);
-let up = false;
-server.on('exit', (code) => {
-  if (!up)
-    fail(
-      `The server could not start (port ${port} busy?). Try another port:  npm run phone -- --port ${port + 1}`,
+/** The links worth opening, for each address this machine can be reached on. */
+export const previewLinks = ({ addresses, port }) => {
+  const hosts = addresses.length ? addresses : ['localhost'];
+  const links = [];
+  for (const h of hosts) {
+    const root = `http://${h}:${port}${BASE}`;
+    links.push(
+      { label: 'Fighter Builder + generators', url: `${root}?arsenal` },
+      { label: 'Test Lab (scenario list)', url: `${root}?testlab=1` },
+      { label: 'Normal game (Standard only)', url: root },
     );
-  process.exit(code ?? 0);
-});
-for (const sig of ['SIGINT', 'SIGTERM'])
-  process.on(sig, () => {
-    server.kill();
-    process.exit(0);
-  });
+  }
+  return links;
+};
 
-/** Waits until the build answers on this machine, then prints what to do on the phone. */
-async function waitUp() {
-  for (let i = 0; i < 100; i++) {
+const HELP = `npm run preview:phone [-- options]
+  Builds the game of this checkout and serves it to phones on the same Wi-Fi. Nothing is published.
+  --port N     web port (default ${DEFAULT_PORT})
+  --no-build   serve the dist/ that is already built
+  --local      this machine only (no phone)
+  --help       this text`;
+
+const say = (m) => console.log(`[preview] ${m}`);
+
+async function waitFor(url, ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
     try {
-      const res = await fetch(`http://127.0.0.1:${port}${BASE}`);
-      if (res.ok) return true;
+      const r = await fetch(url);
+      if (r.ok) return true;
     } catch {
-      /* not yet */
+      /* not up yet */
     }
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 300));
   }
   return false;
 }
 
-if (!(await waitUp())) {
-  server.kill();
-  fail('The server did not answer within 20 seconds.');
-}
-up = true;
-
-const addrs = lanAddresses();
-const url = (host) => `http://${host}:${port}${BASE}?testlab=1`;
-line();
-line('==================================================================================');
-line('  WAHALA! team-combat experiment  -  ready for your phone');
-line('==================================================================================');
-line();
-if (addrs.length === 0) {
-  line('  No network address was found. Connect this computer to the same Wi-Fi as the phone,');
-  line(`  then run this again.  (On this computer only: ${url('localhost')})`);
-} else {
-  line('  Open this on your phone (same Wi-Fi as this computer):');
-  line();
-  line(`      ${url(addrs[0].address)}`);
-  if (addrs.length > 1) {
-    line();
-    line('  If that does not load, this computer has other addresses; try one of these instead:');
-    for (const a of addrs.slice(1)) line(`      ${url(a.address)}      (${a.name})`);
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  if (opts.help) {
+    console.log(HELP);
+    return;
   }
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const vite = resolve(root, 'node_modules/vite/bin/vite.js');
+  // the offline build: the online adapter is compiled in only when these are set (vite.config.ts)
+  const env = { ...process.env, WAHALA_ONLINE_ENABLED: '', WAHALA_ONLINE_URL: '' };
+  if (opts.build) {
+    say('building the offline game (about a minute the first time) ...');
+    const b = spawnSync(process.execPath, [vite, 'build'], { cwd: root, env, stdio: 'inherit' });
+    if (b.status !== 0) {
+      console.error('[preview] the build failed: see above');
+      process.exit(b.status ?? 1);
+    }
+  }
+  const host = opts.lan ? '0.0.0.0' : '127.0.0.1';
+  const server = spawn(
+    process.execPath,
+    [vite, 'preview', '--host', host, '--port', String(opts.port), '--strictPort'],
+    { cwd: root, env, stdio: ['ignore', 'inherit', 'inherit'] },
+  );
+  const stop = (code) => {
+    server.kill('SIGTERM');
+    setTimeout(() => process.exit(code), 500);
+  };
+  process.on('SIGINT', () => stop(0));
+  process.on('SIGTERM', () => stop(0));
+  server.once('exit', (code) => {
+    say(
+      `the web server ended (exit ${code}): is port ${opts.port} already in use? try --port ${opts.port + 1}`,
+    );
+    process.exit(code || 1);
+  });
+
+  if (!(await waitFor(`http://127.0.0.1:${opts.port}${BASE}`, 60_000))) {
+    say('NOT READY after 60 s: see the logs above');
+    return;
+  }
+  const addresses = opts.lan ? lanAddresses(networkInterfaces()) : [];
+  const lines = ['', opts.lan ? 'READY. Open on the phone (same Wi-Fi):' : 'READY (this machine only):'];
+  for (const { label, url } of previewLinks({ addresses, port: opts.port }))
+    lines.push(`  ${label.padEnd(30)} ${url}`);
+  if (opts.lan && addresses.length === 0)
+    lines.push('  (no Wi-Fi / LAN address found: connect to a network, or use --local)');
+  lines.push(
+    'Open the first link. Add it to the phone bookmarks: the ?arsenal part must stay on the address.',
+    'Stop with Ctrl-C. Trouble? docs/CAREER_ARSENAL_PREVIEW.md',
+    '',
+  );
+  say(lines.join('\n'));
 }
-line();
-line('  On the phone:');
-line('    1. Tap  "Team Combat: Hold the Junction"  (or Squad Skirmish / 16 v 16), then START TEST.');
-line('    2. Choose the same-target lockout on that card: A baseline, B balanced, C aggressive.');
-line('    3. In the match, tap the pause button: the same A / B / C chips switch it live.');
-line();
-line('  macOS may ask "Allow node to accept incoming connections?"  Choose Allow.');
-line(
-  '  A guest or public Wi-Fi often blocks phone-to-computer traffic; use your normal Wi-Fi or a phone hotspot.',
-);
-line('  Stop with Ctrl+C.  Nothing was deployed or uploaded; the game runs from this computer only.');
-line();
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  main().catch((e) => {
+    console.error(`[preview] ${e instanceof Error ? e.message : String(e)}`);
+    process.exit(1);
+  });
+}

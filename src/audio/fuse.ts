@@ -9,6 +9,7 @@
  *
  * A global gap limits overall density (many generators != machine-gun).
  */
+import { generatorFuseTotal } from '../sim';
 import type { GameState } from '../sim';
 import { clamp01 } from './rng';
 
@@ -51,13 +52,12 @@ export function createFuseTracker(): FuseTracker {
   return {
     update(state, now, emit) {
       stamp++;
-      const fuse = state.config.generator.fuseTicks;
       const failsafe = state.config.generator.remoteFailsafeTicks;
       let emitted = 0;
       for (const g of state.generators) {
         if ((g.mode !== 'timed' && g.mode !== 'remote') || g.timer <= 0) continue;
         const timed = g.mode === 'timed';
-        const frac = clamp01(g.timer / (timed ? fuse : failsafe));
+        const frac = clamp01(g.timer / (timed ? generatorFuseTotal(g, state.config.generator) : failsafe));
         const period = timed ? fusePeriod(frac) : frac < 0.25 ? REMOTE_FAST_PERIOD_S : REMOTE_PERIOD_S;
         let e = entries.get(g.id);
         if (!e) {

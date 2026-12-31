@@ -11,6 +11,7 @@ import {
   Sprite,
   SpriteMaterial,
 } from 'three';
+import { generatorFuseTotal } from '../../sim';
 import type { Generator } from '../../sim';
 import { createGeneratorModel } from '../assets/generator';
 import type { GeneratorModel } from '../assets/generator';
@@ -217,7 +218,7 @@ export class GeneratorViews implements View {
 
     // Mode-specific look: bright yellow generator casing (timed) with red pulsing siren beacon & floor ring
     const timed = g.mode === 'timed';
-    const frac = timed ? Math.max(0, g.timer / cfg.fuseTicks) : 1;
+    const frac = timed ? Math.max(0, g.timer / generatorFuseTotal(g, cfg)) : 1;
     const urgent = timed ? 1 - Math.min(1, frac) : 0;
     v.model.antenna.visible = g.mode === 'remote';
     const padMat = v.pad.material as MeshBasicMaterial;
@@ -286,7 +287,8 @@ export class GeneratorViews implements View {
   private poseFrame(ctx: FrameContext, g: Generator, v: Visual, lift: number): void {
     const { state, time, layout } = ctx;
     const r = g.square;
-    v.frame.visible = r > 0 && lift < 0.25 && g.mode !== 'disabled' && g.flight === null && g.carriedBy === null;
+    v.frame.visible =
+      r > 0 && lift < 0.25 && g.mode !== 'disabled' && g.flight === null && g.carriedBy === null;
     if (!v.frame.visible) return;
     const x0 = Math.max(0, g.x - r);
     const x1 = Math.min(state.width - 1, g.x + r);
@@ -294,7 +296,8 @@ export class GeneratorViews implements View {
     const y1 = Math.min(state.height - 1, g.y + r);
     v.frame.position.set((layout.wx(x0) + layout.wx(x1)) / 2, 0.034, (layout.wz(y0) + layout.wz(y1)) / 2);
     v.frame.scale.set(x1 - x0 + 1, y1 - y0 + 1, 1);
-    const fuse = g.mode === 'timed' ? Math.max(0, g.timer) / state.config.generator.fuseTicks : 1;
+    const fuse =
+      g.mode === 'timed' ? Math.max(0, g.timer) / generatorFuseTotal(g, state.config.generator) : 1;
     const urgent = 1 - Math.min(1, fuse);
     const rate = 2.2 + urgent * 18;
     const mat = v.frame.material as MeshBasicMaterial;

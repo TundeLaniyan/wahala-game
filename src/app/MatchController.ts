@@ -16,8 +16,15 @@ import {
   readyToStep,
   tick,
 } from '../sim';
-import { applyClassicCombat, combatLabAllowed, setCombatLabLevel, setCombatProfile } from '../sim';
-import type { CombatLabLevel, CombatProfile } from '../sim';
+import {
+  applyClassicCombat,
+  arsenalAllowed,
+  combatLabAllowed,
+  setCombatLabLevel,
+  setCombatProfile,
+  setSeatArsenal,
+} from '../sim';
+import type { ArsenalKind, CombatLabLevel, CombatProfile } from '../sim';
 import type {
   Difficulty,
   GameOptions,
@@ -279,6 +286,7 @@ export class MatchController implements MissionHost {
     this.entry.sync(state);
     // the combat test lab level picked in an earlier local Rumble carries over to the next one (docs/COMBAT_TEST_LAB.md)
     if (this.labLevel !== 0 && !setCombatLabLevel(state, this.labLevel)) this.labLevel = 0;
+    this.applyArsenal(state);
     this.deps.input.clear();
     this.blocked.reset();
     this.deps.renderer.loadGame(state);
@@ -286,6 +294,7 @@ export class MatchController implements MissionHost {
     this.audio.startMusic(arenaId);
     this.audio.setIntensity(0);
     patch({ combatLab: state.combatLab?.classic ? 0 : (state.config.combatLab?.level ?? 0) });
+    patch({ arsenalLab: { mine: this.arsenalMine, bots: this.arsenalBots } });
     patch({
       screen: 'playing',
       paused: false,
@@ -341,7 +350,8 @@ export class MatchController implements MissionHost {
     this.deps.input.setCardinalOnly?.(false);
     this.audio.startMusic(state.arenaId);
     this.audio.setIntensity(0);
-    patch({ combatLab: 0, online: true });
+    // the server's match is always the standard generator: nothing of a local arsenal test may show in its HUD
+    patch({ combatLab: 0, online: true, arsenalLab: { mine: 'standard', bots: false } });
     patch({
       screen: 'playing',
       paused: false,
@@ -668,6 +678,45 @@ export class MatchController implements MissionHost {
   setCombatProfile(profile: CombatProfile): boolean {
     if (!this.state || this.remote || !setCombatProfile(this.state, profile)) return false;
     if (this.experiment) this.experiment = { ...this.experiment, profile };
+    return true;
+  }
+
+  /**
+   * EXPERIMENTAL generator arsenal (docs/CAREER_ARSENAL_STAGE_A.md): the configuration the local human lays, and whether the bots
+   * lay it too (for a fair comparison). LOCAL matches only: `startRemote` never reads these, and `setSeatArsenal` refuses a
+   * campaign mission, a raid and anything that is not a local match. Kept across rematches in this page session.
+   */
+  private arsenalMine: ArsenalKind = 'standard';
+  private arsenalBots = false;
+
+  /** The session sets the starting configuration (from the active loadout, only while the arsenal is enabled). */
+  setArsenalStart(mine: ArsenalKind, bots: boolean): void {
+    this.arsenalMine = mine;
+    this.arsenalBots = mine === 'standard' ? false : bots;
+  }
+
+  private applyArsenal(state: GameState): void {
+    for (const p of state.players) {
+      const kind = !p.isBot ? this.arsenalMine : this.arsenalBots ? this.arsenalMine : 'standard';
+      if (kind !== 'standard') setSeatArsenal(state, p.id, kind);
+    }
+  }
+
+  /** Arsenal lab: may the running match use it (a local, non-mission, non-raid match)? */
+  arsenalAvailable(): boolean {
+    return !!this.state && !this.remote && !this.mission && !this.raid && arsenalAllowed(this.state);
+  }
+
+  /** Arsenal lab: switch the human's (and optionally the bots') configuration now, between ticks, no restart. */
+  setArsenal(mine: ArsenalKind, bots: boolean): boolean {
+    const state = this.state;
+    if (!state || !this.arsenalAvailable()) return false;
+    this.arsenalMine = mine;
+    this.arsenalBots = mine === 'standard' ? false : bots;
+    for (const p of state.players) {
+      const kind = !p.isBot || this.arsenalBots ? mine : 'standard';
+      setSeatArsenal(state, p.id, kind);
+    }
     return true;
   }
 

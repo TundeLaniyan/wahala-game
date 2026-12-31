@@ -272,13 +272,22 @@ export class OverlayViews implements View {
       this.rings.push({ x, z, color: 0xffd23a, intensity: 0.5 + 0.5 * k, scale: 1.9 - k * 1.3 });
     }
 
-    // --- every live floor trap keeps a pulsing amber ring so it never reads as an ordinary oil stain
+    // --- every live floor trap keeps a pulsing ring so it never reads as an ordinary stain: violet for oil and orange for a pothole,
+    // the same colours the endgame trap warning uses, so the two traps tell apart before anyone steps on one. The ring is a
+    // thin hint now; the slick / hole art itself (TrapViews) carries the read.
     for (const key in state.floorHazards) {
       const i = Number(key);
       const x = wx(i % state.width);
       const z = wz(Math.floor(i / state.width));
       const pulse = 0.5 + 0.5 * Math.sin(time * 5 + i);
-      this.rings.push({ x, z, color: 0xff8a1a, intensity: 0.32 + 0.22 * pulse, scale: 1.02 + 0.06 * pulse });
+      const oil = state.floorHazards[i] === 'oil';
+      this.rings.push({
+        x,
+        z,
+        color: oil ? 0xb04cff : 0xff8a1a,
+        intensity: 0.26 + 0.2 * pulse,
+        scale: 1.02 + 0.06 * pulse,
+      });
     }
 
     // --- spectator throws

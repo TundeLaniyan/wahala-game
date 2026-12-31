@@ -1803,3 +1803,26 @@ Offline only: the public build keeps no online backend and makes no online reque
 | TL5 | **No profile is adopted.** Kill share against any rival who reacts within 1.0 s is 0% in A, B and C with one or two supporters; a controlled survivor keeps at least 39 ticks of slack in all three; a pair of Punchers is already at the immunity ceiling in A. B and C only help a lone supporter (Punch 1.3 to 1.6 to 2.0 hits per fuse) and three Shovers (12 to 15 to 17 per 12 s). Candidate for a human test: B for Punch and Shove, Daze Punch left at 4.0 s. | `docs/TEAM_LOCKOUT_EXPERIMENT.md` section 8 |
 | TL6 | **Server authority is unchanged:** the profile is part of the server-built match descriptor (`RUMBLE_TEAM_EXPERIMENT=junction:B`, refused with `NODE_ENV=production`), a client cannot send `combatProfile` or `lockoutTicks`, and the replica rebuilds the identical config. | `server/src/core/options.ts`, `server/test/team-experiment.test.ts` |
 | TL7 | **`npm run phone`** builds the plain offline production build (every `WAHALA_*` variable unset), serves it with `vite preview` on `0.0.0.0` and prints the phone URL with `?testlab=1`. It deploys and uploads nothing. | `scripts/phone-preview.mjs`, `docs/PHONE_PLAYTEST.md` |
+
+## CA - Career & Arsenal, Stage A (branch `claude/wahala-career-arsenal-v1`, from production `10d0b263`; docs/CAREER_ARSENAL_STAGE_A.md; not merged, not deployed)
+
+| ID | Decision | Where |
+| --- | --- | --- |
+| CA1 | **Loadouts live in their own key `wahala.loadouts.v1`** (four slots: name, fighter, generator, fixed secondary, fixed look), not in settings or the campaign save. A damaged file is repaired slot by slot. Named `FighterLoadout` because `src/cosmetics` already has a `Loadout` (equipped cosmetic ids). | `src/app/loadouts.ts`, `tests/app/loadouts.test.ts` |
+| CA2 | **`settings.character` stays the one authoritative fighter**; the active slot mirrors it, so Quick Match, saved match settings and the campaign are unchanged. | `src/app/loadoutActions.ts`, `src/app/store.ts` |
+| CA3 | **The experimental generators are gated by `?arsenal` or the Test Lab**; with the gate closed only Standard is offered and a stored choice is played as Standard. | `src/app/arsenalFlag.ts`, `src/app/loadouts.ts` |
+| CA4 | **The sim receives a generator only through `setSeatArsenal`, guarded by `arsenalAllowed`** (local Classic / Rumble, no mission, no raid). A seat without `arsenal` takes the production code path, so a match with no arsenal is byte-identical. `startRemote` and the server never read it. | `src/sim/systems/arsenal.ts`, `tests/arsenal.test.ts` |
+| CA5 | **A configuration is a delta on existing rules**: fuse scale, range delta, an active cap, all in `src/sim/data/arsenal.ts`. Collision, blast shape, kick, Kill Switch, chaining, sudden death, the warning lane (last 100 ticks of any fuse) and the controls are not varied. Each generator carries its own `fuseTotal` so render and audio read it. | `src/sim/data/arsenal.ts`, `src/sim/systems/generators.ts` |
+| CA6 | **Numbers: Standard 3.0 s; Quick-Fuse 1.8 s, range -1; Wide-Area 4.0 s, range +1, two down at once.** Wide-Area was retuned once (fuse x1.5 limit 1 lost 66 % of duels to Standard; now 55.6 %). Measured with the existing bots; **no balance is claimed**, and a human playtest is the next step. | `docs/CAREER_ARSENAL_BALANCE.md`, `docs/evidence/` |
+| CA7 | **Beta and test matches must not award progression.** The test-room flag exists only in the match server today; before any XP exists a signed `source` field on the reported match and a `matches.source` column are required. Nothing is implemented. | `docs/CAREER_ARSENAL_PROGRESSION.md` |
+| CA8 | **No hazard rule, payment, premium currency, Battle Pass or server XP is implemented.** The hazard audit is read-only; the smallest recommended change is presentation only (hold the Stumble pose through an oil slide, add skid dust). | `docs/CAREER_ARSENAL_HAZARDS.md` |
+
+## HV - Hazard visual polish (branch `claude/wahala-hazard-visual-polish-v1`, from `25cc61c4`; docs/CAREER_ARSENAL_HAZARDS.md section 11; not merged, not deployed)
+
+| ID | Decision | Where |
+| --- | --- | --- |
+| HV1 | **Visual only: `src/sim` and `server/` are untouched.** Trap positions, the two-tile slide, the 0.6 s daze, collision, generator placement and every damage rule stay exactly as audited. | `git diff 25cc61c4 -- src/sim server` is empty; `tests/render/hazard-visuals.test.ts` |
+| HV2 | **A slipping fighter never plays the run clip.** The sim keeps them moving, the view holds the standing loop and poses the limbs on top (`slipLimbs`), weighted by the same curve as the body tilt. | `render/views/slip.ts`, `PlayerViews.ts` |
+| HV3 | **No new art asset is required for this pass.** Poses are procedural bone offsets laid over the existing clips (`RiggedCharacter.setLimbPose`); a hand-keyed `Slip` clip stays an art request. | `render/assets/rigged.ts` |
+| HV4 | **A pothole is a recess, not a decal:** a 3D lip, sun-consistent inner shading and no per-tile rotation; the oil slick has no target-like dash ring. | `render/textures.ts`, `TrapViews.ts` |
+| HV5 | **The live-trap ring stays but tells the two traps apart** (violet oil, orange pothole, same as the endgame warning). | `OverlayViews.ts` |

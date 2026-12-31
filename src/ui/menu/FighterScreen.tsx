@@ -6,6 +6,7 @@
  * characters (briefings, boss introductions), never selectable here (decision PS1). No ratings, ranks or locked slots: every fighter is playable and differs only in what
  * the game actually does (melee, recovery and effect come from the sim data and config).
  */
+import { editLoadout } from '../../app/loadoutActions';
 import { commands } from '../../app/session';
 import { useGameStore } from '../../app/store';
 import type { CharacterId } from '../../sim';
@@ -13,6 +14,7 @@ import { fighterArt } from './art';
 import { ROSTER, fighterInfo } from './fighters';
 import { FighterImage } from './FighterImage';
 import { PrimaryButton, ScreenFrame } from './Frame';
+import { LoadoutPanel, LoadoutSlots } from './LoadoutPanel';
 
 function Stats({ id }: { id: CharacterId }) {
   const f = fighterInfo(id);
@@ -34,49 +36,33 @@ function Stats({ id }: { id: CharacterId }) {
   );
 }
 
-function Abilities({ id }: { id: CharacterId }) {
-  const f = fighterInfo(id);
-  return (
-    <div className="mn-abilities">
-      <div className="mn-fact" data-testid="fighter-skill">
-        <small>Melee · button B next to a rival</small>
-        <b>{f.skillName}</b>
-        <p>{f.skillText}</p>
-        <span className="mn-fact-meta">Ready again after {f.skillCooldown} s</span>
-      </div>
-      <div className="mn-fact" data-testid="fighter-vehicle">
-        <small>Public vehicles · button B with a voucher</small>
-        <b>Any vehicle</b>
-        <p>Not tied to a fighter.</p>
-      </div>
-    </div>
-  );
-}
-
 export function FighterScreen() {
   const current = useGameStore((s) => s.settings.character);
   useGameStore((s) => s.portraitsVersion);
+  const slot = useGameStore((s) => s.loadouts.book.active);
   const pick = (id: CharacterId) => {
     commands.click();
-    commands.updateSettings({ character: id });
+    editLoadout({ fighter: id }); // the working copy of the selected slot; mirrored into the real settings at once
   };
   const f = fighterInfo(current);
   return (
     <ScreenFrame
       id="fighter"
       kicker="Your fighter"
-      title="Choose fighter"
+      title="Fighter & Loadout"
+      className="mn-loadout-screen"
       status={
         <span className="mn-chosen">
-          Fighter: <b>{f.name}</b>
+          Slot {slot + 1} · <b>{f.name}</b>
         </span>
       }
       actions={
         <PrimaryButton testId="menu-continue" onClick={() => commands.menuContinue()}>
-          Confirm fighter
+          Confirm loadout
         </PrimaryButton>
       }
     >
+      <LoadoutSlots />
       <div className="mn-fighters2">
         <article className="mn-fighter-card" data-testid="fighter-detail" aria-live="polite">
           <div className="mn-fighter-hero" key={current}>
@@ -93,7 +79,9 @@ export function FighterScreen() {
             <Stats id={current} />
           </div>
         </article>
-        <Abilities id={current} />
+        <div className="mn-abil-col">
+          <LoadoutPanel />
+        </div>
         <div className="mn-roster" role="group" aria-label="Playable fighters" data-testid="roster">
           <small className="mn-kicker mn-roster-head" data-testid="roster-count">
             Playable fighters · {ROSTER.length}

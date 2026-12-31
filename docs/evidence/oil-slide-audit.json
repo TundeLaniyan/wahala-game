@@ -1,0 +1,174 @@
+{
+  "geometry": [
+    {
+      "arena": "danfoBusPark",
+      "oilTiles": 20,
+      "configs": 12,
+      "chained": 0,
+      "blocked": 4,
+      "meanForced": 1,
+      "longest": 2
+    },
+    {
+      "arena": "balogunMarket",
+      "oilTiles": 20,
+      "configs": 24,
+      "chained": 0,
+      "blocked": 8,
+      "meanForced": 1,
+      "longest": 2
+    },
+    {
+      "arena": "lekkiRoadworks",
+      "oilTiles": 14,
+      "configs": 20,
+      "chained": 4,
+      "blocked": 0,
+      "meanForced": 1.4,
+      "longest": 2
+    },
+    {
+      "arena": "oshodiInterchange",
+      "oilTiles": 16,
+      "configs": 32,
+      "chained": 24,
+      "blocked": 16,
+      "meanForced": 2.5,
+      "longest": 8
+    },
+    {
+      "arena": "ajegunleBackstreets",
+      "oilTiles": 12,
+      "configs": 12,
+      "chained": 0,
+      "blocked": 4,
+      "meanForced": 0.6666666666666666,
+      "longest": 1
+    },
+    {
+      "arena": "lagoonJetty",
+      "oilTiles": 26,
+      "configs": 40,
+      "chained": 8,
+      "blocked": 24,
+      "meanForced": 0.5,
+      "longest": 2
+    },
+    {
+      "arena": "surulerePowerYard",
+      "oilTiles": 12,
+      "configs": 12,
+      "chained": 0,
+      "blocked": 4,
+      "meanForced": 1,
+      "longest": 2
+    },
+    {
+      "arena": "yabaAfterDark",
+      "oilTiles": 16,
+      "configs": 24,
+      "chained": 0,
+      "blocked": 16,
+      "meanForced": 0.6666666666666666,
+      "longest": 2
+    },
+    {
+      "arena": "thirdMainland",
+      "oilTiles": 16,
+      "configs": 36,
+      "chained": 0,
+      "blocked": 4,
+      "meanForced": 1.4444444444444444,
+      "longest": 2
+    }
+  ],
+  "timeline": {
+    "caught": 40,
+    "firstTick": 1,
+    "lastTick": 40,
+    "contiguous": true
+  },
+  "chains": [
+    {
+      "k": 1,
+      "forcedTicks": 30,
+      "results": {
+        "Quick-Fuse 1.8 s": false,
+        "Standard 3.0 s": false,
+        "Wide-Area 4.0 s": false
+      }
+    },
+    {
+      "k": 2,
+      "forcedTicks": 40,
+      "results": {
+        "Quick-Fuse 1.8 s": false,
+        "Standard 3.0 s": false,
+        "Wide-Area 4.0 s": false
+      }
+    },
+    {
+      "k": 3,
+      "forcedTicks": 50,
+      "results": {
+        "Quick-Fuse 1.8 s": false,
+        "Standard 3.0 s": false,
+        "Wide-Area 4.0 s": false
+      }
+    },
+    {
+      "k": 4,
+      "forcedTicks": 60,
+      "results": {
+        "Quick-Fuse 1.8 s": false,
+        "Standard 3.0 s": false,
+        "Wide-Area 4.0 s": false
+      }
+    },
+    {
+      "k": 5,
+      "forcedTicks": 70,
+      "results": {
+        "Quick-Fuse 1.8 s": false,
+        "Standard 3.0 s": false,
+        "Wide-Area 4.0 s": false
+      }
+    },
+    {
+      "k": 6,
+      "forcedTicks": 80,
+      "results": {
+        "Quick-Fuse 1.8 s": false,
+        "Standard 3.0 s": false,
+        "Wide-Area 4.0 s": false
+      }
+    },
+    {
+      "k": 7,
+      "forcedTicks": 90,
+      "results": {
+        "Quick-Fuse 1.8 s": false,
+        "Standard 3.0 s": false,
+        "Wide-Area 4.0 s": false
+      }
+    },
+    {
+      "k": 8,
+      "forcedTicks": 100,
+      "results": {
+        "Quick-Fuse 1.8 s": true,
+        "Standard 3.0 s": false,
+        "Wide-Area 4.0 s": false
+      }
+    }
+  ],
+  "sample": {
+    "arenas": 9,
+    "matches": 10,
+    "triggers": 3,
+    "visibleAtTrigger": 2,
+    "died": 0,
+    "diedWithLaneVisible": 0,
+    "diedWithNothingVisible": 0
+  }
+}

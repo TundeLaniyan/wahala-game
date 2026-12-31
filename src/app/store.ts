@@ -1,13 +1,15 @@
 import type { MatchLoadState } from './matchLoader';
 import { create } from 'zustand';
 import type { InputSourceName } from '../input';
-import type { CharacterId } from '../sim';
+import type { ArsenalKind, CharacterId } from '../sim';
 import type { CameraMode, QualityStatus, RenderStats } from '../render';
 import type { CampaignUi } from './campaignState';
 import type { HudSnapshot } from './hud';
 import type { KillFeed } from './killFeed';
 import { MENU_HOME } from './menu';
 import type { MenuState } from './menu';
+import { activeLoadout, hasSavedLoadouts, loadBook } from './loadouts';
+import type { FighterLoadout, LoadoutBook } from './loadouts';
 import { loadSettings } from './settings';
 import type { GameSettings } from './settings';
 import type { StreakRewardKind } from '../sim';
@@ -130,6 +132,10 @@ export interface UiState {
   pauseSettings: boolean;
   /** Combat test lab level of the running local Rumble (0 = off); the pause menu's selection. */
   combatLab: 0 | 1 | 2 | 3 | 4;
+  /** The four saved loadouts and the working copy of the one being edited (app/loadouts.ts, app/loadoutActions.ts). */
+  loadouts: { book: LoadoutBook; draft: FighterLoadout };
+  /** Experimental generator arsenal of the running LOCAL match (pause-menu lab): your configuration and whether bots use it. */
+  arsenalLab: { mine: ArsenalKind; bots: boolean };
   /** The match loading screen (app/matchLoader.ts): null when no start is in progress. */
   matchLoad: MatchLoadState | null;
   /** Graphics quality in use (null until the renderer exists): the Settings screen shows it. */
@@ -138,10 +144,26 @@ export interface UiState {
   campaign: CampaignUi | null;
 }
 
+/**
+ * The start-up settings and loadouts. A returning player's last-used loadout decides the fighter (so Quick Match and Start
+ * use it); a player with no saved loadouts keeps the fighter they had (slot 1 starts as that fighter).
+ */
+function initialProfile(): { settings: GameSettings; loadouts: UiState['loadouts'] } {
+  const settings = loadSettings();
+  const book = loadBook(settings.character);
+  const draft = { ...activeLoadout(book) };
+  const restored = hasSavedLoadouts() && settings.character !== draft.fighter;
+  return {
+    settings: restored ? { ...settings, character: draft.fighter } : settings,
+    loadouts: { book, draft },
+  };
+}
+const initial = initialProfile();
+
 /** UI-facing state. The simulation state itself is deliberately NOT stored in React state. */
 export const useGameStore = create<UiState>(() => ({
   screen: 'title',
-  settings: loadSettings(),
+  settings: initial.settings,
   hud: null,
   paused: false,
   online: false,
@@ -167,6 +189,8 @@ export const useGameStore = create<UiState>(() => ({
   menu: MENU_HOME,
   pauseSettings: false,
   combatLab: 0,
+  loadouts: initial.loadouts,
+  arsenalLab: { mine: 'standard', bots: false },
   matchLoad: null,
   quality: null,
   campaign: null,

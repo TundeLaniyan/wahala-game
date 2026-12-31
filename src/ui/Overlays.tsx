@@ -20,6 +20,7 @@ import { SettingsPanel } from './menu/SettingsScreen';
 import type { SettingsTab } from './menu/SettingsScreen';
 import { MissionPauseInfo } from './campaign/MissionPauseInfo';
 import { FighterImage } from './menu/FighterImage';
+import { ArsenalPauseSection } from './ArsenalLab';
 import { CombatLabPauseSection } from './CombatLab';
 import { fighterArt } from './menu/art';
 import './menu/menu.css';
@@ -277,6 +278,7 @@ export function PauseOverlay() {
               </p>
             )}
             {!mission && !online && <CombatLabPauseSection lab={hud?.combatLab ?? null} />}
+            {!mission && !online && <ArsenalPauseSection />}
           </div>
           {mission ? <MissionPauseInfo mission={mission} /> : <MatchInfo hud={hud} />}
           {confirm && <ExitConfirm kind={kind} onStay={() => commands.resume()} onLeave={leave} />}

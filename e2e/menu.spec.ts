@@ -560,7 +560,8 @@ test.describe('Stitch main menu', () => {
           'fighter-tagline',
           'fighter-stats',
           'fighter-skill',
-          'fighter-vehicle',
+          'loadout-panel',
+          'loadout-slots',
           'roster',
           'menu-continue',
         ])
