@@ -1,0 +1,568 @@
+{
+ "level": "easy",
+ "seed": 1,
+ "from": 1,
+ "to": 21,
+ "rows": [
+  {
+   "index": 1,
+   "id": "oshodi.approach",
+   "kind": "field",
+   "limitSec": 360,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "district",
+     "seed": 1037,
+     "result": "won",
+     "seconds": 31,
+     "livesUsed": 0,
+     "blastEliminations": 6,
+     "eliminations": 8,
+     "stars": 3,
+     "raids": [
+      {
+       "raidId": "warehouseDispatchDepot",
+       "player": "fair",
+       "result": "completed",
+       "failedBy": null,
+       "seconds": 83,
+       "livesUsed": 0,
+       "briefed": true
+      }
+     ]
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 5
+  },
+  {
+   "index": 2,
+   "id": "oshodi.railEdge",
+   "kind": "field",
+   "limitSec": 600,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "district",
+     "seed": 1074,
+     "result": "won",
+     "seconds": 99,
+     "livesUsed": 0,
+     "blastEliminations": 6,
+     "eliminations": 7,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 10
+  },
+  {
+   "index": 3,
+   "id": "oshodi.boss",
+   "kind": "boss",
+   "limitSec": 420,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "bossHuman",
+     "seed": 1111,
+     "result": "won",
+     "seconds": 75,
+     "livesUsed": 0,
+     "blastEliminations": 0,
+     "eliminations": 0,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 15
+  },
+  {
+   "index": 4,
+   "id": "mushin.approach",
+   "kind": "field",
+   "limitSec": 480,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "district",
+     "seed": 1148,
+     "result": "won",
+     "seconds": 73,
+     "livesUsed": 0,
+     "blastEliminations": 3,
+     "eliminations": 5,
+     "stars": 3,
+     "raids": [
+      {
+       "raidId": "partsStoreroom",
+       "player": "fair",
+       "result": "completed",
+       "failedBy": null,
+       "seconds": 37,
+       "livesUsed": 0,
+       "briefed": true
+      }
+     ]
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 20
+  },
+  {
+   "index": 5,
+   "id": "mushin.market",
+   "kind": "field",
+   "limitSec": 600,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "district",
+     "seed": 1185,
+     "result": "won",
+     "seconds": 98,
+     "livesUsed": 0,
+     "blastEliminations": 6,
+     "eliminations": 8,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 25
+  },
+  {
+   "index": 6,
+   "id": "mushin.boss",
+   "kind": "boss",
+   "limitSec": 420,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "bossHuman",
+     "seed": 1222,
+     "result": "won",
+     "seconds": 269,
+     "livesUsed": 1,
+     "blastEliminations": 0,
+     "eliminations": 0,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 30
+  },
+  {
+   "index": 7,
+   "id": "fadeyiSomolu.approach",
+   "kind": "field",
+   "limitSec": 420,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "district",
+     "seed": 1259,
+     "result": "won",
+     "seconds": 72,
+     "livesUsed": 0,
+     "blastEliminations": 5,
+     "eliminations": 9,
+     "stars": 3,
+     "raids": [
+      {
+       "raidId": "junctionToolShed",
+       "player": "fair",
+       "result": "completed",
+       "failedBy": null,
+       "seconds": 48,
+       "livesUsed": 0,
+       "briefed": true
+      }
+     ]
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 35
+  },
+  {
+   "index": 8,
+   "id": "fadeyiSomolu.junctions",
+   "kind": "field",
+   "limitSec": 600,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "district",
+     "seed": 1296,
+     "result": "won",
+     "seconds": 90,
+     "livesUsed": 0,
+     "blastEliminations": 4,
+     "eliminations": 5,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 40
+  },
+  {
+   "index": 9,
+   "id": "fadeyiSomolu.boss",
+   "kind": "boss",
+   "limitSec": 420,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "bossHuman",
+     "seed": 1333,
+     "result": "won",
+     "seconds": 113,
+     "livesUsed": 0,
+     "blastEliminations": 0,
+     "eliminations": 0,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 45
+  },
+  {
+   "index": 10,
+   "id": "ebuteMetta.approach",
+   "kind": "field",
+   "limitSec": 540,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "generator",
+     "seed": 1370,
+     "result": "won",
+     "seconds": 110,
+     "livesUsed": 0,
+     "blastEliminations": 4,
+     "eliminations": 11,
+     "stars": 3,
+     "raids": [
+      {
+       "raidId": "junctionToolShed",
+       "player": "fair",
+       "result": "completed",
+       "failedBy": null,
+       "seconds": 42,
+       "livesUsed": 0,
+       "briefed": true
+      }
+     ]
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 50
+  },
+  {
+   "index": 11,
+   "id": "ebuteMetta.railYard",
+   "kind": "raid",
+   "limitSec": 240,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "fair",
+     "seed": 1407,
+     "result": "completed",
+     "seconds": 42,
+     "livesUsed": 0,
+     "blastEliminations": 3,
+     "eliminations": 3,
+     "stars": 3,
+     "raids": [
+      {
+       "raidId": "railYardGoods",
+       "player": "fair",
+       "result": "completed",
+       "failedBy": null,
+       "seconds": 42,
+       "livesUsed": 0,
+       "briefed": false
+      }
+     ]
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 55
+  },
+  {
+   "index": 12,
+   "id": "ebuteMetta.boss",
+   "kind": "boss",
+   "limitSec": 480,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "bossHuman",
+     "seed": 1444,
+     "result": "won",
+     "seconds": 280,
+     "livesUsed": 1,
+     "blastEliminations": 0,
+     "eliminations": 0,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 60
+  },
+  {
+   "index": 13,
+   "id": "lagosIsland.approach",
+   "kind": "field",
+   "limitSec": 420,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "generator",
+     "seed": 1481,
+     "result": "won",
+     "seconds": 117,
+     "livesUsed": 0,
+     "blastEliminations": 7,
+     "eliminations": 12,
+     "stars": 3,
+     "raids": [
+      {
+       "raidId": "recordsVault",
+       "player": "fair",
+       "result": "completed",
+       "failedBy": null,
+       "seconds": 46,
+       "livesUsed": 0,
+       "briefed": true
+      }
+     ]
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 65
+  },
+  {
+   "index": 14,
+   "id": "lagosIsland.press",
+   "kind": "field",
+   "limitSec": 480,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "generator",
+     "seed": 1518,
+     "result": "won",
+     "seconds": 118,
+     "livesUsed": 0,
+     "blastEliminations": 2,
+     "eliminations": 4,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 70
+  },
+  {
+   "index": 15,
+   "id": "lagosIsland.boss",
+   "kind": "boss",
+   "limitSec": 480,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "bossAgent",
+     "seed": 1555,
+     "result": "won",
+     "seconds": 228,
+     "livesUsed": 0,
+     "blastEliminations": 0,
+     "eliminations": 0,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 75
+  },
+  {
+   "index": 16,
+   "id": "lekki.approach",
+   "kind": "field",
+   "limitSec": 480,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "generator",
+     "seed": 1592,
+     "result": "won",
+     "seconds": 105,
+     "livesUsed": 0,
+     "blastEliminations": 4,
+     "eliminations": 7,
+     "stars": 3,
+     "raids": [
+      {
+       "raidId": "standbyPlant",
+       "player": "fair",
+       "result": "completed",
+       "failedBy": null,
+       "seconds": 69,
+       "livesUsed": 0,
+       "briefed": true
+      }
+     ]
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 80
+  },
+  {
+   "index": 17,
+   "id": "lekki.estate",
+   "kind": "field",
+   "limitSec": 420,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "generator",
+     "seed": 1629,
+     "result": "won",
+     "seconds": 90,
+     "livesUsed": 0,
+     "blastEliminations": 2,
+     "eliminations": 5,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 85
+  },
+  {
+   "index": 18,
+   "id": "lekki.boss",
+   "kind": "boss",
+   "limitSec": 420,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "bossHuman",
+     "seed": 1666,
+     "result": "won",
+     "seconds": 149,
+     "livesUsed": 1,
+     "blastEliminations": 0,
+     "eliminations": 0,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 90
+  },
+  {
+   "index": 19,
+   "id": "ojuelegba.return",
+   "kind": "field",
+   "limitSec": 420,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "fieldAgent",
+     "seed": 1703,
+     "result": "won",
+     "seconds": 55,
+     "livesUsed": 0,
+     "blastEliminations": 2,
+     "eliminations": 3,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 95
+  },
+  {
+   "index": 20,
+   "id": "ojuelegba.junction",
+   "kind": "field",
+   "limitSec": 480,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "fieldAgent",
+     "seed": 1740,
+     "result": "won",
+     "seconds": 103,
+     "livesUsed": 0,
+     "blastEliminations": 3,
+     "eliminations": 3,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 100
+  },
+  {
+   "index": 21,
+   "id": "ojuelegba.boss",
+   "kind": "boss",
+   "limitSec": 480,
+   "won": true,
+   "simulated": false,
+   "attempts": [
+    {
+     "player": "bossHuman",
+     "seed": 1777,
+     "result": "won",
+     "seconds": 109,
+     "livesUsed": 0,
+     "blastEliminations": 0,
+     "eliminations": 0,
+     "stars": 3,
+     "raids": []
+    }
+   ],
+   "stars": 3,
+   "partsAfter": 105
+  }
+ ],
+ "complete": true,
+ "completedMissions": 21,
+ "campaignCompleted": true,
+ "parts": 105,
+ "rewards": 7,
+ "sectionRewards": 14,
+ "problems": []
+}
