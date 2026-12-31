@@ -1486,7 +1486,7 @@
 }
 .mn-look-line .mn-chip {
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   font-size: 0.8rem;
   border-color: var(--mn-amber);
@@ -1503,9 +1503,15 @@
     display: none;
   }
 }
-/* 360 px tall phones have no room for 44: the swatches stay 40, as the other chips on this screen */
+/* 360 px tall phones have no room for 44: the swatch is drawn 40 tall and still takes a 44 px touch */
 @media (max-height: 380px) and (orientation: landscape) {
   .mn-look-opt {
+    position: relative;
     height: 40px;
+  }
+  .mn-look-opt::after {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
   }
 }
