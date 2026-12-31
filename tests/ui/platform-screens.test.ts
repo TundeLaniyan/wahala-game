@@ -173,7 +173,7 @@ describe('platform panel on the entry screen', () => {
         ],
       }),
     );
-    expect(out).toContain('Team Rumble: 3rd of 32 fighters, 5 eliminations');
+    expect(out).toContain('Team Rumble: 3rd placed team, 5 eliminations');
     expect(out).toContain('Free-for-All: 1st of 32 fighters, 1 elimination');
     expect(out).toContain('Survival: 22nd of 32 fighters, 0 eliminations');
     expect(out).toContain('Team Rumble: no placing');

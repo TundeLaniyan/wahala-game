@@ -86,6 +86,15 @@ describe('the team format of a room', () => {
     expect(l.settings.durationSec).toBe(300);
   });
 
+  it('never carries friendly fire over from Team Deathmatch', () => {
+    const { l, add } = lobby();
+    add(1);
+    l.updateSettings('s0', { game: 'team', friendlyFire: true });
+    expect(l.settings.friendlyFire).toBe(true);
+    l.updateSettings('s0', { teamFormat: 'squad' });
+    expect(l.settings.friendlyFire).toBe(false);
+  });
+
   it('never drops a person: a format too small for the room is refused, and a full one takes nobody else', () => {
     const { l, add } = lobby();
     add(9);

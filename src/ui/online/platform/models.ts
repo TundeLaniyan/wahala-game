@@ -28,7 +28,7 @@ export const PARTY_MODE_OPTIONS = [
   { id: 'team', name: 'Team Rumble' },
 ] as const;
 
-/** One recorded match as a sentence: "Team Rumble: 3rd of 32 fighters, 5 eliminations". Pure. */
+/** One recorded match as a sentence: "Free-for-All: 3rd of 32 fighters, 5 eliminations". A team match is placed by TEAM. Pure. */
 export function historyLine(m: {
   game: string;
   you: { placement: number | null; kills: number | null };
@@ -42,7 +42,7 @@ export function historyLine(m: {
   const kills = m.you.kills;
   return [
     name,
-    ord === null ? 'no placing' : `${ord} of 32 fighters`,
+    ord === null ? 'no placing' : m.game === 'team' ? `${ord} placed team` : `${ord} of 32 fighters`,
     kills === null ? null : `${kills} elimination${kills === 1 ? '' : 's'}`,
   ]
     .filter(Boolean)

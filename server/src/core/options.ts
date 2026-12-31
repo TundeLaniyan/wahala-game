@@ -291,7 +291,8 @@ export function defaultSettings(): RoomSettings {
 
 /** Settings with no leftover: a team format only exists in a Team match, and the 16 v 16 is the absence of one. */
 export function normalizeSettings(s: RoomSettings): RoomSettings {
-  if (s.game === 'team' && s.teamFormat && s.teamFormat !== 'rumble') return { ...s };
+  // Squad and Junction have no friendly fire: a value left over from Team Deathmatch must not follow the host into them
+  if (s.game === 'team' && s.teamFormat && s.teamFormat !== 'rumble') return { ...s, friendlyFire: false };
   const { teamFormat: _dropped, ...rest } = s;
   return rest;
 }
