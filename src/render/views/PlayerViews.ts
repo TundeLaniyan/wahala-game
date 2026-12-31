@@ -32,7 +32,16 @@ import { addXray } from '../assets/xray';
 import type { XrayHandle } from '../assets/xray';
 import type { PlayerModel } from '../assets/characters';
 import { CanvasTexture } from 'three';
-import { chevronTexture, glowTexture, labelTexture, ringTexture, starTexture } from '../textures';
+import {
+  allyMarkTexture,
+  chevronTexture,
+  dashedRingTexture,
+  glowTexture,
+  labelTexture,
+  ringTexture,
+  rivalMarkTexture,
+  starTexture,
+} from '../textures';
 import type { ClipName } from '../assets/rigged';
 import { lerpAngle, playerGridPos, toWorld, yawForDir } from './motion';
 import { JOLT_SECONDS, joltOffset } from './damageModel';
@@ -77,6 +86,8 @@ interface Visual {
   shadow: Mesh;
   name: Sprite;
   marker: Sprite | null;
+  /** Team matches: the ally (filled triangle) / rival (hollow diamond) mark over another fighter's head; null for the local seat and outside team matches. */
+  relation: Sprite | null;
   /** Silhouette twins of the body (render/assets/xray.ts); null for a model without a rig. */
   xray: XrayHandle | null;
   /** The local human's identification tag (decision PI1); the original chevron above is the `original` style. */
@@ -295,6 +306,7 @@ export class PlayerViews implements View {
           o.visible = false;
         hideArmourVisual(v.armour, true);
         if (v.marker) v.marker.visible = false;
+        if (v.relation) v.relation.visible = false;
         v.you?.hide();
       }
       v.catchUp = Math.min(1, v.catchUp + ctx.dt);
@@ -327,6 +339,7 @@ export class PlayerViews implements View {
       v.protect,
     );
     if (v.marker) this.group.remove(v.marker);
+    if (v.relation) this.group.remove(v.relation);
     if (v.you) this.group.remove(v.you.tag, v.you.ground);
     for (const s of v.stars) this.group.remove(s);
   }
@@ -432,6 +445,24 @@ export class PlayerViews implements View {
       marker.renderOrder = 32;
       this.group.add(marker);
     }
+    // viewer-relative team mark (decision TC6): the SHAPE says ally or rival, the tint says which team
+    let relation: Sprite | null = null;
+    const viewerTeam = ctx.state.players[ctx.info.localPlayerId]?.team ?? -1;
+    if (p.team >= 0 && viewerTeam >= 0 && p.id !== ctx.info.localPlayerId) {
+      const ally = p.team === viewerTeam;
+      relation = new Sprite(
+        new SpriteMaterial({
+          map: ally ? allyMarkTexture() : rivalMarkTexture(),
+          color: slot,
+          transparent: true,
+          depthTest: false,
+        }),
+      );
+      relation.scale.set(ally ? 0.4 : 0.44, ally ? 0.4 : 0.44, 1);
+      relation.renderOrder = 34;
+      this.group.add(relation);
+      if (!ally) (ring.material as MeshBasicMaterial).map = dashedRingTexture();
+    }
     const stars = [0, 1, 2].map(() => {
       const s = new Sprite(new SpriteMaterial({ map: starTexture(), transparent: true, depthTest: false }));
       s.scale.set(0.2, 0.2, 1);
@@ -489,6 +520,7 @@ export class PlayerViews implements View {
       shadow,
       name,
       marker,
+      relation,
       xray,
       you,
       stars,
@@ -742,6 +774,14 @@ export class PlayerViews implements View {
       v.marker.position.set(w.x, 2.52 + Math.sin(time * 5) * 0.08, w.z);
       v.marker.visible = style === 'original';
     }
+    if (v.relation) {
+      v.relation.position.set(
+        w.x,
+        2.6 + (v.scale - 1) * 1.86 + (mounted ? 0.28 : 0) + Math.sin(time * 4 + p.id) * 0.04,
+        w.z,
+      );
+      v.relation.visible = true;
+    }
     if (v.you) {
       const crowd = style === 'original' ? 0 : YouMarker.crowding(state.players, p, ctx.alpha);
       const lift = (mounted ? 0.28 : 0) + (v.scale - 1) * 1.86;
@@ -787,6 +827,7 @@ export class PlayerViews implements View {
     v.ring.visible = false;
     v.name.visible = false;
     if (v.marker) v.marker.visible = false;
+    if (v.relation) v.relation.visible = false;
     v.you?.hide();
     v.curse.visible = false;
     v.voucher.visible = false;

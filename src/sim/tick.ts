@@ -34,6 +34,7 @@ import { isPilotHuman, pilotIntents, pilotPending } from './systems/pilotCombat'
 import { updateLifePerks } from './systems/lifePerks';
 import { grantRewards } from './systems/rewards';
 import { scheduleRespawns, updateRespawns } from './systems/respawn';
+import { updateJunction } from './systems/junction';
 import { updateSpectators } from './systems/spectators';
 import { suddenDeathHoldsInput, updateSuddenDeath } from './systems/suddenDeath';
 import { updateKnockdowns } from './systems/knockdown';
@@ -105,6 +106,7 @@ export function tick(state: GameState, rawIntents: Intents = {}): SimEvent[] {
   applyBlastExposure(state, events);
   dropLoot(state, eliminated, events);
   expire(state);
+  if (state.junction) updateJunction(state, events); // Hold the Junction: who holds the zone (absent in every other match)
   evaluateMatchEnd(state, events);
   return events;
 }

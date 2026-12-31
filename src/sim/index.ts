@@ -30,6 +30,7 @@ export {
   STANDARD_ARENA_IDS,
   getArena,
 } from './arenas';
+export type { CombatProfile, FormatState, JunctionState, TeamFormat } from './types';
 export type {
   ArenaDef,
   ArenaInfo,
@@ -136,6 +137,7 @@ export {
   RUMBLE_MODES,
   TEAM_NAMES,
   TIMED_MINUTES,
+  activeFormat,
   assignTeams,
   blastConfig,
   isRespawnMode,
@@ -144,6 +146,25 @@ export {
   teamHome,
 } from './modes';
 export { isSpawnProtected } from './systems/respawn';
+export {
+  ALL_COMBAT_PROFILE_IDS,
+  COMBAT_PROFILES,
+  COMBAT_PROFILE_IDS,
+  JUNCTION_RULES,
+  LOCKOUT_KINDS,
+  TEAM_FORMATS,
+  junctionZone,
+  parseCombatProfile,
+  setCombatProfile,
+  planFormat,
+  profileApplies,
+  profileLayer,
+  walkDistances,
+  zoneAnchor,
+} from './teamExperiment';
+export type { CombatProfileDef, FormatPlan, LockoutKind, Rect, TeamFormatDef } from './teamExperiment';
+export { holderOf, inJunctionZone } from './systems/junction';
+export { scaledRecovery } from './systems/skills';
 export { canThrow, laneStep, spectatorLane, spectatorLanding, validLanding } from './systems/spectators';
 export type { LaneTile, SpectatorView } from './systems/spectators';
 export * from './mission';

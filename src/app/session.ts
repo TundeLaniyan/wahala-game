@@ -20,6 +20,7 @@ import type {
   CampaignLevel,
   CharacterId,
   CombatLabLevel,
+  CombatProfile,
   Difficulty,
   GameState,
   MissionModifierId,
@@ -31,7 +32,7 @@ import { AttractController } from './AttractController';
 import { CampaignController } from './campaign';
 import { MatchController } from './MatchController';
 import type { ScenarioDirector } from './MatchController';
-import type { MatchVariant } from './names';
+import type { MatchExperiment, MatchVariant } from './names';
 import type { RemoteMatchDriver } from './remoteMatch';
 import { matchArenaId } from './names';
 import { TutorialController } from './TutorialController';
@@ -599,7 +600,7 @@ export const commands = {
     }
   },
   /** `variant`: a temporary local test match (the Sudden Death test, decisions SD-T); omitted for every ordinary start. */
-  start(variant?: MatchVariant): void {
+  start(variant?: MatchVariant, experiment?: MatchExperiment): void {
     if (loader.busy) return; // a start is already on its way: a second tap starts nothing
     if (!quickStarting) endQuickMatch(); // an ordinary start plays the player's own settings
     // a match must always be able to start: repair anything an old save could hold first
@@ -617,12 +618,20 @@ export const commands = {
     const settings = useGameStore.getState().settings;
     loadMatch(
       'match',
-      () => controller?.start(settings, Number.isFinite(seed) && seed > 0 ? seed : undefined, variant),
+      () =>
+        controller?.start(
+          settings,
+          Number.isFinite(seed) && seed > 0 ? seed : undefined,
+          variant,
+          experiment,
+        ),
       () => commands.toTitle(),
       // the Sudden Death test plays its own arena: load everything for it
-      variant ? null : matchArenaId(settings),
+      variant ? null : (experiment?.arenaId ?? matchArenaId(settings)),
     );
   },
+  /** Test Lab only: switch the running local team-combat experiment to recovery A / B / C between ticks. */
+  setCombatProfile: (profile: CombatProfile): boolean => controller?.setCombatProfile(profile) ?? false,
   /** The temporary Sudden Death test match: one human, three bots, straight into the sudden-death round. */
   startSuddenDeathTest(): void {
     commands.start('suddenDeathTest');

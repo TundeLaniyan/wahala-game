@@ -16,8 +16,8 @@ import {
   readyToStep,
   tick,
 } from '../sim';
-import { applyClassicCombat, combatLabAllowed, setCombatLabLevel } from '../sim';
-import type { CombatLabLevel } from '../sim';
+import { applyClassicCombat, combatLabAllowed, setCombatLabLevel, setCombatProfile } from '../sim';
+import type { CombatLabLevel, CombatProfile } from '../sim';
 import type {
   Difficulty,
   GameOptions,
@@ -43,7 +43,8 @@ import { NO_BOSS_MEMORY, bossFeedback, bossNotice, trackBossBar } from './bossBa
 import type { BossBarMemory } from './bossBar';
 import { raidNotice, supersededCargoNotice } from './raidNotices';
 import { expireKillLines, isCrowded, newKillLines, pushKillLines } from './killFeed';
-import { buildMatchOptions, buildPlayers, suddenDeathTestSetup } from './names';
+import { buildMatchOptions, buildPlayers, experimentSetup, suddenDeathTestSetup } from './names';
+import type { MatchExperiment } from './names';
 import type { MatchVariant } from './names';
 import { cycleSpectateTarget, pickSpectateTarget } from './spectate';
 import { NULL_AUDIO } from './ports';
@@ -216,7 +217,12 @@ export class MatchController implements MissionHost {
 
   // ------------------------------------------------------------------ lifecycle
 
-  start(settings: GameSettings, seed = Math.floor(Math.random() * 2 ** 31), variant?: MatchVariant): void {
+  start(
+    settings: GameSettings,
+    seed = Math.floor(Math.random() * 2 ** 31),
+    variant?: MatchVariant,
+    experiment?: MatchExperiment,
+  ): void {
     this.leaveRemote();
     this.director = null;
     this.briefHold = false;
@@ -225,16 +231,20 @@ export class MatchController implements MissionHost {
     // the Sudden Death test match (decisions SD-T): the same menu settings, one human plus three bots on its own arena
     const setup = variant === 'suddenDeathTest' ? suddenDeathTestSetup(settings) : null;
     this.variant = variant;
-    this.settings = setup ? setup.settings : settings;
-    const options: GameOptions = setup
-      ? {
-          seed,
-          arenaId: setup.arenaId,
-          players: buildPlayers(this.settings, seed),
-          settings: setup.rules,
-          config: setup.config,
-        }
-      : buildMatchOptions(settings, seed);
+    this.experiment = experiment ?? null;
+    const lab = !setup && experiment ? experimentSetup(settings, experiment, seed) : null;
+    this.settings = setup ? setup.settings : lab ? lab.settings : settings;
+    const options: GameOptions = lab
+      ? lab.options
+      : setup
+        ? {
+            seed,
+            arenaId: setup.arenaId,
+            players: buildPlayers(this.settings, seed),
+            settings: setup.rules,
+            config: setup.config,
+          }
+        : buildMatchOptions(settings, seed);
     const players = options.players;
     const arenaId = options.arenaId!;
     const state = createGame(options);
@@ -651,8 +661,19 @@ export class MatchController implements MissionHost {
     return true;
   }
 
+  /** The local team-combat experiment the running match plays (Test Lab only), kept so a rematch plays the same one. */
+  private experiment: MatchExperiment | null = null;
+
+  /** Switch the running local experiment match to recovery `profile` between ticks, no rebuild (Test Lab only). */
+  setCombatProfile(profile: CombatProfile): boolean {
+    if (!this.state || this.remote || !setCombatProfile(this.state, profile)) return false;
+    if (this.experiment) this.experiment = { ...this.experiment, profile };
+    return true;
+  }
+
   rematch(): void {
-    if (this.settings && !this.director) this.start(this.settings, undefined, this.variant);
+    if (this.settings && !this.director)
+      this.start(this.settings, undefined, this.variant, this.experiment ?? undefined);
   }
 
   stop(): void {

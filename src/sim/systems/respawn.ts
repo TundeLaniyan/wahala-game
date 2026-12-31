@@ -99,7 +99,7 @@ interface Spot {
 }
 
 function chooseSpawn(state: GameState, p: Player, danger: Set<number>): Spot | null {
-  const arena = getArena(state.arenaId);
+  const arena = { spawns: state.format?.spawns ?? getArena(state.arenaId).spawns };
   const cfg = state.config.respawn;
   const w = state.width;
   const home = p.team >= 0 ? teamHome(arena, state.players, p.team) : null;

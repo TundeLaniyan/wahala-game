@@ -28,6 +28,7 @@ import { labPatch, levelOf, useLab, variantOf } from '../../testlab/labStore';
 import { entriesOf, entryById } from '../../testlab/registry';
 import type { LabEntry } from '../../testlab/registry';
 import { FeedbackPanel } from './FeedbackPanel';
+import { ExperimentSetup } from './ExperimentSetup';
 import { RumbleSetup, RumbleSummary } from './RumbleSetup';
 import { endedText } from './endedText';
 import '../menu/menu.css';
@@ -203,6 +204,7 @@ function EntryView({ entry }: { entry: LabEntry }) {
           )}
           <p className="dim">{entry.launches}</p>
           {entry.launch.kind === 'rumbleConfigured' && <RumbleSetup />}
+          {entry.launch.kind === 'teamExperiment' && <ExperimentSetup />}
           {entry.variants && (
             <>
               <h4>Enemy</h4>

@@ -2,6 +2,23 @@
 
 _Last updated at the end of the autonomous Phase 1 build session. Everything below was verified by the commands listed under "Verification". Nothing is claimed that was not run._
 
+## Team-combat experiment, round 2: same-target lockout A / B / C + phone preview (same branch, docs/TEAM_LOCKOUT_EXPERIMENT.md, decisions TL1-TL7)
+
+- **Experimental, local Test Lab only. Not merged, not deployed, no PR.** Round 1 (attacker recovery) did not test the founder's proposal; this round shortens the **same-target lockout**: A shipped (Punch 3.0 s, Shove 3.0 s, Daze Punch 4.0 s), B 2.0 / 2.5 / 3.0 s, C 1.5 / 2.0 / 2.5 s. Chosen by `settings.combatProfile` (server-chosen online, Test Lab card or pause menu locally, live without a rebuild); only a Team Rumble reads it.
+- **Audit (measured):** the lockout is per attacker per victim, not shared across teammates; the daze immunity IS shared; B has no input buffer; Daze Punch's own 4.0 s recovery binds, so its lockout alone changes nothing.
+- **New safeguard:** a shared 30-tick control-free window after any daze or carry (B and C only; stacking during control unchanged). Without it a mixed team of three left the defender 2-5 ticks between control runs (shipped game: 32); with it 34.
+- **Evidence:** `npm run team-lockout` (docs/TEAM_LOCKOUT_MEASUREMENTS.md), `tests/team-lockout.test.ts` (29 tests), `server/test/team-experiment.test.ts`, `e2e/team-experiment.spec.ts`. Result: B and C make a lone supporter re-hit sooner (Punch 1.3 to 1.6 to 2.0 hits per fuse) but do not change kill share, escape slack or a pair's output; no profile is adopted.
+- **Phone preview:** `npm run phone` builds the offline game, serves it on every network interface and prints the URL (`docs/PHONE_PLAYTEST.md`). Verified in the container only (LAN address, phone-sized browser, Test Lab card, A / B / C, live switch); not tried on a Mac or a real phone.
+- **Open:** CI `E2E shard 12/14` failed on the previous commit in `e2e/audio.spec.ts` (the known FC-6 issue); no human has played; the four-body block kill is reported, not changed.
+
+## Team-combat experiment: melee recovery A / B / C, Squad Skirmish, Hold the Junction (branch `claude/wahala-team-combat-experiment-v1`, from the beta tip `364f1a4`, docs/TEAM_COMBAT_EXPERIMENT.md, decisions TC1-TC8)
+
+- **Experimental, local Test Lab only. Not merged, not deployed, no PR.** Nothing in the normal menu changes; the shipped 16 v 16 and the 32-fighter Free-for-All play exactly as before unless a match's settings name the experiment (`tests/team-combat.test.ts` pins the defaults).
+- Root cause of the perceived melee delay (measured, not assumed): the attacker's own recovery after a Punch hit is 1 s; what a player feels as "about 3 s" is the per-target lockout (3 s Punch and Shove, 4 s Daze) plus the daze immunity, and a B press during any of these is dropped (no input buffering in the shipped game). The recovery profiles therefore speed attacks at OTHER rivals only; a second attack at the same rival is unchanged in A, B and C.
+- Built: `skills.recoveryScale` (attacker's recovery only) with profiles A 1.0 / B 0.75 / C 0.6 switchable in the lab card, by `?combat=`, and live from the pause menu; the Squad Skirmish and Hold the Junction formats (spawn plans for all seven stages, junction rules, bot zone objective via the existing `guard` directive); ally / rival shape marks, minimap shapes, squad and junction HUD, the zone on the floor; server-chosen format and profile (`RUMBLE_TEAM_EXPERIMENT`, refused in production, no client message can carry it).
+- Evidence: `npm run team-combat` (docs/TEAM_COMBAT_MEASUREMENTS.md): true timings, second-attack table, scrums, scripted cooperative traps, whole bot matches; `tests/team-combat.test.ts`, `server/test/team-experiment.test.ts`, `e2e/team-experiment.spec.ts` and phone screenshots in `docs/screenshots/team-combat/`.
+- **Open:** no human has played either format yet (the bots' play is evidence about the rules, not about fun); the boxed-in "four bodies" kill is the shipped game's own behaviour and is reported, not changed; online play of the formats needs a server restart with the env var and a lobby of exactly the format's seat count.
+
 ## Final private-multiplayer consolidation (branch `claude/wahala-final-private-beta-v1`, docs/FINAL_INTEGRATION.md, decisions FC-1 to FC-7)
 
 - Production `10d0b26` (live build `d164e45`) + the private multiplayer branch (`60c1a46`) + Backend Ops (`16231ba`), no textual conflicts; the semantic ones are listed in `docs/FINAL_INTEGRATION.md`. **Not merged into the publishing branch, not deployed.**

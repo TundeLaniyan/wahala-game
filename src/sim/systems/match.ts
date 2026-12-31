@@ -12,6 +12,7 @@ import { isRespawnMode, isTeamMode } from '../modes';
 import { endMatch } from './matchResult';
 import { alivePlayers } from './queries';
 import { evaluateSuddenDeath, resolveByKills } from './suddenDeath';
+import { evaluateJunction } from './junction';
 import { evaluateMission } from '../mission/runtime';
 import { evaluateRaid } from '../raid/runtime';
 
@@ -30,6 +31,10 @@ export function evaluateMatchEnd(state: GameState, events: SimEvent[]): void {
     return;
   }
   if (state.match.phase !== 'playing' || state.players.length < 2) return;
+  if (state.junction) {
+    evaluateJunction(state, events); // Hold the Junction ends on points, never on kills or sudden death
+    return;
+  }
   if (state.match.suddenDeath) {
     evaluateSuddenDeath(state, events);
     return;
