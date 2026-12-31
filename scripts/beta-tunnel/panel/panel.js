@@ -428,6 +428,7 @@ function buildPresetButtons() {
         h('span', { class: 'preset-title', text: presetTitle(p) }),
         h('span', { class: 'preset-purpose', text: `(${PRESET_PURPOSE[p.id] || p.label})` }),
         h('span', { class: 'preset-mix num', text: `${p.humans} humans + ${p.bots} bots` }),
+        h('span', { class: 'preset-result', text: 'Real people: NOT TESTED' }),
         h('span', { class: 'preset-sel' }),
       ),
     ),
@@ -582,6 +583,11 @@ function renderPick(s) {
     btn.setAttribute('aria-pressed', String(selected));
     btn.querySelector('.preset-sel').textContent = selected ? '✓ Selected' : '';
     btn.disabled = locked;
+    // the latest capacity result of this size with real people, as the reports filed it
+    const result = String((isObj(s.capacity) && s.capacity[btn.dataset.preset]) || 'NOT TESTED');
+    const badge = btn.querySelector('.preset-result');
+    badge.textContent = `Real people: ${result}`;
+    badge.dataset.r = result;
   }
 
   if (!presetsInfo) $('pick-note').textContent = 'Loading the list of tests…';
@@ -1416,6 +1422,7 @@ function renderHistory(list) {
             text: `${VERDICT_ICON[verdict] || '?'} ${verdict || 'n/a'}`,
           }),
         ),
+        h('td', { 'data-label': 'Capacity result' }, String(t.capacityResult ?? 'n/a')),
         h(
           'td',
           { 'data-label': 'Humans', class: 'num' },
@@ -1458,6 +1465,7 @@ async function openReport(t) {
   $('report-view').hidden = false;
   $('report-title').textContent = `Report ${t.id}`;
   $('report-pre').textContent = 'Loading…';
+  $('report-feedback').replaceChildren();
   renderHistory(state ? state.history : history);
   try {
     const r = await api(`/api/tests/${encodeURIComponent(t.id)}/report.md`, { as: 'text' });
@@ -1466,13 +1474,55 @@ async function openReport(t) {
   } catch {
     $('report-pre').textContent = 'The report could not be loaded.';
   }
+  await showFeedback(t);
   $('report-view').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+const SMOOTH_WORDS = { yes: 'smooth', some_lag: 'some lag', lot_of_lag: 'a lot of lag' };
+
+/** The players' feedback of one report. Comments are what strangers typed: text nodes only, never markup. */
+async function showFeedback(t) {
+  let report = null;
+  try {
+    const r = await api(`/api/tests/${encodeURIComponent(t.id)}/report.json`);
+    if (r.ok && isObj(r.data)) report = r.data;
+  } catch {
+    /* the Markdown report above still shows it */
+  }
+  if (selectedReport !== t.id) return;
+  const f = report && isObj(report.feedback) ? report.feedback : null;
+  const box = [h('h4', { text: 'Player feedback' })];
+  if (!f || !f.count) box.push(h('p', { class: 'muted', text: 'No player sent feedback for this match.' }));
+  else {
+    const sm = f.smooth || {};
+    const c = f.controlsOk || {};
+    box.push(
+      h('p', {
+        text: `${f.count} response${f.count === 1 ? '' : 's'} · average ${f.averageRating} of 5 · smooth ${sm.yes ?? 0}, some lag ${sm.someLag ?? 0}, a lot of lag ${sm.lotOfLag ?? 0} · controls ok ${c.yes ?? 0}, not ok ${c.no ?? 0}`,
+      }),
+      h(
+        'ul',
+        null,
+        ...arr(f.entries).map((e) =>
+          h(
+            'li',
+            null,
+            h('strong', { text: `${e.player}: ${e.rating}/5` }),
+            ` · ${SMOOTH_WORDS[e.smooth] || 'n/a'} · controls ${e.controlsOk ? 'ok' : 'not ok'}`,
+            e.comment ? h('q', { class: 'fb-comment', text: e.comment }) : null,
+          ),
+        ),
+      ),
+    );
+  }
+  $('report-feedback').replaceChildren(...box);
 }
 
 function closeReport() {
   selectedReport = null;
   $('report-view').hidden = true;
   $('report-pre').textContent = '';
+  $('report-feedback').replaceChildren();
   renderHistory(state ? state.history : history);
 }
 

@@ -18,6 +18,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  rmSync,
   writeFileSync,
   chmodSync,
 } from 'node:fs';
@@ -27,7 +28,11 @@ import { summariseEdge } from './lib.mjs';
 import {
   CSV_COLUMNS,
   buildReport,
+  capacityByPreset,
   isTestId,
+  prunableTests,
+  retentionSettings,
+  summariseFeedback,
   mergeThresholds,
   renderCsv,
   renderMarkdown,
@@ -256,9 +261,9 @@ export async function startControlCentre(ctx) {
     restarts: null, // {name: 'count|startedAt'}
     active: null, // { id, preset, matchN, startedAt, baseline: {...} }
     memberTele: [],
-    finalised: new Set(),
     provisional: new Set(),
     history: [],
+    filed: new Map(), // "session:match" -> { id, roomCode, sig }: late feedback is added to the filed report
     harness: { state: 'idle' },
     harnessProc: null,
     stopping: false,
@@ -310,6 +315,8 @@ export async function startControlCentre(ctx) {
       uptimeSec: p.uptimeSec ?? null,
       ticksRun: room?.ticks?.run ?? null,
       ticksDropped: room?.ticks?.dropped ?? null,
+      stepP50: room?.ticks?.stepMs?.p50 ?? null,
+      stepP95: room?.ticks?.stepMs?.p95 ?? null,
       stepP99: room?.ticks?.stepMs?.p99 ?? null,
       stepMax: room?.ticks?.stepMs?.max ?? null,
       latenessP99: room?.ticks?.timerLatenessMs?.p99 ?? null,
@@ -389,6 +396,7 @@ export async function startControlCentre(ctx) {
         matchN: m.n,
         startedAt: m.startedAt,
         sessionId: s.id,
+        roomCode: s.roomCode,
         edgeAtStart: cc.edge ? JSON.parse(JSON.stringify(cc.edge)) : null,
         restartsAtStart: cc.restarts ? { ...cc.restarts } : null,
       };
@@ -402,12 +410,44 @@ export async function startControlCentre(ctx) {
       if (!s || s.id !== cc.active.sessionId) void finalise('the test room closed');
       else if (rec?.endedAt) {
         if (rec.returnedToLobby) void finalise('back in the lobby');
-        else if (!cc.provisional.has(cc.active.id)) {
-          cc.provisional.add(cc.active.id);
-          void writeReport(cc.active, rec, false);
+        else {
+          // the provisional report, written again whenever feedback arrives
+          const sig = `${cc.active.id}|${JSON.stringify(rec.feedback ?? [])}`;
+          if (!cc.provisional.has(sig)) {
+            cc.provisional.add(sig);
+            void writeReport(cc.active, rec, false);
+          }
         }
       }
     }
+    amendFiled(s);
+  }
+
+  /** Feedback that reaches the server after the report was filed is added to it (the verdict is not touched). */
+  function amendFiled(s) {
+    for (const rec of s?.matches ?? []) {
+      const filed = cc.filed.get(`${s.id}:${rec.n}`);
+      const sig = JSON.stringify(rec.feedback ?? []);
+      if (!filed || filed.sig === sig) continue;
+      filed.sig = sig;
+      const report = readJsonFile(join(testDir(filed.id), 'report.json'), null);
+      if (!report) continue;
+      report.feedback = summariseFeedback(rec.feedback, secretsNow(filed.roomCode));
+      saveReport(filed.id, report);
+    }
+  }
+
+  /** Every secret this process knows, so that none can reach a saved file through a player's comment. */
+  function secretsNow(roomCode) {
+    const d = loadTesterData();
+    return [
+      roomCode,
+      ctx.token,
+      ctx.controlToken,
+      ...d.invites,
+      ...Object.keys(d.testers),
+      ...Object.values(d.testers).map((t) => t.token),
+    ];
   }
 
   let finalising = false;
@@ -438,13 +478,52 @@ export async function startControlCentre(ctx) {
   };
   cc.lastRecord = (a) => (cc.lastRec?.id === a.id ? cc.lastRec.rec : null);
 
+  const saveHistory = () =>
+    writeFileSync(join(testsDir, 'history.csv'), renderCsv([...cc.history].reverse()), { mode: 0o600 });
+
+  function saveReport(id, report) {
+    const write = (name, text) => writeFileSync(join(testDir(id), name), text, { mode: 0o600 });
+    const row = summaryRow(report);
+    write('report.json', `${JSON.stringify(report, null, 2)}\n`);
+    write('report.md', renderMarkdown(report));
+    write('report.csv', renderCsv([row]));
+    cc.history = [row, ...cc.history.filter((h) => h.id !== row.id)].sort((x, y) =>
+      String(y.date).localeCompare(String(x.date)),
+    );
+    saveHistory();
+  }
+
+  /** The build the report names: what the launcher knows, plus the match server's version. */
+  function buildInfo() {
+    const b = ctx.build();
+    const server = readJsonFile(join(ctx.repoRoot, 'server/package.json'), null);
+    return { ...b, version: b.version ?? cc.last?.build?.version ?? server?.version ?? null };
+  }
+
+  /** Retention (docs/ops/CONTROL_CENTRE.md): only folders named like this program's own test reports are ever removed. */
+  function prune() {
+    try {
+      const settings = retentionSettings(readJsonFile(join(ctx.stateDir, 'retention.json'), null));
+      const dirs = readdirSync(testsDir, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .map((e) => e.name);
+      const old = prunableTests(dirs, Date.now(), settings).filter((id) => id !== cc.active?.id);
+      if (!old.length) return;
+      for (const id of old) rmSync(join(testsDir, id), { recursive: true, force: true });
+      cc.history = cc.history.filter((h) => !old.includes(h.id));
+      saveHistory();
+      log(`retention: removed ${old.length} report(s) older than ${settings.days} days`);
+    } catch (e) {
+      log(`retention failed: ${String(e?.message ?? e)}`);
+    }
+  }
+
   function thresholds() {
     return mergeThresholds(defaultThresholds, readJsonFile(ctx.files.thresholds, null));
   }
 
   async function writeReport(a, rec, final) {
     try {
-      const dir = testDir(a.id);
       const config = cc.session?.id === a.sessionId ? cc.session.config : cc.lastRec?.config;
       if (!config) return;
       const match = { ...rec };
@@ -477,24 +556,21 @@ export async function startControlCentre(ctx) {
         docker: readNdjson(dockerFile(a.id)),
         edge,
         containerRestarts,
-        build: ctx.build(),
+        build: buildInfo(),
+        secrets: secretsNow(a.roomCode),
         final,
         generatedAt: new Date().toISOString(),
         history: cc.history,
         harness,
         hosting: ctx.mode === 'hosted' ? 'hosted' : 'tunnel',
       };
-      const report = buildReport(input, thresholds());
-      const write = (name, text) => writeFileSync(join(dir, name), text, { mode: 0o600 });
-      write('report.json', `${JSON.stringify(report, null, 2)}\n`);
-      write('report.md', renderMarkdown(report));
-      write('report.csv', renderCsv([summaryRow(report)]));
-      const row = summaryRow(report);
-      cc.history = [row, ...cc.history.filter((h) => h.id !== row.id)].sort((x, y) =>
-        String(y.date).localeCompare(String(x.date)),
-      );
-      writeFileSync(join(testsDir, 'history.csv'), renderCsv([...cc.history].reverse()), { mode: 0o600 });
-      if (final) cc.finalised.add(a.id);
+      saveReport(a.id, buildReport(input, thresholds()));
+      if (final)
+        cc.filed.set(`${a.sessionId}:${a.matchN}`, {
+          id: a.id,
+          roomCode: a.roomCode,
+          sig: JSON.stringify(rec.feedback ?? []),
+        });
     } catch (e) {
       log(`could not write the report: ${String(e?.message ?? e)}`);
     }
@@ -510,6 +586,7 @@ export async function startControlCentre(ctx) {
     cc.history = rows.sort((x, y) => String(y.date).localeCompare(String(x.date)));
   }
   loadHistory();
+  prune();
 
   // docker numbers every 5 s; the edge log and restart counters every 10 s
   async function sampleDocker() {
@@ -594,6 +671,7 @@ export async function startControlCentre(ctx) {
     await poll();
     rememberRecord();
   });
+  every(24 * 3600_000, prune);
   every(5000, sampleDocker);
   every(10_000, sampleEdge);
   void sampleDocker();
@@ -711,6 +789,7 @@ export async function startControlCentre(ctx) {
           }
         : null,
       history: cc.history.slice(0, 20),
+      capacity: capacityByPreset(cc.history),
       harness: cc.harness,
       warnings: warnings(),
     };
@@ -886,6 +965,7 @@ export async function startControlCentre(ctx) {
     if (path === '/api/session')
       body = { ...body, evidence: body.evidence === 'simulated' ? 'simulated' : 'real' };
     if (path === '/api/session/close') {
+      await poll(); // the newest record (feedback included) before it is filed
       await finalise('the founder closed the test');
     }
     const r = await control('POST', map[path], body);

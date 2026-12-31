@@ -4,7 +4,7 @@
  * What leaves the browser is only what `TelemetryMsg` can hold: frame rate, ping, jitter, a coarse device class and browser family,
  * an error count. No user agent text, no name, no address, no identifier.
  */
-import { TELEMETRY_BROWSERS, TELEMETRY_DEVICES } from '../protocol';
+import { STALL_FRAME_MS, TELEMETRY_BROWSERS, TELEMETRY_DEVICES } from '../protocol';
 import type { TelemetryMsg } from '../protocol';
 
 const MAX_FRAMES = 3000;
@@ -21,6 +21,8 @@ export class TelemetryCollector {
   private frames: number[] = [];
   private rtts: number[] = [];
   private errors = 0;
+  private stalls = 0;
+  private stallMax = 0;
 
   constructor(
     private readonly device: TelemetryMsg['device'],
@@ -28,9 +30,17 @@ export class TelemetryCollector {
     private readonly loadMs = 0,
   ) {}
 
-  /** One rendered frame took `dtMs` since the previous one (a hidden tab's huge gaps are ignored). */
+  /**
+   * One rendered frame took `dtMs` since the previous one. A long gap (up to 10 s) is counted as a stall; gaps over 2 s are left out of
+   * the frame rate. The caller must not feed the gap of a hidden tab.
+   */
   frame(dtMs: number): void {
-    if (!Number.isFinite(dtMs) || dtMs <= 0 || dtMs > 2000) return;
+    if (!Number.isFinite(dtMs) || dtMs <= 0 || dtMs > 10_000) return;
+    if (dtMs >= STALL_FRAME_MS) {
+      this.stalls++;
+      this.stallMax = Math.max(this.stallMax, dtMs);
+    }
+    if (dtMs > 2000) return;
     this.frames.push(dtMs);
     if (this.frames.length > MAX_FRAMES) this.frames.shift();
   }
@@ -68,12 +78,16 @@ export class TelemetryCollector {
       rttSamples: this.rtts.length,
       loadMs: Math.max(0, Math.min(600_000, Math.round(this.loadMs))),
       errors: Math.min(100_000, this.errors),
+      stalls: Math.min(100_000, this.stalls),
+      stallMaxMs: Math.min(60_000, Math.round(this.stallMax)),
       device: this.device,
       browser: this.browser,
     };
     this.frames = [];
     this.rtts = [];
     this.errors = 0;
+    this.stalls = 0;
+    this.stallMax = 0;
     return msg;
   }
 }

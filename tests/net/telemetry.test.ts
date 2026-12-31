@@ -30,6 +30,18 @@ describe('opt-in telemetry collector', () => {
     expect(m.fps).toBeCloseTo(59.9, 0);
     expect(validateTelemetry(m)).not.toBeNull();
   });
+  it('counts long frames as main-thread stalls, not the gap of a sleeping page', () => {
+    const c = new TelemetryCollector('phone', 'chrome');
+    for (let i = 0; i < 40; i++) c.frame(16.7);
+    c.frame(250);
+    c.frame(3000);
+    c.frame(60_000);
+    const m = c.snapshot()!;
+    expect(m).toMatchObject({ stalls: 2, stallMaxMs: 3000 });
+    expect(validateTelemetry(m)).toEqual(m);
+    for (let i = 0; i < 40; i++) c.frame(16.7);
+    expect(c.snapshot()).toMatchObject({ stalls: 0, stallMaxMs: 0 });
+  });
   it('classes devices and browsers coarsely, without keeping the user agent', () => {
     const iphone =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';

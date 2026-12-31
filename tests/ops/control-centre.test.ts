@@ -3,7 +3,15 @@
  * tester change does, the safe stop, and above all that a report never contains a tester's address, a link, an invite code, a room code
  * or a nickname.
  */
-import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -69,6 +77,8 @@ describe('docker stats parsing', () => {
     expect(Object.keys(rows).sort()).toEqual(['db', 'rumble']);
   });
 });
+
+const oldTest = (i: number) => `202501${String(i + 1).padStart(2, '0')}-100000-gameplay-m1`;
 
 // ------------------------------------------------------------------------------------------------ a fake control plane
 interface Fake {
@@ -220,6 +230,9 @@ beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), 'cc-test-'));
   writeFileSync(join(dir, 'testers.json'), '{}\n');
   writeFileSync(join(dir, 'invites'), 'wb-0000000001\n');
+  // retention runs at start: 22 old test folders (two more than are always kept) beside things the panel did not create
+  for (const name of [...Array.from({ length: 22 }, (_, i) => oldTest(i)), 'founder-notes'])
+    mkdirSync(join(dir, 'tests', name), { recursive: true });
   cp = createServer((req, res) => {
     const url = req.url ?? '';
     fake.calls.push(`${req.method} ${url}`);
@@ -450,9 +463,57 @@ describe('reports', () => {
     // not a real-human pass when fewer humans than the target were there is covered by control-report.test.ts; here: the target was 2 and 2 were
     expect(JSON.parse(json.text).actual.humansAtStart).toBe(2);
   });
+  it('adds feedback that arrives after the report was filed, with no secret in any saved file', async () => {
+    const id = ((await api('/api/tests')).json as { tests: { id: string; verdict: string }[] }).tests[0]!;
+    const before = JSON.parse((await api(`/api/tests/${id.id}/report.json`)).text);
+    expect(before.feedback.count).toBe(0);
+    const late = record({
+      endedAt: before.match.endedAt,
+      completed: true,
+      returnedToLobby: true,
+      feedback: [
+        {
+          member: 'm1',
+          rating: 2,
+          smooth: 'some_lag',
+          controlsOk: true,
+          comment: `laggy ${ROOM_CODE} wb-0000000001 ${TOKEN} ada@example.com`,
+        },
+      ],
+    });
+    fake.session = viewOf('lobby', null, [late]);
+    let after = before;
+    for (let i = 0; i < 40 && after.feedback.count === 0; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      after = JSON.parse((await api(`/api/tests/${id.id}/report.json`)).text);
+    }
+    expect(after.feedback.count).toBe(1);
+    expect(after.verdict).toBe(before.verdict);
+    const saved = [
+      ...readdirSync(join(dir, 'tests', id.id)).map((f) => join(dir, 'tests', id.id, f)),
+      join(dir, 'tests', 'history.csv'),
+    ]
+      .map((f) => readFileSync(f, 'utf8'))
+      .join('\n');
+    expect(saved).toContain('laggy [removed]');
+    for (const secret of [ROOM_CODE, 'wb-0000000001', TOKEN, CONTROL_TOKEN, 'ada@example.com'])
+      expect(saved.includes(secret), `saved files leak ${secret}`).toBe(false);
+    const state = (await api('/api/state')).json as { capacity: Record<string, string> };
+    expect(state.capacity.capacity).toBe('NOT TESTED');
+    expect(state.capacity.connectivity).not.toBe('NOT TESTED');
+  });
   it('an unknown or malformed test id is a 404, never a file read', async () => {
     expect((await api('/api/tests/../../etc/passwd/report.md')).status).toBe(404);
     expect((await api('/api/tests/20261203-101500-x-m9/report.md')).status).toBe(404);
+  });
+});
+
+describe('retention', () => {
+  it('removes only its own reports past 90 days beyond the newest 20, when it starts', () => {
+    const left = readdirSync(join(dir, 'tests'));
+    expect(left).toContain('founder-notes');
+    expect(left).not.toContain(oldTest(0));
+    expect(left).toContain(oldTest(21));
   });
 });
 

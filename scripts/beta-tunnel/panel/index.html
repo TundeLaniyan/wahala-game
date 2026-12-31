@@ -392,6 +392,11 @@
             <strong>SIMULATED results never count as real-human acceptance.</strong> They show what the server
             does under load; only a test with real people on real phones can pass that gate.
           </p>
+          <p class="hint">
+            <strong>Capacity result</strong> (also on each size button): PASS only for a clean run with all
+            the real people of that size; FAIL for a broken limit with all of them there; INCONCLUSIVE for
+            fewer people, warnings or a cut-short match; NOT TESTED for simulated clients or no test yet.
+          </p>
           <ul class="legend" aria-label="Verdicts">
             <li><span class="verdict" data-v="PASS">&#10003; PASS</span> every measured limit was met</li>
             <li>
@@ -421,6 +426,7 @@
                   <th scope="col">Capacity</th>
                   <th scope="col">Evidence</th>
                   <th scope="col">Verdict</th>
+                  <th scope="col">Capacity result</th>
                   <th scope="col">Humans (actual / target)</th>
                   <th scope="col">Peak</th>
                   <th scope="col">CPU p95</th>
@@ -439,6 +445,7 @@
               <h3 id="report-title">Report</h3>
               <button type="button" id="report-close" class="btn small">Close report</button>
             </div>
+            <div id="report-feedback" class="report-feedback"></div>
             <pre id="report-pre" tabindex="0"></pre>
           </div>
         </div>

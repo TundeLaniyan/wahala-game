@@ -183,6 +183,8 @@ describe('verdicts', () => {
           jitterMs: 10,
           loadMs: 3000,
           errors: 0,
+          stalls: 0,
+          stallMaxMs: 0,
           device: 'phone',
           browser: 'safari',
         },
@@ -218,6 +220,8 @@ describe('verdicts', () => {
           rttP95Ms: 20,
           jitterMs: 2,
           errors: 0,
+          stalls: 0,
+          stallMaxMs: 0,
         },
       },
     ];
@@ -266,5 +270,109 @@ describe('what a report may contain', () => {
     expect(R.isTestId(id)).toBe(true);
     for (const bad of ['../x', '20261203-101530-gameplay-m2/../..', 'a b', ''])
       expect(R.isTestId(bad)).toBe(false);
+  });
+});
+
+describe('capacity result, feedback and retention', () => {
+  const feedback = [
+    {
+      member: 'm2',
+      rating: 2,
+      smooth: 'lot_of_lag',
+      controlsOk: false,
+      comment: '=HYPERLINK("x") <script>`',
+    },
+    { member: 'm1', rating: 5, smooth: 'yes', controlsOk: true, comment: '' },
+  ];
+  const build = (o: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) =>
+    R.buildReport(
+      {
+        id: '20261203-100000-gameplay-m1',
+        session,
+        match: match(o),
+        samples: samples(),
+        members: [],
+        docker: [],
+        containerRestarts: 0,
+        final: true,
+        generatedAt: '2026-12-03T10:03:00.000Z',
+        history: [],
+        ...extra,
+      },
+      TH,
+    );
+
+  it('PASS only for a clean run with all the real humans; fewer is INCONCLUSIVE, simulated is NOT TESTED', () => {
+    expect(build().capacityResult).toBe('PASS');
+    expect(build({ humansAtStart: 3, peakConnectedHumans: 3 }).capacityResult).toBe('INCONCLUSIVE');
+    expect(build({ peakConnectedHumans: 3 }).capacityResult).toBe('INCONCLUSIVE');
+    expect(build({ evidence: 'simulated' }).capacityResult).toBe('NOT TESTED');
+    expect(build({ completed: false }).capacityResult).toBe('INCONCLUSIVE');
+    expect(build({ failure: 'build', completed: false }).capacityResult).toBe('FAIL');
+    expect(build({ drops: 1, reconnects: 1 }).capacityResult).toBe('INCONCLUSIVE'); // a warning is not a pass
+    const rows = [
+      { preset: 'gameplay', evidence: 'real', capacityResult: 'FAIL', date: '2026-12-01' },
+      { preset: 'gameplay', evidence: 'real', capacityResult: 'PASS', date: '2026-12-02' },
+      { preset: 'gameplay', evidence: 'simulated', capacityResult: 'NOT TESTED', date: '2026-12-03' },
+    ];
+    expect(R.capacityByPreset(rows)).toEqual({
+      connectivity: 'NOT TESTED',
+      gameplay: 'PASS',
+      stability: 'NOT TESTED',
+      performance: 'NOT TESTED',
+      capacity: 'NOT TESTED',
+    });
+  });
+
+  it('feedback is summarised, listed as P1, P2, escaped, and never changes the verdict', () => {
+    const plain = build();
+    const r = build({ feedback });
+    expect([r.verdict, r.capacityResult]).toEqual([plain.verdict, plain.capacityResult]);
+    expect(r.feedback).toMatchObject({
+      count: 2,
+      averageRating: 3.5,
+      smooth: { yes: 1, someLag: 0, lotOfLag: 1 },
+      controlsOk: { yes: 1, no: 1 },
+    });
+    expect(r.feedback.entries.map((e: { player: string }) => e.player)).toEqual(['P1', 'P2']);
+    const md = R.renderMarkdown(r);
+    expect(md).toContain('P2: 2/5, lot of lag, controls not ok: `` =HYPERLINK("x") <script>` ``');
+    const csv = R.renderCsv([R.summaryRow(r)]);
+    expect(csv).toContain('P2: =HYPERLINK'); // inside a cell that starts with "P2", never a formula
+    expect(R.renderCsv([{ feedbackComments: '=1+1', arena: ' @x', cpuMean: -1 }])).toMatch(/'=1\+1/);
+    expect(R.renderCsv([{ arena: ' @x', cpuMean: -1 }])).toContain(`' @x,-1`);
+  });
+
+  it('redacts codes, tokens, addresses and links that a player types into a comment', () => {
+    const typed =
+      'ABC234 abc234 wb-0123456789abcdef me@x.org https://a.example/__enter?k=1 0123456789abcdef0123456789abcdef fine';
+    const r = build(
+      { feedback: [{ member: 'm1', rating: 3, smooth: 'yes', controlsOk: true, comment: typed }] },
+      { secrets: ['ABC234'] },
+    );
+    expect(r.feedback.entries[0].comment).toBe(
+      '[removed] [removed] [removed] [removed] [removed] [removed] fine',
+    );
+    for (const out of [JSON.stringify(r), R.renderMarkdown(r), R.renderCsv([R.summaryRow(r)])])
+      expect(out).not.toMatch(/ABC234|wb-0|me@x|__enter|0123456789abcdef/i);
+  });
+
+  it('carries the outcome, the tick percentiles and the stalls', () => {
+    const r = build({ outcome: { draw: false, winnerKind: 'bot', winnerTeam: null }, friendlyFire: true });
+    const md = R.renderMarkdown(r);
+    expect(md).toContain('Outcome: a bot won; friendly fire on');
+    expect(md).toContain('Simulation step (tick) time: p50');
+    expect(R.summaryRow(r).winner).toBe('a bot won');
+  });
+
+  it('prunes only its own old test folders and always keeps the newest ones', () => {
+    const now = Date.parse('2026-12-31T00:00:00Z');
+    const old = (i: number) => `202601${String(i + 1).padStart(2, '0')}-100000-gameplay-m1`;
+    const names = [...Array.from({ length: 25 }, (_, i) => old(i)), 'founder-notes', 'history.csv'];
+    expect(R.prunableTests(names, now)).toEqual([old(4), old(3), old(2), old(1), old(0)]);
+    expect(R.prunableTests(names, Date.parse('2026-02-01T00:00:00Z'))).toEqual([]);
+    expect(R.retentionSettings({ days: 7, keepNewest: 1 })).toEqual({ days: 7, keepNewest: 20 });
+    expect(R.retentionSettings({ days: 0, keepNewest: 'x' })).toEqual({ days: 90, keepNewest: 20 });
+    expect(R.retentionSettings(null)).toEqual({ days: 90, keepNewest: 20 });
   });
 });

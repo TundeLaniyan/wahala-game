@@ -8,6 +8,7 @@ import type { FlowDeps } from '../../src/app/rumbleOnlineFlow';
 import type { RemoteMatchDriver } from '../../src/app/remoteMatch';
 import type { ConnStatus, OpenRequest, RumbleSession, RumbleSessionEvents } from '../../src/net/client/types';
 import type { LobbyMsg, ResultsMsg, SettingsMsg } from '../../src/net/protocol';
+import { fakeResults } from '../../src/app/rumbleOnlineFake';
 import { NAME_STORAGE_KEY } from '../../src/ui/online/rumble/models';
 
 class TestSession implements RumbleSession {
@@ -34,6 +35,9 @@ class TestSession implements RumbleSession {
   }
   telemetry(msg: unknown): void {
     this.calls.push(`telemetry:${JSON.stringify(msg).length > 0}`);
+  }
+  feedback(msg: unknown): void {
+    this.calls.push(`feedback:${JSON.stringify(msg)}`);
   }
   sendSignal(id: string) {
     this.calls.push(`signal:${id}`);
@@ -228,6 +232,8 @@ describe('the room and the match', () => {
       rttSamples: 9,
       loadMs: 0,
       errors: 0,
+      stalls: 0,
+      stallMaxMs: 0,
       device: 'phone' as const,
       browser: 'safari' as const,
     };
@@ -247,6 +253,23 @@ describe('the room and the match', () => {
     t.actions.setShareTelemetry(true);
     t.actions.leaveRoom();
     expect(t.get().shareTelemetry).toBe(false);
+  });
+  it('feedback goes only from the results of a controlled test session, linked to that match', () => {
+    const answers = { rating: 5, smooth: 'yes' as const, controlsOk: true, comment: '' };
+    const { t, s } = inRoom();
+    expect(t.actions.sendFeedback(answers)).toBe(false); // no results yet
+    s.events.results(fakeResults('Ada'));
+    expect(t.actions.sendFeedback(answers)).toBe(false); // an ordinary room
+    s.events.lobby(
+      lobbyMsg({
+        phase: 'results',
+        controlled: { target: 4, botsExpected: 28, label: 'Gameplay Test', telemetry: true },
+      }),
+    );
+    expect(t.actions.sendFeedback(answers)).toBe(true);
+    expect(s.calls.filter((c) => c.startsWith('feedback'))).toEqual([
+      `feedback:${JSON.stringify({ matchId: 'fake', ...answers })}`,
+    ]);
   });
   it('the first lobby message shows the room, with the clock reading it arrived at', () => {
     const { t } = inRoom();

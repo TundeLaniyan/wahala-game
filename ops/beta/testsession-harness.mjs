@@ -580,6 +580,8 @@ class SimClient {
         rttSamples: win.length,
         loadMs: 0,
         errors: 0,
+        stalls: 0,
+        stallMaxMs: 0,
         device: 'other',
         browser: 'other',
       });

@@ -553,11 +553,153 @@ async function main() {
     await page.close();
   }
 
+  // ------------------------------------------------------------------ a whole testing round by tapping, on a phone
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+  ]) {
+    await phoneRound(browser, mock, width, height);
+  }
+
   await browser.close();
   await mock.close();
   const failed = results.filter((r) => !r.ok);
   process.stdout.write(`\n${results.length - failed.length} of ${results.length} checks passed\n`);
   process.exit(failed.length ? 1 : 0);
+}
+
+/** Elements a finger must hit that are lower than 44px, and anything that would make the page scroll sideways. */
+function phoneLayout(page) {
+  return page.evaluate(() => {
+    const vw = window.innerWidth;
+    const small = [];
+    const targets =
+      'button, summary, a[href]:not(.skip), label.choice, select, input[type=search], input[type=number]';
+    for (const el of document.querySelectorAll(targets)) {
+      if (el.closest('dialog:not([open])') || el.closest('.sr-only')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.height < 43.5)
+        small.push(
+          `${el.tagName}#${el.id}.${el.className} "${el.textContent.trim().slice(0, 24)}" ${r.height}`,
+        );
+    }
+    const wide = [...document.querySelectorAll('.table-wrap')]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0)
+      .map((el) => el.querySelector('table')?.id);
+    return { small: small.slice(0, 6), wide, scroll: document.documentElement.scrollWidth, vw };
+  });
+}
+
+/** Every step of a testing day, by touch only: size, room, invitation, counts, start, monitor, lobby, again, downloads, feedback. */
+async function phoneRound(browser, mock, width, height) {
+  const tag = `phone ${width}x${height}`;
+  const ctx = await browser.newContext({
+    viewport: { width, height },
+    hasTouch: true,
+    isMobile: true,
+    acceptDownloads: true,
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const posts = [];
+  page.on('request', (r) => r.method() === 'POST' && posts.push(new URL(r.url()).pathname));
+  await page.goto(`${mock.url}/?scenario=idle`);
+  await page.waitForSelector('#presets .preset');
+  const layout = async (where) => {
+    const l = await phoneLayout(page);
+    ck(`${tag}: ${where}: no sideways scrolling`, l.scroll <= l.vw && l.wide.length === 0, JSON.stringify(l));
+    ck(`${tag}: ${where}: tap targets are at least 44px`, l.small.length === 0, l.small.join(' | '));
+  };
+  await layout('start');
+
+  // one tap selects each of the five sizes
+  for (const id of ['connectivity', 'gameplay', 'stability', 'performance', 'capacity', 'connectivity']) {
+    const before = posts.filter((p) => p === '/api/session').length;
+    await page.locator(`#presets .preset[data-preset="${id}"]`).tap();
+    const ok = await page
+      .waitForSelector(`#presets .preset[data-preset="${id}"][aria-pressed="true"]`, { timeout: 4000 })
+      .then(() => true)
+      .catch(() => false);
+    ck(
+      `${tag}: one tap selects ${id}`,
+      ok && posts.filter((p) => p === '/api/session').length === before + 1,
+    );
+  }
+  ck(
+    `${tag}: every size shows its latest capacity result, NOT TESTED by default`,
+    (await page.locator('#presets .preset[data-preset="stability"] .preset-result').innerText()) ===
+      'Real people: NOT TESTED',
+  );
+
+  const first = page.locator('#testers-body tr button', { hasText: 'Copy invitation' }).first();
+  await first.tap();
+  await page.waitForTimeout(500);
+  const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+  ck(`${tag}: Copy invitation copies the invitation`, clip.includes('__enter?k='), clip.slice(0, 30));
+
+  const startMatch = async (n) => {
+    await page.waitForFunction(
+      () =>
+        document.getElementById('stat-connected').textContent === '2 / 2' &&
+        document.getElementById('stat-ready').textContent === '2 / 2' &&
+        !document.getElementById('start-btn').disabled,
+      null,
+      { timeout: 25_000 },
+    );
+    ck(`${tag}: match ${n}: connected and ready counts are shown`, true);
+    await layout(`lobby before match ${n}`);
+    await page.locator('#start-btn').tap();
+    await page.waitForFunction(() => document.getElementById('phase-badge').textContent === 'Playing', null, {
+      timeout: 10_000,
+    });
+    ck(
+      `${tag}: match ${n}: started by one tap, monitoring is live`,
+      await page.locator('.spark').first().isVisible(),
+    );
+    await page.locator('#sec-monitor').scrollIntoViewIfNeeded();
+    await layout(`monitoring match ${n}`);
+    await page.waitForFunction(() => document.getElementById('phase-badge').textContent === 'Results', null, {
+      timeout: 25_000,
+    });
+  };
+  await startMatch(1);
+  await page.locator('#back-btn').tap();
+  await page.waitForFunction(() => document.getElementById('phase-badge').textContent === 'Lobby');
+  ck(`${tag}: return to lobby by one tap`, true);
+  await startMatch(2);
+  ck(
+    `${tag}: a second match is launched in the same room`,
+    (await page.locator('#matches-body tr').count()) === 2,
+  );
+
+  await page.locator('#history-body tr').first().locator('button', { hasText: 'View' }).tap();
+  await page.waitForSelector('#report-feedback li', { timeout: 5000 });
+  const fb = await page.locator('#report-feedback').innerText();
+  ck(
+    `${tag}: the feedback is readable`,
+    fb.includes('2 responses') && fb.includes('P1: 4/5'),
+    fb.slice(0, 120),
+  );
+  ck(
+    `${tag}: a comment with markup stays text`,
+    fb.includes('<img src=x') && (await page.locator('#report-feedback img').count()) === 0,
+  );
+  await layout('report');
+  for (const ext of ['json', 'md']) {
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 5000 }),
+      page.locator(`#history-body tr a[href$="report.${ext}"]`).first().tap(),
+    ]);
+    ck(`${tag}: report.${ext} downloads by tapping`, download.suggestedFilename().endsWith(`.${ext}`));
+  }
+  if (WANT_SHOTS) {
+    await page.screenshot({ path: path.join(SHOT_DIR, `mock-round-${width}x${height}.png`), fullPage: true });
+  }
+  ck(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
+  await ctx.close();
 }
 
 main().catch((e) => {
