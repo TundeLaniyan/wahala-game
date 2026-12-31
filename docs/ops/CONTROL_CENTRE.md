@@ -131,6 +131,40 @@ Download Markdown, JSON or CSV per test, or **history.csv** (one row per test). 
 | **FAIL** | a hard limit was broken, the server restarted, ticks were dropped for a sustained time, the match could not run |
 | **INCOMPLETE** | fewer humans than the target were present, or the match / return to lobby did not complete. **Fewer humans than the target is always INCOMPLETE**, even if gameplay completed perfectly and even if a limit was also crossed (the report then adds "the measurements alone say FAIL / WARNING" and keeps every reason, so nothing is hidden) |
 
+### Capacity result
+
+Beside the verdict every report carries `capacityResult`, shown under each size button on the panel (the latest test of that size **with
+real people**; `NOT TESTED` when there is none):
+
+| capacityResult | Means |
+| --- | --- |
+| **PASS** | verdict PASS with real people, and all of that size's humans were connected at once |
+| **FAIL** | verdict FAIL with all of those humans there |
+| **INCONCLUSIVE** | fewer real humans than the target, a warning, or a match that did not complete (also the provisional report) |
+| **NOT TESTED** | simulated clients, or no test of that size yet |
+
+A report also records the outcome (draw, team, human or bot: never a name), friendly fire, the server version and commit, simulation
+step time p50 / p95 / p99, and (opt-in) main-thread stalls (frames of 100 ms or more) and the page's load time.
+
+### Player feedback (optional)
+
+On the results screen of a controlled test session (never elsewhere) a player may tap **Rate this match (optional)**: overall 1 to 5,
+"did it feel smooth?" (yes / some lag / a lot of lag), "controls OK?" and one comment of at most 280 characters. **Skip** closes it;
+nothing is sent unless they press **Send**. The form says who sees it. The server accepts it only in a test room, only for a finished
+match of that session, one per player per match (the latest wins), and strips control characters. The report lists it as P1, P2... (the
+player's number in the session) with no nickname, account, address or user agent; the panel shows the live lobby's numbers beside
+nicknames, so in a small test you may be able to tell who wrote what. Comments are untrusted text: shown as plain text in the panel,
+as code spans in Markdown, and CSV cells that look like formulas are prefixed with `'`. Room codes, invite codes, tokens, e-mail addresses
+and links typed into a comment are replaced by `[removed]` before anything is saved. **Feedback never changes a verdict.** Feedback that
+arrives after a report was written is added to it while the test room is open. The form disappears when you press *Return to lobby*, so
+give people a moment on the results screen first.
+
+### Retention
+
+Reports older than **90 days** are deleted when the panel starts and once a day; the newest **20** are always kept. To change it, put
+`{"days": 30, "keepNewest": 40}` in `ops/beta/tunnel-state/retention.json` (hosted: `ops/hosted/state/retention.json`); `keepNewest`
+cannot go below 20. Only folders under `tests/` whose name has the Control Centre's own test-id form are ever removed.
+
 The limits are in `ops/beta/test-thresholds.json` (tick rate below 58 Hz warns, below 50 fails; CPU 70 / 90 %; memory 800 / 1000 MB;
 step p99 12 / 16 ms; lateness 20 / 50 ms; event loop 40 / 100 ms; ping p95 250 / 600 ms; stale inputs 2 / 10 %; players' frame rate under 30 /
 15 fps...). They are *starting* values from the repository's monitoring rules, not proven service levels. To change them for your runs put
@@ -164,7 +198,7 @@ The first run builds the small driver image (`wahala-validate-driver:local`, a f
 ## 11. Privacy of the optional performance details
 
 Off by default and forgotten when the player leaves the room. Ticking it sends, every ~10 s while a match plays and only into a controlled
-test room: frame rate, ping, jitter, load time, an error *count*, a coarse device class (phone / tablet / desktop) and browser family. No
+test room: frame rate, stalls, ping, jitter, load time, an error *count*, a coarse device class (phone / tablet / desktop) and browser family. No
 name, address, user-agent string, identifier or page content. The server validates and bounds every report and ignores it outside a test.
 Reports list players as P1, P2... with these facts only.
 
@@ -244,6 +278,12 @@ Run in the same sandbox: **53 of 54 checks pass; 1 fails** ("live game sockets w
 
 Cloudflare's real network and a real `cloudflared`; **the real email login**; a Mac (the launcher is plain Node and Docker Compose, but the whole stack has only run on Linux); **any physical phone; any remote human; any real 2 / 4 / 8 / 16 / 32-person test**; mobile data or any Nigerian network. The simulated numbers are not acceptance.
 
+### Phone check (mock server, not a phone)
+
+`node scripts/beta-tunnel/panel/panel-check.mjs` also runs a whole round by touch at 390 x 844 and 844 x 390 (choose each of the five sizes
+with one tap, open, copy the invitation, counts, start, monitoring, back to lobby, a second match, JSON and readable report downloads,
+feedback; no sideways scrolling, targets at least 44 px): 160 of 160 checks passed in Chromium against the mock API. No physical phone.
+
 ## Appendix A. API of the panel server (127.0.0.1 only)
 
 Every route needs the panel cookie (`wahala_panel`, set by opening the printed `http://127.0.0.1:<port>/?k=<token>` once) and every
@@ -293,6 +333,7 @@ Emails and invitation links appear **only** in these responses (the panel is on 
   },
   "activeTest": null | { "id": "20261203-101500-gameplay", "preset": "gameplay", "matchN": 1, "startedAt": "ISO" },
   "history": [ /* the last 20 report summaries, newest first (see GET /api/tests) */ ],
+  "capacity": { "connectivity": "NOT TESTED", /* one of PASS, FAIL, INCONCLUSIVE, NOT TESTED per preset */ },
   "harness": { "state": "idle"|"running"|"done"|"failed", "preset": "gameplay", "startedAt": "ISO", "message": "text", "clients": 4, "joined": 4, "ready": 4 },
   "warnings": ["text", …]                                  // plain-language things the founder should know now
 }
