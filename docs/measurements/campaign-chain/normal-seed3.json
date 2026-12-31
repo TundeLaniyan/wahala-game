@@ -151,7 +151,7 @@
      "player": "bossHuman",
      "seed": 3222,
      "result": "won",
-     "seconds": 302,
+     "seconds": 304,
      "livesUsed": 1,
      "blastEliminations": 1,
      "eliminations": 1,
@@ -319,10 +319,10 @@
      "player": "bossHuman",
      "seed": 3444,
      "result": "lost",
-     "seconds": 266,
+     "seconds": 228,
      "livesUsed": 3,
-     "blastEliminations": 2,
-     "eliminations": 2,
+     "blastEliminations": 3,
+     "eliminations": 3,
      "stars": 0,
      "raids": []
     },
@@ -330,16 +330,16 @@
      "player": "bossHuman",
      "seed": 3445,
      "result": "won",
-     "seconds": 186,
-     "livesUsed": 2,
-     "blastEliminations": 4,
-     "eliminations": 4,
-     "stars": 1,
+     "seconds": 274,
+     "livesUsed": 0,
+     "blastEliminations": 1,
+     "eliminations": 1,
+     "stars": 3,
      "raids": []
     }
    ],
-   "stars": 1,
-   "partsAfter": 57
+   "stars": 3,
+   "partsAfter": 59
   },
   {
    "index": 13,
@@ -372,7 +372,7 @@
     }
    ],
    "stars": 3,
-   "partsAfter": 62
+   "partsAfter": 64
   },
   {
    "index": 14,
@@ -395,7 +395,7 @@
     }
    ],
    "stars": 3,
-   "partsAfter": 67
+   "partsAfter": 69
   },
   {
    "index": 15,
@@ -406,19 +406,19 @@
    "simulated": false,
    "attempts": [
     {
-     "player": "bossAgent",
+     "player": "bossHuman",
      "seed": 3555,
      "result": "won",
-     "seconds": 212,
-     "livesUsed": 0,
-     "blastEliminations": 5,
-     "eliminations": 5,
+     "seconds": 167,
+     "livesUsed": 1,
+     "blastEliminations": 2,
+     "eliminations": 2,
      "stars": 3,
      "raids": []
     }
    ],
    "stars": 3,
-   "partsAfter": 72
+   "partsAfter": 74
   },
   {
    "index": 16,
@@ -451,7 +451,7 @@
     }
    ],
    "stars": 3,
-   "partsAfter": 77
+   "partsAfter": 79
   },
   {
    "index": 17,
@@ -474,7 +474,7 @@
     }
    ],
    "stars": 3,
-   "partsAfter": 82
+   "partsAfter": 84
   },
   {
    "index": 18,
@@ -488,7 +488,7 @@
      "player": "bossHuman",
      "seed": 3666,
      "result": "lost",
-     "seconds": 92,
+     "seconds": 57,
      "livesUsed": 3,
      "blastEliminations": 1,
      "eliminations": 1,
@@ -521,16 +521,16 @@
      "player": "bossAgent",
      "seed": 3669,
      "result": "won",
-     "seconds": 175,
+     "seconds": 169,
      "livesUsed": 0,
-     "blastEliminations": 6,
-     "eliminations": 6,
+     "blastEliminations": 5,
+     "eliminations": 5,
      "stars": 3,
      "raids": []
     }
    ],
    "stars": 3,
-   "partsAfter": 87
+   "partsAfter": 89
   },
   {
    "index": 19,
@@ -553,7 +553,7 @@
     }
    ],
    "stars": 3,
-   "partsAfter": 92
+   "partsAfter": 94
   },
   {
    "index": 20,
@@ -576,7 +576,7 @@
     }
    ],
    "stars": 3,
-   "partsAfter": 97
+   "partsAfter": 99
   },
   {
    "index": 21,
@@ -590,7 +590,7 @@
      "player": "bossHuman",
      "seed": 3777,
      "result": "won",
-     "seconds": 93,
+     "seconds": 94,
      "livesUsed": 1,
      "blastEliminations": 4,
      "eliminations": 4,
@@ -599,13 +599,13 @@
     }
    ],
    "stars": 3,
-   "partsAfter": 102
+   "partsAfter": 104
   }
  ],
  "complete": true,
  "completedMissions": 21,
  "campaignCompleted": true,
- "parts": 102,
+ "parts": 104,
  "rewards": 7,
  "sectionRewards": 14,
  "problems": []

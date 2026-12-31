@@ -70,7 +70,7 @@ What both cover: guest onboarding (the hosted run through the invite form), nick
 
 | # | Item | State |
 | --- | --- | --- |
-| 1 | `e2e/audio.spec.ts`: the second match never shows its HUD | **OPEN**, unexplained, intermittent, seen on production, Ops and platform code; narrowed and diagnostics extended (decision FC-6); never "fixed" by a longer wait |
+| 1 | `e2e/audio.spec.ts`: the second match never shows its HUD | **CLOSED 2026-12-31 (decision RC20: the test's own debug call).** Before that: open, unexplained, intermittent, seen on production, Ops and platform code; narrowed and diagnostics extended (decision FC-6); never "fixed" by a longer wait |
 | 2 | Real phones, real mobile networks, a real host, domain and certificate | **NOT DONE** (listed as pending, never claimed) |
 | 3 | The match server is one process | a restart ends the running matches and their results are not recorded; the platform and the match server restart cleanly in between (validated) |
 | 4 | Capacity | the evidence is Backend Ops' (`docs/ops/BETA_LOAD_RESULTS.md`, taken with ticketless guests: admission does not change a match's cost). **No new capacity measurements were taken**, so the limit stays at 2 simultaneous matches |
@@ -144,7 +144,7 @@ Defects the combined work found and fixed (all with tests): the secret-file load
 
 1. **Real phones, real mobile networks, a real server, domain and certificate: pending.** Procedure A (two phones on one Wi-Fi) is the first step and costs nothing; procedure B is the hosted acceptance. Both are written and not yet run.
 2. **The founder's prerequisites** (section 9): the server, the domain, the page address, the privacy and age position, a watcher.
-3. **`e2e/audio.spec.ts` (second match never shows its HUD) is still OPEN and unexplained** (FC-6). It did not fail in the final green run, but it has failed intermittently on production, Ops and platform code. It has never been seen on a real player's phone; a real second-match hang in the field is not ruled out.
+3. **`e2e/audio.spec.ts` (second match never shows its HUD) was OPEN and unexplained when this was written; closed 2026-12-31, decision RC20** (FC-6). It did not fail in the final green run, but it has failed intermittently on production, Ops and platform code. It has never been seen on a real player's phone; a real second-match hang in the field is not ruled out.
 4. **No new capacity measurement:** at most 2 simultaneous matches, 4 to 8 testers.
 
 Do not merge this branch into the publishing branch without a separate release decision; do not deploy a server until the founder prerequisites are in hand.

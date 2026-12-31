@@ -161,25 +161,25 @@ seed 1 / 2 / 3. Raid time is not part of a field mission's time.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | oshodi.approach | 360 | 1/1/1; 31/37/40; 0/0/0; 6/6/8 | 1/1/1; 32/35/46; 0/0/0; 5/4/6 | 1/1/1; 65/57/53; 0/0/1; 3/4/2 | district |
 | 2 | oshodi.railEdge | 600 | 1/1/1; 99/113/111; 0/0/0; 6/5/5 | 1/1/1; 114/118/116; 0/0/0; 5/4/3 | 1/1/1; 110/116/109; 0/0/0; 4/3/4 | district |
-| 3 | oshodi.boss | 420 | 1/1/1; 75/125/78; 0/0/0; 2/4/1 | 1/1/1; 93/88/80; 1/0/0; 2/1/1 | 1/1/1; 113/224/164; 0/2/2; 1/4/2 | bossHuman |
+| 3 | oshodi.boss | 420 | 1/1/1; 75/125/78; 0/0/0; 2/4/1 | 1/1/1; 93/88/80; 1/0/0; 2/1/1 | 1/1/1; 117/224/164; 1/2/2; 2/4/2 | bossHuman |
 | 4 | mushin.approach | 480 | 1/1/1; 73/71/69; 0/0/0; 3/6/3 | 1/1/1; 81/69/62; 0/0/0; 4/5/4 | 1/1/1; 81/81/88; 0/0/0; 2/1/2 | district |
 | 5 | mushin.market | 600 | 1/1/1; 98/94/107; 0/0/0; 6/4/6 | 1/1/1; 101/118/118; 0/0/0; 7/2/2 | 1/1/1; 92/127/146; 0/0/0; 5/2/3 | district |
-| 6 | mushin.boss | 420 | 1/1/1; 269/274/399; 1/1/0; 1/1/2 | 1/1/1; 170/167/302; 1/1/1; 1/1/1 | 1/1/1; 325/348/400; 1/2/1; 2/1/1 | bossHuman |
+| 6 | mushin.boss | 420 | 1/1/1; 269/274/399; 1/1/0; 1/1/2 | 1/1/1; 170/165/304; 1/1/1; 1/2/1 | 1/2/1; 325/153/337; 1/3/2; 2/2/2 | bossHuman |
 | 7 | fadeyiSomolu.approach | 420 | 1/1/1; 72/70/73; 0/0/0; 5/6/4 | 1/1/1; 91/78/71; 0/0/0; 5/4/5 | 1/1/1; 82/83/85; 0/0/0; 4/3/2 | district |
-| 8 | fadeyiSomolu.junctions | 600 | 1/1/1; 90/97/90; 0/0/0; 4/4/3 | 1/1/1; 85/84/79; 0/0/0; 4/5/4 | 1/1/1; 129/99/120; 0/0/1; 4/5/4 | district |
-| 9 | fadeyiSomolu.boss | 420 | 1/1/1; 113/129/177; 0/1/0; 2/3/5 | 1/1/1; 116/101/96; 2/1/1; 4/2/1 | 1/1/1; 114/139/99; 1/2/1; 5/4/3 | bossHuman |
-| 10 | ebuteMetta.approach | 540 | 1/1/1; 110/108/111; 0/0/0; 4/7/4 | 1/1/1; 128/134/122; 0/0/0; 2/2/4 | 1/1/1; 116/138/112; 0/2/0; 1/2/2 | generator |
+| 8 | fadeyiSomolu.junctions | 600 | 1/1/1; 90/97/90; 0/0/0; 4/4/3 | 1/1/1; 85/84/79; 0/0/0; 4/5/4 | 1/1/1; 129/99/122; 0/0/1; 4/5/3 | district |
+| 9 | fadeyiSomolu.boss | 420 | 1/1/1; 96/129/177; 0/1/0; 1/3/5 | 1/1/1; 116/101/96; 2/1/1; 4/2/1 | 1/2/1; 114/108/99; 1/5/1; 5/8/3 | bossHuman |
+| 10 | ebuteMetta.approach | 540 | 1/1/1; 110/108/111; 0/0/0; 4/7/4 | 1/1/1; 136/134/122; 0/0/0; 2/2/4 | 1/1/1; 116/138/112; 0/2/0; 1/2/2 | generator |
 | 11 | ebuteMetta.railYard | 240 | 1/1/1; 42/41/46; 0/0/0; 3/3/2 | 1/1/1; 40/40/40; 0/0/0; 2/2/2 | 1/1/1; 32/26/28; 0/0/0; 1/0/2 | fair |
-| 12 | ebuteMetta.boss | 480 | 1/1/1; 280/123/185; 1/1/0; 6/3/3 | 1/3/2; 103/106/186; 1/7/5; 2/9/6 | 4/5/3; 102/469/192; 9/12/7; 6/13/10 | bossAgent, bossHuman |
+| 12 | ebuteMetta.boss | 480 | 1/1/1; 215/138/346; 1/0/1; 3/3/5 | 2/3/2; 440/260/274; 4/8/3; 4/4/4 | 4/2/4; 97/142/249; 6/4/10; 11/3/5 | bossAgent, bossHuman |
 | 13 | lagosIsland.approach | 420 | 1/1/1; 117/100/98; 0/0/0; 7/6/5 | 1/1/1; 166/115/93; 0/0/0; 7/5/8 | 1/1/1; 125/159/167; 0/0/0; 3/3/2 | generator |
-| 14 | lagosIsland.press | 480 | 1/1/1; 118/79/89; 0/0/0; 2/2/3 | 1/1/1; 101/113/133; 0/0/0; 2/3/1 | 1/1/1; 462/112/317; 1/0/0; 2/1/2 | generator |
-| 15 | lagosIsland.boss | 480 | 1/1/1; 228/241/303; 0/0/0; 5/4/5 | 1/1/1; 231/265/212; 1/0/0; 5/5/5 | 1/1/1; 227/244/250; 1/2/1; 3/4/5 | bossAgent |
-| 16 | lekki.approach | 480 | 1/1/1; 105/97/104; 0/0/0; 4/5/6 | 1/1/1; 101/109/99; 0/0/0; 1/2/1 | 1/1/1; 95/105/99; 0/0/2; 0/0/1 | generator |
+| 14 | lagosIsland.press | 480 | 1/1/1; 118/84/89; 0/0/0; 2/2/3 | 1/1/1; 101/113/133; 0/0/0; 2/3/1 | 1/1/1; 462/112/317; 1/0/0; 2/1/2 | generator |
+| 15 | lagosIsland.boss | 480 | 1/1/1; 159/170/175; 0/0/0; 3/2/5 | 1/1/1; 200/183/167; 2/1/1; 3/3/2 | 1/1/1; 161/209/192; 1/2/2; 1/3/3 | bossHuman |
+| 16 | lekki.approach | 480 | 1/1/1; 105/97/105; 0/0/0; 4/5/6 | 1/1/1; 101/109/99; 0/0/0; 1/2/1 | 1/1/1; 95/105/99; 0/0/2; 0/0/1 | generator |
 | 17 | lekki.estate | 420 | 1/1/1; 90/100/88; 0/0/0; 2/3/3 | 1/1/1; 132/110/107; 0/0/0; 1/1/3 | 1/1/1; 129/102/107; 0/0/0; 1/1/3 | generator |
-| 18 | lekki.boss | 420 | 1/1/1; 149/131/123; 1/0/0; 3/4/6 | 1/1/4; 198/135/175; 2/2/6; 3/5/12 | 1/1/2; 152/169/159; 1/2/5; 3/4/5 | bossAgent, bossHuman |
+| 18 | lekki.boss | 420 | 1/1/1; 149/131/123; 1/0/0; 3/4/6 | 2/1/4; 233/135/169; 5/2/6; 9/5/11 | 1/1/2; 129/169/159; 0/2/5; 9/4/5 | bossAgent, bossHuman |
 | 19 | ojuelegba.return | 420 | 1/1/1; 55/89/37; 0/0/0; 2/3/3 | 1/1/1; 64/54/43; 0/0/0; 1/2/1 | 1/1/1; 61/70/60; 0/0/0; 1/1/0 | fieldAgent |
-| 20 | ojuelegba.junction | 480 | 1/1/1; 103/74/103; 0/0/0; 3/3/2 | 1/1/1; 108/176/94; 0/0/0; 1/2/2 | 1/1/1; 104/102/101; 0/0/0; 1/2/0 | fieldAgent |
-| 21 | ojuelegba.boss | 480 | 1/1/1; 109/85/67; 0/0/0; 2/2/3 | 1/1/1; 74/114/93; 0/2/1; 6/2/4 | 1/1/1; 112/88/101; 1/1/2; 3/4/3 | bossHuman |
+| 20 | ojuelegba.junction | 480 | 1/1/1; 103/74/103; 0/0/0; 3/3/2 | 1/1/1; 108/151/94; 0/0/0; 1/1/2 | 1/1/1; 104/102/101; 0/0/0; 1/2/0 | fieldAgent |
+| 21 | ojuelegba.boss | 480 | 1/1/1; 88/89/79; 0/0/0; 3/3/5 | 1/1/1; 74/73/94; 1/1/1; 2/5/4 | 1/1/1; 105/88/105; 2/1/0; 4/4/8 | bossHuman |
 
 `raid` rows (11) and the door raids inside 1, 4, 5, 7, 10, 13, 16 were won by `fair`; the only failed raids were two Standby Plant
 attempts in Hard seed 3 (the door stayed open and the `slow` player then completed it). Mission 5's optional back-stall raid was not
@@ -187,20 +187,20 @@ entered by any scripted player.
 
 ### Weak cells: the script or the mission?
 
-- **lagosIsland.boss (15).** Won only by `bossAgent` (9 of 9, first attempt). The phone-like `bossHuman` has no ledger-carry behaviour
-  (docs/BOSS_ACCEPTANCE_FU2.md F7), so the chain leads with the agent here. Script limitation. It also means **no human-like player has
-  ever completed this mission in the repository**: play it by hand first.
-- **ebuteMetta.boss (12).** Chain attempts: Easy 1/1/1, Normal 1/3/2, Hard 4/5/3; `bossHuman` won all but Hard seeds 1 and 2, which
-  `bossAgent` won. 16 seeds per cell (101 + 17 k), this branch: Normal `bossHuman` 9/16, slow 12/16, agent 13/16; Hard 4/16, 7/16,
-  15/16. Not a broken objective: the agent wins Hard 15/16, missed windows are rare (0-3 of 34-44 exposures) and failed runs get to
-  phase 2 or 3. The human-like players lose to damage, mostly their OWN generators (55-63 %), then the boss's generators and melee
-  (14-24 %); in a 4-seed Hard sample 14 of 23 own hits came from a generator set off early by another blast. So most of the gap looks
-  like the script (it does not plan for chain detonations), but a person can make the same mistake and the agent has no reaction delay,
-  so it does **not** prove the fight is fair on Hard. Undetermined without a human play; already flagged F2 for a balance pass.
-  Nothing tuned here.
+- **lagosIsland.boss (15): the earlier warning was the script's, and it hid a real bug.** `bossHuman` could not carry ledgers; it now
+  can, within its usual limits (0.3 or 0.4 s reactions, only what the screen shows), and leads the chain here too. It wins 93 of 96
+  fights (16 seeds, three levels, fair and slow players). The real bug: a crate could fall on the opened ledger or the press drop and
+  silently refuse the step (one fight lost, another stretched to 444 s; decision RC22, fixed). Longest win since: 253 of 480 s.
+- **ebuteMetta.boss (12): two unfair things fixed, still a hard fight.** The boss's punch landed after 4 ticks (RC24) and the only
+  countdown on screen ran to the wrong moment (RC25). 16 seeds per cell, before -> after: `bossHuman` Easy 13 -> 14, Normal 8 -> 9,
+  Hard 4 -> 10; slow player 16 -> 15, 11 -> 12, 7 -> 8; `bossAgent` 11 -> 16, 13 -> 16, 14 -> 16. A win or two either way is noise. Most
+  of the health lost is still the script's own generators, often set off early by another blast; it does not plan for that, a person
+  may. Undetermined without human play; nothing else was eased.
+- **ojuelegba.boss (21): the finale is one of the easier fights.** `bossHuman` wins 96 of 96, before and after RC24. For the founder's
+  balance pass, not a defect.
 - **lekki.boss (18).** Normal seed 3 needed the agent after two losses and a timeout of `bossHuman`; Hard seed 3 took two attempts.
-  `bossHuman` otherwise wins; FU2 F3. Not changed.
-- **Readability finding (not changed).** Only Oshodi's recipe carries the boss balance (BB2, readable wind-ups). The other five
-  district bosses and the finale use the catalogue's wind-ups: an Ebute Metta boss `push` resolves 4 ticks (67 ms) after it starts, which
-  docs/BOSS_BALANCE.md itself calls too short for a phone player. For the balance pass.
-- **Close to the clock:** mushin.boss up to 400 of 420 s, lagosIsland.press Hard up to 462 of 480 s, ebuteMetta.boss Hard 469 of 480 s.
+  `bossHuman` otherwise wins (Normal seed 1 took two); FU2 F3. Not changed.
+- **Readability.** Oshodi (BB2), Ebute Metta and the finale (RC24) have readable wind-ups. The other four bosses keep the catalogue's
+  12 ticks (Mushin, Lagos Island) or 18 (Fadeyi, Lekki): short for a phone player, but their close attacks landed at most 1.6 times a
+  fight and cost no health directly. For the balance pass.
+- **Close to the clock:** mushin.boss Easy 399 of 420 s, lagosIsland.press Hard 462 of 480 s, ebuteMetta.boss Normal 440 of 480 s.

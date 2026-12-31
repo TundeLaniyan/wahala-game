@@ -319,8 +319,8 @@
      "player": "bossHuman",
      "seed": 2444,
      "result": "won",
-     "seconds": 123,
-     "livesUsed": 1,
+     "seconds": 138,
+     "livesUsed": 0,
      "blastEliminations": 3,
      "eliminations": 3,
      "stars": 3,
@@ -375,7 +375,7 @@
      "player": "generator",
      "seed": 2518,
      "result": "won",
-     "seconds": 79,
+     "seconds": 84,
      "livesUsed": 0,
      "blastEliminations": 2,
      "eliminations": 5,
@@ -395,13 +395,13 @@
    "simulated": false,
    "attempts": [
     {
-     "player": "bossAgent",
+     "player": "bossHuman",
      "seed": 2555,
      "result": "won",
-     "seconds": 241,
+     "seconds": 170,
      "livesUsed": 0,
-     "blastEliminations": 4,
-     "eliminations": 4,
+     "blastEliminations": 2,
+     "eliminations": 3,
      "stars": 3,
      "raids": []
     }
@@ -546,10 +546,10 @@
      "player": "bossHuman",
      "seed": 2777,
      "result": "won",
-     "seconds": 85,
+     "seconds": 89,
      "livesUsed": 0,
-     "blastEliminations": 2,
-     "eliminations": 2,
+     "blastEliminations": 3,
+     "eliminations": 3,
      "stars": 3,
      "raids": []
     }

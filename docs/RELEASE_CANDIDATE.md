@@ -27,7 +27,7 @@ Labels: **TESTED** = complete and tested by machine. **AWAITING HUMANS** = compl
 | Squad Skirmish (4 x 4) and Hold the Junction (4 v 4), offline | AWAITING HUMANS | `e2e/team-modes.spec.ts`, `tests/team-combat.test.ts`; nobody has played them for fun yet |
 | The same two modes online (private rooms) | AWAITING HUMANS | real-socket tests (16 and 8 seats, equal results, rematch) and a two-browser Squad match with a dropped connection |
 | Same-target lockout (`balanced`) with rollback (`baseline`) | AWAITING HUMANS | server flag `RUMBLE_TEAM_LOCKOUT`, `wahala-hosted.sh lockout`; team modes only |
-| 21-mission campaign | TESTED | `npm run campaign-chain`: from an empty save to the end on Easy, Normal and Hard, three seeds each, 9 of 9 complete. A scripted player, not a person. The Lagos Island boss was won only by the strong planner, never by the human-like script; Ikenna Wayside needed 2-5 attempts on five of the nine (none on Easy) |
+| 21-mission campaign | TESTED | `npm run campaign-chain`: from an empty save to the end on Easy, Normal and Hard, three seeds each, 9 of 9 complete. A scripted player, not a person. The human-like script now beats the Lagos Island boss first time in all nine; Ikenna Wayside (Ebute Metta) took 2-4 attempts on Normal and Hard, one on Easy, and two Hard runs needed the strong planner |
 | 18 characters (3 heroes, 7 bosses, 8 enemies) | LIMITED | all 18 are real skinned models in the game (22 bones, 13-16 animations). They are clearly simpler than their reference sheets, and no approved sheet for Street Baller is in the pack |
 | Online: guest, Quick Match, party, private rooms, reconnect, bot takeover, rematch | AWAITING HUMANS | server and platform suites, hosted rehearsal, a real browser through the hosted stack |
 | Guest recovery code | TESTED | `player-platform/test/recovery.test.ts` and the hosted phone check |
@@ -37,7 +37,7 @@ Labels: **TESTED** = complete and tested by machine. **AWAITING HUMANS** = compl
 | Shop | LIMITED | catalogue and ownership exist; there is no price, charge or payment processor |
 | Test Centre (2 / 4 / 8 / 16 / 32 people) | AWAITING HUMANS | `test:control-centre-e2e`: 87 of 87 checks, two real browsers on one machine, and SIMULATED runs at 2, 4, 8, 16 and 32 clients. Every real size is NOT TESTED until people play it |
 | Hosted beta | BLOCKED | rehearsed on the real Docker images; needs a rented machine and a domain |
-| Audio | LIMITED | originals ship on the founder's own authorisation, which is **not** a legal clearance; track `pixabay_496406` was never supplied and is skipped |
+| Audio | LIMITED | rights are not proven for any of the 113 files (`docs/AUDIO_CLEARANCE.md`); any group can be excluded from a build; `pixabay_496406` was never supplied and is skipped |
 | Tutorial and menus on short phones | TESTED | 844 x 390, 740 x 360, 667 x 375 in emulated browsers, not on real phones |
 
 ## 3. Found and fixed during integration
@@ -47,6 +47,7 @@ Labels: **TESTED** = complete and tested by machine. **AWAITING HUMANS** = compl
 - Friendly fire could follow a host from Team Deathmatch into Squad Skirmish, where its switch is hidden (RC8).
 - The match server's socket library had a known denial-of-service hole (RC19).
 - The intermittent "second match freezes" CI failure (FC-6) came from the test's own debug call, not the game (RC20).
+- A crate could fall on a mission's objective and silently block it for minutes (RC22); two bosses punched faster than anyone can react (RC24); Ebute Metta's countdown ran to the wrong moment (RC25).
 - Quick Match was stamped as paying XP by one branch and refused by another (RC4); private wins paid the wrong rate (RC5).
 
 ## 4. Release and rollback
@@ -62,7 +63,8 @@ Nothing here is public. The public site is built only from `claude/wahala-stitch
 ## 5. Known open points
 
 - A new arena's first frame blocks for a few seconds on slow graphics hardware while its shaders are built. The loading screen is up, but it freezes.
-- Boss fairness for a person is open: only Oshodi's boss winds up visibly before his close attack; the Ebute Metta boss's shove lands after 4 ticks (67 ms). Measured, not changed (`docs/CAMPAIGN_ACCEPTANCE_PLAN.md` section 5).
-- Story gaps left for the founder: the Landlord is not in the prologue although the story plan puts him there, and Bayo appears without an introduction.
+- Ebute Metta on Hard still beats the human-like script in about half its attempts, mostly with the script's own generators. The unreadable punch and the missing timer are fixed (RC24, RC25); whether the rest is fun needs a person.
+- Three story lines (the Landlord and Bayo, RC23) are provisional and await the founder's reading.
+- **Audio rights:** no shipped audio file has licence evidence in the repository. The Pixabay tracks need a dated licence copy and a per-track certificate; the originals rest on the founder's authorisation (AU5, not a legal clearance); the voice clips have no written rights decision; `pixabay_496406` was never supplied. Any group can be left out of a build (`docs/AUDIO_CLEARANCE.md`).
 - Capacity is unknown: no rented server has been measured, and simulated clients on a shared container are not evidence.
 - No person has played this build. No physical phone has run it.

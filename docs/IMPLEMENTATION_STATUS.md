@@ -2,11 +2,12 @@
 
 _Last updated at the end of the autonomous Phase 1 build session. Everything below was verified by the commands listed under "Verification". Nothing is claimed that was not run._
 
-## Release candidate (branch `claude/modest-gates-2s0rqu`, docs/RELEASE_CANDIDATE.md, decisions RC1-RC14 in the section "Release candidate integration")
+## Release candidate (branch `claude/modest-gates-2s0rqu`, docs/RELEASE_CANDIDATE.md, decisions RC1-RC26 in the section "Release candidate integration")
 
 - Production plus the hosted beta, Career Stage B, team modes, hazard polish, loadouts and UI refinement on one branch. **Not merged into the publishing branch, not deployed.** The feature matrix, evidence, release and rollback steps are in `docs/RELEASE_CANDIDATE.md`.
 - New on this branch: Squad Skirmish and Hold the Junction as normal modes offline and in private rooms, the `RUMBLE_TEAM_LOCKOUT` flag, guest recovery codes, loadouts saved to the account with six outfit looks that other players see, tester feedback and stricter evidence rules in the Test Centre, the 21-mission campaign chain, and the hosted page fix.
-- **Open:** no person and no physical phone has played this build; no rented server has been measured; FC-6 (`e2e/audio.spec.ts`) is unexplained.
+- **Open:** no person and no physical phone has played this build; no rented server has been measured; audio rights are unproven (`docs/AUDIO_CLEARANCE.md`).
+- Final stabilisation: FC-6 closed (a test-tool defect, RC20), a crate could block a campaign objective (RC22), readable punches for two bosses (RC24), the Ebute Metta rail timer (RC25), the Landlord and Bayo introduced (RC23), the audio clearance record (RC26).
 
 ## Team-combat experiment, round 2: same-target lockout A / B / C + phone preview (same branch, docs/TEAM_LOCKOUT_EXPERIMENT.md, decisions TL1-TL7)
 
