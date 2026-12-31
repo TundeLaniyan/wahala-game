@@ -272,13 +272,22 @@ export class OverlayViews implements View {
       this.rings.push({ x, z, color: 0xffd23a, intensity: 0.5 + 0.5 * k, scale: 1.9 - k * 1.3 });
     }
 
-    // --- every live floor trap keeps a pulsing amber ring so it never reads as an ordinary oil stain
+    // --- every live floor trap keeps a pulsing ring so it never reads as an ordinary stain: violet for oil and orange for a pothole,
+    // the same colours the endgame trap warning uses, so the two traps tell apart before anyone steps on one. The ring is a
+    // thin hint now; the slick / hole art itself (TrapViews) carries the read.
     for (const key in state.floorHazards) {
       const i = Number(key);
       const x = wx(i % state.width);
       const z = wz(Math.floor(i / state.width));
       const pulse = 0.5 + 0.5 * Math.sin(time * 5 + i);
-      this.rings.push({ x, z, color: 0xff8a1a, intensity: 0.32 + 0.22 * pulse, scale: 1.02 + 0.06 * pulse });
+      const oil = state.floorHazards[i] === 'oil';
+      this.rings.push({
+        x,
+        z,
+        color: oil ? 0xb04cff : 0xff8a1a,
+        intensity: 0.26 + 0.2 * pulse,
+        scale: 1.02 + 0.06 * pulse,
+      });
     }
 
     // --- spectator throws
@@ -338,22 +347,31 @@ export class OverlayViews implements View {
       }
     }
 
-    // --- Training Academy "go here" markers: a calm green tile with a ring breathing in and out
+    // --- Training Academy "go here" markers: a bright green tile, a ring breathing in and out and a ripple spreading out
+    // from it. On a phone one tile is only about 18 px, so the tile fill is strong and the ripple is what the eye catches.
     for (const m of info.markers ?? []) {
       const pulse = 0.5 + 0.5 * Math.sin(time * 4);
+      const ripple = (time * 0.9) % 1;
       this.fill.push({
         x: wx(m.x),
         z: wz(m.y),
         color: 0x3dff8a,
-        intensity: 0.22 + 0.14 * pulse,
-        scale: 0.92,
+        intensity: 0.38 + 0.22 * pulse,
+        scale: 0.96,
       });
       this.rings.push({
         x: wx(m.x),
         z: wz(m.y),
         color: 0x9dffc4,
-        intensity: 0.7 + 0.3 * pulse,
+        intensity: 0.85 + 0.15 * pulse,
         scale: 0.85 + 0.2 * pulse,
+      });
+      this.rings.push({
+        x: wx(m.x),
+        z: wz(m.y),
+        color: 0x3dff8a,
+        intensity: 0.75 * (1 - ripple),
+        scale: 1 + 0.9 * ripple,
       });
     }
 

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { MISSION_IDS, tuningFor } from '../src/sim';
 import type { DistrictMissionId } from '../src/sim';
 import { runBossFight } from '../scripts/lib/bossFight';
+import { runBossMeasure } from '../scripts/lib/bossHuman';
 
 // ------------------------------------------------------------------ real fights (the boss and crew bots)
 
@@ -58,11 +59,13 @@ describe('scripted fights against the real boss and crew bots (Normal)', () => {
 });
 
 describe('Easy is approachable, Hard costs more (measured, Ebute-Metta)', () => {
+  // played by the scripted player held to a person's reactions since RC25: with the rail timer on screen the reference
+  // agent (no reaction delay) wins every level almost untouched, so it no longer tells the levels apart
   it('the same plan and seeds: Easy wins without a life lost, Hard loses lives', () => {
     const lives = (level: 'easy' | 'hard'): { lives: number; won: number } =>
       [101, 118]
-        .map((seed) => runBossFight({ id: 'ebuteMetta', level, strategy: 'generator', seed }))
-        .reduce((a, r) => ({ lives: a.lives + r.livesUsed, won: a.won + (r.result === 'won' ? 1 : 0) }), {
+        .map((seed) => runBossMeasure({ id: 'ebuteMetta', level, seed }))
+        .reduce((a, r) => ({ lives: a.lives + r.deaths, won: a.won + (r.result === 'won' ? 1 : 0) }), {
           lives: 0,
           won: 0,
         });

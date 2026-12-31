@@ -30,6 +30,7 @@ export {
   STANDARD_ARENA_IDS,
   getArena,
 } from './arenas';
+export type { CombatProfile, FormatState, JunctionState, TeamFormat } from './types';
 export type {
   ArenaDef,
   ArenaInfo,
@@ -136,6 +137,7 @@ export {
   RUMBLE_MODES,
   TEAM_NAMES,
   TIMED_MINUTES,
+  activeFormat,
   assignTeams,
   blastConfig,
   isRespawnMode,
@@ -144,6 +146,26 @@ export {
   teamHome,
 } from './modes';
 export { isSpawnProtected } from './systems/respawn';
+export {
+  ALL_COMBAT_PROFILE_IDS,
+  COMBAT_PROFILES,
+  COMBAT_PROFILE_IDS,
+  JUNCTION_RULES,
+  LOCKOUT_KINDS,
+  TEAM_FORMATS,
+  TEAM_MODE_PROFILE,
+  junctionZone,
+  parseCombatProfile,
+  setCombatProfile,
+  planFormat,
+  profileApplies,
+  profileLayer,
+  walkDistances,
+  zoneAnchor,
+} from './teamExperiment';
+export type { CombatProfileDef, FormatPlan, LockoutKind, Rect, TeamFormatDef } from './teamExperiment';
+export { holderOf, inJunctionZone } from './systems/junction';
+export { scaledRecovery } from './systems/skills';
 export { canThrow, laneStep, spectatorLane, spectatorLanding, validLanding } from './systems/spectators';
 export type { LaneTile, SpectatorView } from './systems/spectators';
 export * from './mission';
@@ -210,6 +232,17 @@ export {
   setCombatLabLevel,
 } from './systems/combatLab';
 export type { CombatLabStats } from './types';
+// the experimental generator arsenal (local-only comparison tool, docs/CAREER_ARSENAL_STAGE_A.md)
+export {
+  ARSENAL,
+  ARSENAL_KINDS,
+  arsenalFuseTicks,
+  arsenalRange,
+  arsenalSpecOf,
+  isArsenalKind,
+} from './data/arsenal';
+export type { ArsenalKind, ArsenalSpec } from './data/arsenal';
+export { arsenalAllowed, generatorFuseTotal, setSeatArsenal } from './systems/arsenal';
 // the Sudden Death test match (temporary playtest tool, decisions SD-T)
 export {
   SUDDEN_DEATH_TEST_ARENA,

@@ -1,6 +1,6 @@
 /**
- * The founder-approved audio release as shipped (decision AU4): every arena id the game can start maps to the intended
- * soundtrack or a documented fallback, each Rumble arena's Sudden Death loop takes over reliably on its own tempo, the
+ * The one final soundtrack as shipped (decisions AU4, RC29): every arena id the game can start maps to the intended
+ * original song, each Rumble arena's Sudden Death loop takes over reliably on its own tempo, the
  * menu / boss / result music is wired, and the files named by the manifest exist. Runs the REAL public/audio manifest
  * through the real player with fake media.
  */
@@ -31,6 +31,40 @@ const DISTRICT: Record<string, string> = {
   rumbleLagosIsland: 'lagosisland',
   rumbleLekki: 'lekki',
 };
+/** The song of every other board, written out here on purpose (independently of the manifest): arena -> [family, opening]. */
+const BOARDS: Record<string, [family: string, opens: 'c' | 'd']> = {
+  danfoBusPark: ['ojuelegba', 'c'],
+  balogunMarket: ['lagosisland', 'c'],
+  lekkiRoadworks: ['lekki', 'c'],
+  oshodiInterchange: ['oshodi', 'c'],
+  ajegunleBackstreets: ['mushin', 'd'],
+  lagoonJetty: ['lagosisland', 'd'],
+  surulerePowerYard: ['mushin', 'c'],
+  yabaAfterDark: ['fadeyi', 'c'],
+  thirdMainland: ['ebute', 'c'],
+  raidWarehouseDispatchDepot: ['oshodi', 'c'],
+  raidPartsStoreroom: ['mushin', 'c'],
+  raidJunctionToolShed: ['fadeyi', 'c'],
+  raidRailYardGoods: ['ebute', 'c'],
+  raidRecordsVault: ['lagosisland', 'c'],
+  raidStandbyPlant: ['lekki', 'c'],
+  campaignOshodiOrita: ['oshodi', 'c'],
+  campaignOshodiRailside: ['oshodi', 'd'],
+  campaignFadeyiTollCorridor: ['fadeyi', 'c'],
+  campaignFadeyiSideRoutes: ['fadeyi', 'd'],
+  campaignMushinPartsRow: ['mushin', 'c'],
+  campaignMushinMarketHall: ['mushin', 'd'],
+  campaignLekkiEstateGate: ['lekki', 'c'],
+  campaignLekkiInnerEstate: ['lekki', 'd'],
+  campaignOjuelegbaSouthStreets: ['ojuelegba', 'c'],
+  campaignOjuelegbaBusInterchange: ['ojuelegba', 'd'],
+  campaignEbuteFreightYard: ['ebute', 'c'],
+  campaignLagosLedgerLanes: ['lagosisland', 'c'],
+  campaignLagosPressYards: ['lagosisland', 'd'],
+};
+/** Boards for testing only: the default pool of all seven songs. */
+const POOL_BOARDS = ['mobileTest13x9', 'mobileTest15x9'];
+const ALL_BOARDS = [...Object.keys(ARENAS), ...Object.keys(RAID_ARENAS), ...Object.keys(CAMPAIGN_ARENAS)];
 const trackById = (id: string) => manifest.tracks.find((t) => t.id === id)!;
 
 describe('every arena id has a documented soundtrack', () => {
@@ -55,31 +89,44 @@ describe('every arena id has a documented soundtrack', () => {
     expect(files.size).toBe(7);
   });
 
-  it('every other arena the game can start plays its founder-assigned Pixabay song or the default pool; none is silent', () => {
-    const rumble = new Set(RUMBLE_ARENA_IDS);
-    const others = [
-      ...Object.keys(ARENAS).filter((a) => !rumble.has(a)),
-      ...Object.keys(RAID_ARENAS),
-      ...Object.keys(CAMPAIGN_ARENAS),
-    ];
-    expect(others.length).toBeGreaterThan(9);
-    for (const a of others) {
-      const pl = manifest.playlists.arenas[a];
-      if (STANDARD_ARENA_IDS.includes(a)) {
-        // the nine standard arenas keep their founder-assigned Pixabay signature (decision N12)
-        expect(pl?.signature, a).toMatch(/^pixabay_/);
-      } else {
-        // experimental, raid and campaign boards have no assignment: the default (all Pixabay) pool, documented in docs/AUDIO_RELEASE.md
-        expect(pl, a).toBeUndefined();
-      }
-    }
-    expect(manifest.playlists.default.length).toBeGreaterThanOrEqual(5);
-    for (const id of manifest.playlists.default) expect(id).toMatch(/^pixabay_/);
+  it('every other board plays the song of its place; only the test boards use the pool; no board is unlisted', () => {
+    expect([...ALL_BOARDS].sort()).toEqual(
+      [...Object.keys(DISTRICT), ...Object.keys(BOARDS), ...POOL_BOARDS].sort(),
+    );
+    for (const id of STANDARD_ARENA_IDS) expect(BOARDS[id], id).toBeDefined();
+    for (const [arena, [family, opens]] of Object.entries(BOARDS))
+      expect(manifest.playlists.arenas[arena], arena).toEqual({
+        tracks: [`dist_${family}_${opens}`, `dist_${family}_${opens === 'c' ? 'd' : 'c'}`],
+        start: `dist_${family}_${opens}`,
+        signature: null,
+        fallback: [],
+      });
+    for (const a of POOL_BOARDS) expect(manifest.playlists.arenas[a], a).toBeUndefined();
+    expect(Object.keys(manifest.playlists.arenas)).toHaveLength(35);
+    expect(manifest.playlists.default).toEqual(Object.values(DISTRICT).map((f) => `dist_${f}_a`));
   });
 
-  it('the district songs never play on a non-Rumble arena (no lnds_rumble or generic mix anywhere)', () => {
+  it('all seven songs are heard on the nine standard arenas; two that share a song open it at different places', () => {
+    const standard = STANDARD_ARENA_IDS.map((a) => manifest.playlists.arenas[a]!.start!);
+    expect(new Set(standard.map((id) => trackById(id).family)).size).toBe(7);
+    expect(new Set(standard).size).toBe(9);
+    // the four start points of one song are really different places, inside the file, on a bar line
+    for (const family of Object.values(DISTRICT)) {
+      const at = ['a', 'b', 'c', 'd'].map((x) => trackById(`dist_${family}_${x}`));
+      expect(new Set(at.map((t) => t.startAt)).size, family).toBe(4);
+      expect(new Set(at.map((t) => t.file)).size, family).toBe(1);
+      for (const t of at) {
+        const bars = (t.startAt! - t.grid!.first) / (240 / t.grid!.bpm);
+        expect(Math.abs(bars - Math.round(bars)), t.id).toBeLessThan(0.01);
+      }
+    }
+  });
+
+  it('the menu theme and the boss music are Lagos No Dey Sleep and are never arena music', () => {
+    expect(manifest.menu).toEqual(['lnds_menu']);
+    expect(manifest.variants?.boss).toEqual(['lnds_boss_1', 'lnds_boss_2', 'lnds_boss_3']);
     const ids = Object.values(manifest.playlists.arenas).flatMap((p) => p.tracks ?? []);
-    expect(ids.filter((i) => /^lnds_/.test(i))).toEqual([]);
+    expect([...ids, ...manifest.playlists.default].filter((i) => /^lnds_/.test(i))).toEqual([]);
     expect(manifest.tracks.some((t) => t.id === 'lnds_rumble')).toBe(false);
   });
 });
@@ -139,13 +186,34 @@ describe('the shipped player behaviour', () => {
     }
   });
 
-  it('Sudden Death on a Pixabay arena changes nothing (those songs have no loop of their own)', async () => {
+  it('every board the game can start opens its song and loops it: no silence on any arena, raid or campaign board', async () => {
     const r = await rig();
-    r.player.startMatch('danfoBusPark');
-    const t = r.player.status().track;
-    expect(t).toBe('pixabay_504898');
+    for (const arena of ALL_BOARDS) {
+      r.player.startMatch(arena);
+      const id = r.player.status().track;
+      expect(id, arena).not.toBeNull();
+      const want = BOARDS[arena] ? `dist_${BOARDS[arena][0]}_${BOARDS[arena][1]}` : null;
+      if (want) expect(id, arena).toBe(want);
+      const t = trackById(id!);
+      const e = el(r, t.file);
+      expect(e.loop, arena).toBe(true); // a match longer than the song goes round again
+      e.emit('playing');
+      expect(e.currentTime, arena).toBeCloseTo(t.startAt ?? 0, 3);
+      r.player.setScene('menu');
+      await vi.advanceTimersByTimeAsync(5000);
+    }
+  });
+
+  it('a standard arena alternates its two openings and has its own Sudden Death loop ready', async () => {
+    const r = await rig();
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      r.player.startMatch('danfoBusPark');
+      seen.push(r.player.status().track!);
+    }
+    expect(seen).toEqual(['dist_ojuelegba_c', 'dist_ojuelegba_d', 'dist_ojuelegba_c', 'dist_ojuelegba_d']);
     r.player.setVariant('suddenDeath');
-    expect(r.player.status().track).toBe(t);
+    expect(r.player.status().track).toBe('dist_ojuelegba_sd');
   });
 
   it('boss levels 1 to 3 play the Lagos No Dey Sleep boss music on any arena and return to the arena song', async () => {
@@ -156,7 +224,7 @@ describe('the shipped player behaviour', () => {
       expect(r.player.status().track).toBe(`lnds_boss_${i + 1}`);
     }
     r.player.setVariant('normal');
-    expect(r.player.status().track).toBe('pixabay_504898');
+    expect(r.player.status().track).toMatch(/^dist_ojuelegba_[cd]$/);
   });
 
   it('the main menu plays the Lagos No Dey Sleep instrumental', async () => {
@@ -165,18 +233,19 @@ describe('the shipped player behaviour', () => {
     expect(r.player.status().track).toBe('lnds_menu');
   });
 
-  it('with a district file missing the arena falls back to its earlier Pixabay song, never silence', async () => {
-    const r = await rig((f) => !f.startsWith('dist_'));
-    r.player.startMatch('rumbleLekki');
-    expect(r.player.status().track).toBe('pixabay_623364');
-    r.player.setVariant('suddenDeath'); // no loop file: the fallback keeps playing
-    expect(r.player.status().track).toBe('pixabay_623364');
-    const m = await rig((f) => !f.startsWith('dist_'));
-    m.player.startMatch('rumbleMushin'); // no earlier song: the default pool
-    expect(m.player.status().track).toMatch(/^pixabay_/);
+  it('with its own song missing an arena plays another original song; without its Sudden Death loop the song carries on', async () => {
+    const r = await rig((f) => !f.startsWith('dist_lekki'));
+    for (const arena of ['rumbleLekki', 'lekkiRoadworks', 'raidStandbyPlant', 'campaignLekkiEstateGate']) {
+      r.player.startMatch(arena);
+      expect(r.player.status().track, arena).toMatch(/^dist_(?!lekki)[a-z]+_a$/);
+    }
+    const m = await rig((f) => f !== 'dist_lekki_sd.mp3');
+    m.player.startMatch('rumbleLekki');
+    m.player.setVariant('suddenDeath');
+    expect(m.player.status().track).toBe('dist_lekki_a');
   });
 
-  it('lazy: loading opens only the menu theme; no district, boss or Pixabay stream exists before a match asks', async () => {
+  it('lazy: loading opens only the menu theme; no district or boss stream exists before a match asks', async () => {
     const r = await rig();
     expect(r.media.sounding().map((e) => e.src.split('/').pop())).toEqual(['lnds_menu.mp3']);
   });
@@ -210,6 +279,8 @@ describe('the shipped player behaviour', () => {
     expect(srcs().some((u) => u.endsWith('lite/dist_oshodi_sd.mp3'))).toBe(true);
     player.setVariant('boss2');
     expect(srcs().some((u) => u.endsWith('lite/lnds_boss_2.mp3'))).toBe(true);
-    expect(srcs().filter((u) => /music\/(?!lite\/)(dist|lnds)_/.test(u))).toEqual([]);
+    for (const arena of ALL_BOARDS) player.startMatch(arena);
+    expect(srcs().filter((u) => !u.includes('/music/lite/'))).toEqual([]);
+    for (const t of manifest.tracks) expect(t.lite, t.id).toBe(`lite/${t.file}`);
   });
 });

@@ -1,0 +1,29 @@
+
+WAHALA! private test: status
+  address   https://rapid-fox-lagos-demo.trycloudflare.com
+  running since 2026-11-28T16:40:27.989Z
+  Cloudflare email check: on
+
+Services:
+  backup    running
+  db        running (healthy)
+  edge      running (healthy)
+  migrate   exited
+  monitor   running
+  platform  running (healthy)
+  rumble    running (healthy)
+
+Match server:
+  rooms open 0, matches playing 0 (limit 2), people connected 0
+  capacity: {"rooms":0,"playingRooms":0,"costInUse":0,"cpuBudget":70,"waitingToStart":0,"connections":0,"trackedKeys":16,"refused":{"guest_create":1}}
+
+Accounts and results:
+  3 players, 3 active sessions, 2 finished matches recorded
+
+Entrance, last 30 minutes:
+  801 requests; page_or_ws 358, matchmake 29, enter 6, metrics 2, platform_api 193, static 213
+  refused: 48 without an access link (403), 1 wrong address (421), 36 too many requests (429), 13 not found (404); server errors 0
+  live game connections (WebSocket upgrades) accepted: 8
+
+More detail:  npm run beta:tunnel:logs -- rumble     (also: edge, platform, db)
+

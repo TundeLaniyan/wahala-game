@@ -3,6 +3,7 @@
  * engine bed of vehicles that are driving. Derived purely from GameState each update; the
  * LoopSet creates, retunes and fades the actual looping voices.
  */
+import { generatorFuseTotal } from '../sim';
 import type { GameState, VehicleKind } from '../sim';
 import type { LoopSet } from './loops';
 
@@ -30,13 +31,12 @@ export function updateStateLoops(
   panFor: (x: number) => number,
 ): void {
   loops.begin();
-  const fuse = state.config.generator.fuseTicks;
 
   const burning = state.generators
     .filter((g) => g.mode === 'timed' && g.timer > 0)
     .sort((a, b) => a.timer - b.timer);
   burning.slice(0, MAX_GEN_RUN).forEach((g, rank) => {
-    const u = 1 - Math.min(1, g.timer / fuse);
+    const u = 1 - Math.min(1, g.timer / generatorFuseTotal(g, state.config.generator));
     const near = RANK[rank]! * falloff(state, g.x, g.y);
     const pan = panFor(g.x);
     loops.set(`gen:${g.id}:run`, 'gen_run_loop', {

@@ -22,7 +22,7 @@ export function scopeDigest(id: MissionId, level: CampaignLevel, seed = 101, max
     id,
     level,
     seed,
-    human: BOSS_HUMAN,
+    human: { ...BOSS_HUMAN, asRecorded: true }, // the player the pins were recorded with
     maxSec,
     onTick: (s) => {
       for (const p of s.players) {

@@ -25,6 +25,9 @@ export const BROKER: BrokerDef = {
 
 const broker = (text: string): StoryLine => ({ speaker: 'THE CHAIRMAN', text, fromBroker: true });
 
+/** A line awaiting founder review: the Ojuelegba finale milestone's (decision FN8) and the prologue's two (RC23). */
+const provisional = (speaker: string, text: string): StoryLine => ({ speaker, text, provisional: true });
+
 export const PROLOGUE: StoryLine[] = [
   {
     speaker: 'NARRATOR',
@@ -40,8 +43,15 @@ export const PROLOGUE: StoryLine[] = [
   },
   {
     speaker: 'NARRATOR',
-    text: 'Behind it all runs a quiet network the street calls the Ring: park dispatch, parts supply, junction passage, rail timetables, the paperwork, the standby power. Each link has a man who thinks he is untouchable.',
+    text: 'Behind it all runs a quiet network the street calls the Ring: park dispatch, parts supply, junction passage, rail timetables, the paperwork, the standby power. Each link has a keeper who thinks they are untouchable.',
   },
+  // LOCKED (docs/STORY_BIBLE.md 4 and 11): the final enforcer is introduced here, and Mama Put's regular Bayo before he
+  // ever speaks (`ojuelegba.junction`); provisional wording, nothing about his secret or his promise is told yet
+  provisional(
+    'MAMA PUT',
+    'The one wey chain our corner, dem dey call am the Landlord. He get padlock for every road, and danfo inside him impound.',
+  ),
+  provisional('MAMA PUT', 'Even Bayo, my customer wey sabi everybody, go quiet when I call that name.'),
   {
     speaker: 'UNKNOWN NUMBER',
     text: 'I hear you have been asking questions at the Stadium Road junction. Questions are cheap, small one. Light is expensive.',
@@ -56,9 +66,6 @@ export const PROLOGUE: StoryLine[] = [
     text: 'Six districts. Six keepers. One Ring. Pick your fighter. This is Wahala.',
   },
 ];
-
-/** A line written for the Ojuelegba finale milestone (provisional, decision FN8). */
-const provisional = (speaker: string, text: string): StoryLine => ({ speaker, text, provisional: true });
 
 /**
  * The finale scene, played after the Ojuelegba finale's boss falls (decision FN9). Before the finale chapter existed it

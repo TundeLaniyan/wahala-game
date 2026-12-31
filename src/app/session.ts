@@ -8,7 +8,14 @@ import { createBot } from '../ai';
 import { createAudio } from '../audio';
 import type { SpokenTrace } from '../audio';
 import { InputManager, inputTrace } from '../input';
-import { GameRenderer, assets, isQualitySetting, renderCastPortraits, resolveShakeMode } from '../render';
+import {
+  GameRenderer,
+  assets,
+  isQualitySetting,
+  renderCastPortraits,
+  renderLookPreview,
+  resolveShakeMode,
+} from '../render';
 import type { QualityEvent } from '../render';
 import { registerBusts } from '../assets/portraits';
 import { browserStore } from '../campaign';
@@ -17,9 +24,11 @@ import { flags } from '../platform';
 import { installViewportGuard, rootRect } from '../platform/viewport';
 import type { ViewportGuard } from '../platform/viewport';
 import type {
+  ArsenalKind,
   CampaignLevel,
   CharacterId,
   CombatLabLevel,
+  CombatProfile,
   Difficulty,
   GameState,
   MissionModifierId,
@@ -31,7 +40,8 @@ import { AttractController } from './AttractController';
 import { CampaignController } from './campaign';
 import { MatchController } from './MatchController';
 import type { ScenarioDirector } from './MatchController';
-import type { MatchVariant } from './names';
+import type { MatchExperiment, MatchVariant } from './names';
+import { loadNoteFor } from './rumbleModes';
 import type { RemoteMatchDriver } from './remoteMatch';
 import { matchArenaId } from './names';
 import { TutorialController } from './TutorialController';
@@ -40,6 +50,8 @@ import type { MenuScreen, MenuState } from './menu';
 import { routeMenuNav } from './menuNav';
 import { NULL_AUDIO } from './ports';
 import type { AudioPort, MissionHost } from './ports';
+import { arsenalEnabled } from './arsenalFlag';
+import { activeLoadout, effectiveGenerator, effectiveLook } from './loadouts';
 import { dataSaverActive, sanitizeSettings, saveSettings } from './settings';
 import {
   parseQuickPlanOverride,
@@ -293,6 +305,7 @@ export function mount(canvas: HTMLCanvasElement): () => void {
       quality: settings.quality,
       onQualityChange,
       cameraMode: cameraOverride,
+      localLook: equippedLook,
       onContextLost: () =>
         patch({
           fatal:
@@ -578,10 +591,20 @@ function quickSeed(): number {
 let warmingArena: () => string | null = () => null;
 
 /** Everything the UI can ask the game to do. */
+const lookPreviews = new Map<string, string>();
+
+/** The look the player wears: the loadout in use, only while the account says they own it (cosmetic). */
+const equippedLook = (): string | null => {
+  const s = useGameStore.getState();
+  const look = effectiveLook(s.loadouts.draft, s.looks.owned);
+  return look === 'default' ? null : look;
+};
+
 export const commands = {
   /**
    * Home, QUICK START: one tap, an offline City Rumble match drawn at random (decision QS1): one of the seven stages,
-   * Free-for-All or Team Deathmatch, 24 or 32 fighters, Standard bots, three minutes. The draw is made here, once; the
+   * Free-for-All, 24 or 32 fighters, Standard bots, three minutes. Team Deathmatch is switched off for now (UR9, until
+   * Squad Skirmish is approved: `QUICK_TEAM_ENABLED`). The draw is made here, once; the
    * loading screen, the match and a retry all use it. The saved match, audio, controls and graphics preferences stay as they were.
    */
   startQuickMatch(
@@ -599,7 +622,7 @@ export const commands = {
     }
   },
   /** `variant`: a temporary local test match (the Sudden Death test, decisions SD-T); omitted for every ordinary start. */
-  start(variant?: MatchVariant): void {
+  start(variant?: MatchVariant, experiment?: MatchExperiment): void {
     if (loader.busy) return; // a start is already on its way: a second tap starts nothing
     if (!quickStarting) endQuickMatch(); // an ordinary start plays the player's own settings
     // a match must always be able to start: repair anything an old save could hold first
@@ -615,14 +638,27 @@ export const commands = {
     const seed = Number(new URLSearchParams(location.search).get('seed'));
     testCameraView(variant !== undefined);
     const settings = useGameStore.getState().settings;
+    patch({ loadNote: variant || experiment ? null : loadNoteFor(settings) });
+    // experimental generator arsenal: the active loadout's generator, only while the page enables it (else always standard)
+    const book = useGameStore.getState().loadouts.book;
+    const gen = effectiveGenerator(activeLoadout(book), arsenalEnabled());
+    controller?.setArsenalStart(gen, useGameStore.getState().arsenalLab.bots);
     loadMatch(
       'match',
-      () => controller?.start(settings, Number.isFinite(seed) && seed > 0 ? seed : undefined, variant),
+      () =>
+        controller?.start(
+          settings,
+          Number.isFinite(seed) && seed > 0 ? seed : undefined,
+          variant,
+          experiment,
+        ),
       () => commands.toTitle(),
       // the Sudden Death test plays its own arena: load everything for it
-      variant ? null : matchArenaId(settings),
+      variant ? null : (experiment?.arenaId ?? matchArenaId(settings)),
     );
   },
+  /** Test Lab only: switch the running local team-combat experiment to recovery A / B / C between ticks. */
+  setCombatProfile: (profile: CombatProfile): boolean => controller?.setCombatProfile(profile) ?? false,
   /** The temporary Sudden Death test match: one human, three bots, straight into the sudden-death round. */
   startSuddenDeathTest(): void {
     commands.start('suddenDeathTest');
@@ -657,6 +693,7 @@ export const commands = {
    */
   startRemote(driver: RemoteMatchDriver, onExit?: () => void): void {
     const arena = driver.state()?.arenaId ?? null;
+    patch({ loadNote: null }); // the offline setup says nothing about a server's match
     loadMatch(
       'match',
       () => controller?.startRemote(driver, onExit ?? null),
@@ -665,6 +702,16 @@ export const commands = {
     );
   },
   /** Starts loading an arena's 3D models now (the online room does it when the lobby names the arena). A no-op when loaded. */
+  /** A picture of one fighter wearing a look (Fighter Builder preview), rendered once and kept. */
+  lookPreview(fighter: CharacterId, look: string): string | null {
+    const key = `${fighter}:${look}`;
+    let url = lookPreviews.get(key);
+    if (url === undefined) {
+      url = renderLookPreview(fighter, look) ?? '';
+      if (url) lookPreviews.set(key, url);
+    }
+    return url || null;
+  },
   prefetchModels(arenaId: string): void {
     const ids = arenaModels(arenaId);
     if (ids) void assets.load(ids);
@@ -820,6 +867,13 @@ export const commands = {
     audio.playUi('click');
     patch({ combatLab: level });
   },
+  /** Experimental generator arsenal (pause-menu lab): available only when the page enables it AND the match is local. */
+  arsenalAvailable: (): boolean => arsenalEnabled() && (controller?.arsenalAvailable() ?? false),
+  setArsenal(mine: ArsenalKind, bots: boolean): void {
+    if (!arsenalEnabled() || !controller?.setArsenal(mine, bots)) return;
+    audio.playUi('click');
+    patch({ arsenalLab: { mine, bots: mine === 'standard' ? false : bots } });
+  },
   resume: (): void => controller?.setPaused(false),
   skipToResults: (): void => controller?.skipToResults(),
   /** City Rumble spectator: watch the next (1) or previous (-1) survivor. */
@@ -873,6 +927,14 @@ export const commands = {
   tutorialPrev: (): void => tutorial?.prev(),
   tutorialPause: (): void => tutorial?.togglePause(),
   tutorialCharacter: (c: CharacterId): void => tutorial?.setCharacter(c),
+  /**
+   * Learn to Play -> a first match (the PLAY A MATCH off-ramp after the lesson flagged `readyAfter`): leaves the lesson and
+   * starts the same offline City Rumble draw as Home's QUICK START. Nothing is saved or changed by the lesson.
+   */
+  playFirstMatch(): void {
+    commands.exitTutorial();
+    commands.startQuickMatch();
+  },
   exitTutorial(): void {
     audio.playUi('back');
     renderer?.setCameraView(useGameStore.getState().settings.cameraView);
@@ -1051,7 +1113,10 @@ function exposeDebugHandle(): void {
     stepTicks: (n: number) => {
       for (let i = 0; i < n; i++) controller?.stepOnce();
     },
-    /** Like stepTicks, but every tick's events reach the renderer, audio and HUD as in real play. */
-    advance: (n: number) => controller?.debugAdvance(n),
+    /**
+     * Like stepTicks, but every tick's events reach the renderer, audio and HUD as in real play. Draws every tick, or only
+     * the last one with `drawLastOnly` (needed for long runs, see `debugAdvance`).
+     */
+    advance: (n: number, drawLastOnly?: boolean) => controller?.debugAdvance(n, drawLastOnly),
   };
 }

@@ -16,14 +16,14 @@
 import type { Rand } from './rng';
 
 export interface MusicTrack {
-  /** `[A-Za-z0-9_-]+`, e.g. `pixabay_569473`. */
+  /** `[A-Za-z0-9_-]+`, e.g. `dist_oshodi_a`. */
   id: string;
   title: string;
   /** Author as credited on the source page (null while unknown). */
   artist: string | null;
   /** Source page the file came from. */
   source: string;
-  /** Licence name, e.g. "Pixabay Content License". Tracks without one are ignored. */
+  /** Licence or rights note. Tracks without one are ignored. */
   licence: string;
   licenceUrl?: string;
   /** File name inside public/audio/music/ (no folders). */
@@ -75,7 +75,7 @@ export interface ArenaPlaylist {
   start?: string | null;
   /**
    * Tracks to use ONLY when none of the arena's own `tracks` is available (file missing or failed), before the
-   * manifest's default pool. Lets an arena keep its previous licensed song as a safety net behind a newer one.
+   * manifest's default pool. An empty list goes straight to the default pool; with no list at all the arena stays silent.
    */
   fallback?: string[];
 }

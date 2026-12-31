@@ -133,10 +133,36 @@ describe('FU2-B2: the other bosses replay the production fight bit for bit', () 
     'ojuelegba/normal': '891198cc',
     'ojuelegba/hard': '6e58f919',
   };
+  /**
+   * Decision RC24 gave Ebute Metta and the finale a readable punch on purpose. The fight is replayed with only that one
+   * recipe field taken out, so an unchanged digest proves the wind-up is the ONLY thing that changed in them.
+   */
+  function withoutReadablePunch<T>(id: MissionId, run: () => T): T {
+    const recipe = MISSION_DEFS[id].recipe;
+    const kept = recipe.meleeWindupTicks;
+    delete recipe.meleeWindupTicks;
+    try {
+      return run();
+    } finally {
+      if (kept) recipe.meleeWindupTicks = kept;
+    }
+  }
+
+  it('RC24: only Ebute Metta and the finale carry the readable punch, and it changes the real Ebute Metta fight', () => {
+    expect(OTHER.filter((id) => MISSION_DEFS[id].recipe.meleeWindupTicks)).toEqual([
+      'ebuteMetta',
+      'ojuelegba',
+    ]);
+    expect(scopeDigest('ebuteMetta', 'hard')).not.toBe(BEFORE_PI8['ebuteMetta/hard']);
+  }, 120_000);
+
   for (const level of ['normal', 'hard'] as CampaignLevel[])
     it(`${level}: every boss encounter but Oshodi equals the digest before PI8; Oshodi differs`, () => {
       for (const id of OTHER)
-        expect(scopeDigest(id, level), `${id} ${level}`).toBe(BEFORE_PI8[`${id}/${level}`]);
+        expect(
+          withoutReadablePunch(id, () => scopeDigest(id, level)),
+          `${id} ${level}`,
+        ).toBe(BEFORE_PI8[`${id}/${level}`]);
       expect(scopeDigest('oshodi', level), `oshodi ${level}`).not.toBe(BEFORE_PI8[`oshodi/${level}`]);
     }, 240_000);
 });

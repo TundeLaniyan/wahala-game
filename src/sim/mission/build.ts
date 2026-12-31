@@ -152,14 +152,14 @@ export function buildMissionGame(o: {
     };
   }
   const def = MISSION_DEFS[spec.id];
-  // a boss balance (decision BB2): the level's readable wind-up for every bot seat's close attack, in the match config so
+  // a boss balance (decision BB2; RC24 for two more bosses): the level's readable wind-up for every bot seat's close attack, in the match config so
   // the sim and the bots read the same number
-  const balance = def.recipe.balance;
+  const windup = def.recipe.balance?.meleeWindupTicks ?? def.recipe.meleeWindupTicks;
   const levelConfig = mergeLayers<GameConfig>(
     missionLevelLayer(o.level),
-    balance
+    windup
       ? ({
-          campaignTactics: { botMeleeWindupTicks: balance.meleeWindupTicks[o.level ?? 'normal'] },
+          campaignTactics: { botMeleeWindupTicks: windup[o.level ?? 'normal'] },
         } as DeepPartial<GameConfig>)
       : undefined,
   );

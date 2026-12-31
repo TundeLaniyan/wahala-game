@@ -276,6 +276,9 @@ describe('isolation', () => {
           // Hard run must equal the production recording once that one key is taken out
           const g = last as GameState;
           delete (g.config.campaignTactics!.classicRaid as { revealGraceTicks?: number }).revealGraceTicks;
+          // the team-combat experiment added `skills.recoveryScale` (1 = the shipped game, nothing reads it in a raid): the
+          // 18 characters it adds to the serialized config are the whole difference, so it is taken out the same way
+          delete (g.config.skills as { recoveryScale?: number }).recoveryScale;
           for (const m of Object.values(g.territory?.minds ?? {})) {
             delete m.facingSeen;
             delete m.graceUntil;

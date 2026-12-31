@@ -1,13 +1,15 @@
 import type { MatchLoadState } from './matchLoader';
 import { create } from 'zustand';
 import type { InputSourceName } from '../input';
-import type { CharacterId } from '../sim';
+import type { ArsenalKind, CharacterId } from '../sim';
 import type { CameraMode, QualityStatus, RenderStats } from '../render';
 import type { CampaignUi } from './campaignState';
 import type { HudSnapshot } from './hud';
 import type { KillFeed } from './killFeed';
 import { MENU_HOME } from './menu';
 import type { MenuState } from './menu';
+import { activeLoadout, hasSavedLoadouts, loadBook } from './loadouts';
+import type { FighterLoadout, LoadoutBook } from './loadouts';
 import { loadSettings } from './settings';
 import type { GameSettings } from './settings';
 import type { StreakRewardKind } from '../sim';
@@ -59,7 +61,7 @@ export interface TutorialView {
     tasks: { id: string; label: string; done: boolean }[];
     /** Index of the active task (== tasks.length once complete). */
     current: number;
-    /** The active task's instruction, with device tokens ({A}, {B}, {holdB}, {move}) still to fill in. */
+    /** The active task's instruction, with device tokens ({A}, {B}, {holdA}, {holdB}, {move}) still to fill in. */
     instruction: string;
     /** Controls the active task is about (legend / touch highlights). */
     controls: string[];
@@ -115,9 +117,16 @@ export interface UiState {
   /** 3D asset preload progress; null once finished or when not applicable. */
   loading: { done: number; total: number } | null;
   /** Bumped when the rendered 3D portraits become available so the UI re-reads them. */
+  /**
+   * Which outfit looks the player owns, as the account said it in this page visit (never stored). Offline and signed out:
+   * nothing is owned. `note` is the quiet line about syncing.
+   */
+  looks: { signedIn: boolean; owned: string[]; note: string | null };
   portraitsVersion: number;
   /** The compact line describing the Quick Start match on its loading screen (decision QS1); null for every other start. */
   quickSummary: string | null;
+  /** The loading screen's line for a Squad Skirmish / Hold the Junction start (its name and goal), else null. */
+  loadNote: string | null;
   /** Debug `?cam=stadium`: forces the stadium follow camera; null = chosen per arena. */
   cameraOverride: CameraMode | null;
   /** City Rumble: fast-forwarding to the results after the local player went out. */
@@ -130,6 +139,10 @@ export interface UiState {
   pauseSettings: boolean;
   /** Combat test lab level of the running local Rumble (0 = off); the pause menu's selection. */
   combatLab: 0 | 1 | 2 | 3 | 4;
+  /** The four saved loadouts and the working copy of the one being edited (app/loadouts.ts, app/loadoutActions.ts). */
+  loadouts: { book: LoadoutBook; draft: FighterLoadout };
+  /** Experimental generator arsenal of the running LOCAL match (pause-menu lab): your configuration and whether bots use it. */
+  arsenalLab: { mine: ArsenalKind; bots: boolean };
   /** The match loading screen (app/matchLoader.ts): null when no start is in progress. */
   matchLoad: MatchLoadState | null;
   /** Graphics quality in use (null until the renderer exists): the Settings screen shows it. */
@@ -138,10 +151,26 @@ export interface UiState {
   campaign: CampaignUi | null;
 }
 
+/**
+ * The start-up settings and loadouts. A returning player's last-used loadout decides the fighter (so Quick Match and Start
+ * use it); a player with no saved loadouts keeps the fighter they had (slot 1 starts as that fighter).
+ */
+function initialProfile(): { settings: GameSettings; loadouts: UiState['loadouts'] } {
+  const settings = loadSettings();
+  const book = loadBook(settings.character);
+  const draft = { ...activeLoadout(book) };
+  const restored = hasSavedLoadouts() && settings.character !== draft.fighter;
+  return {
+    settings: restored ? { ...settings, character: draft.fighter } : settings,
+    loadouts: { book, draft },
+  };
+}
+const initial = initialProfile();
+
 /** UI-facing state. The simulation state itself is deliberately NOT stored in React state. */
 export const useGameStore = create<UiState>(() => ({
   screen: 'title',
-  settings: loadSettings(),
+  settings: initial.settings,
   hud: null,
   paused: false,
   online: false,
@@ -159,14 +188,18 @@ export const useGameStore = create<UiState>(() => ({
   audioReady: false,
   fatal: null,
   loading: { done: 0, total: 1 },
+  looks: { signedIn: false, owned: [], note: null },
   portraitsVersion: 0,
   quickSummary: null,
+  loadNote: null,
   cameraOverride: null,
   skipping: false,
   tutorial: null,
   menu: MENU_HOME,
   pauseSettings: false,
   combatLab: 0,
+  loadouts: initial.loadouts,
+  arsenalLab: { mine: 'standard', bots: false },
   matchLoad: null,
   quality: null,
   campaign: null,

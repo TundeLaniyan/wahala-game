@@ -1,6 +1,6 @@
 /**
  * Generator tricks: the four contact abilities (no button: walk into a generator) and the Remote
- * Detonator (hold B). One contact ability at a time; the last one picked up replaces the previous one.
+ * Detonator (hold A or B). One contact ability at a time; the last one picked up replaces the previous one.
  */
 import { onEvent, survivedOwnBlast, failWhen, when, whiffedB, reach } from '../practice';
 import { bump, detonate, place, untilEvent, wait, walk } from '../script';
@@ -88,11 +88,11 @@ export const KICK: Lesson = {
 export const PUNCH: Lesson = {
   id: 'punch',
   course: 'tricks',
-  title: 'Punch (Mechanic Gloves)',
+  title: 'Mechanic Gloves: send it flying',
   summary: 'Knock a generator 3 tiles, over walls.',
-  objective: 'Swap your Boots for Mechanic Gloves and punch a generator over a crate.',
+  objective: 'Swap your Boots for Mechanic Gloves and knock a generator over a crate.',
   facts: [
-    'With Mechanic Gloves, walking into a generator punches it: it flies 3 tiles, over crates and pillars.',
+    "With Mechanic Gloves, walking into a generator knocks it away: it flies 3 tiles, over crates and pillars. (This is a pickup, not your fighter's Button B punch.)",
     'If the landing tile is taken it carries on to the next free tile.',
     'One contact ability at a time: the newest (Boots, Gloves, Kill Switch or Generator Pass) replaces the old one.',
   ],
@@ -106,7 +106,10 @@ export const PUNCH: Lesson = {
         crate(s, 7, 8);
       }),
     beats: [
-      { caption: 'Mechanic Gloves: walk into a generator to punch it.', acts: { 0: [walk('right', 1)] } },
+      {
+        caption: 'Mechanic Gloves: walk into a generator to knock it away.',
+        acts: { 0: [walk('right', 1)] },
+      },
       {
         caption: 'Place one and step back.',
         acts: { 0: [walk('right', 1), place, walk('left', 1), wait(15)] },
@@ -317,12 +320,13 @@ const remoteBoom: Detector = {
 export const REMOTE: Lesson = {
   id: 'remote',
   course: 'tricks',
-  title: 'Remote Detonator (hold B)',
-  summary: 'No fuse: set your generators off when you choose.',
-  objective: 'Pick up the Remote Starter, place a generator, get somewhere safe and hold B to set it off.',
+  title: 'Remote Detonator (hold A or B)',
+  summary: 'No fuse: hold A or B to set your generators off.',
+  objective:
+    'Pick up the Remote Starter, place a generator, get somewhere safe, then HOLD A (or B) to set it off.',
   facts: [
     'With the Remote Starter your generators have no fuse: they wait for you.',
-    'HOLD button B to set off all your remote generators at once. A quick tap of B is the special move instead.',
+    'HOLD button A (or B) to set off all your remote generators at once. A quick tap of A still places a generator, and a quick tap of B is the special move.',
     'Forget one and it goes off by itself after 20 seconds. Fire and vehicles still set it off any time.',
   ],
   controls: ['move', 'place', 'detonate'],
@@ -392,8 +396,8 @@ export const REMOTE: Lesson = {
       },
       {
         id: 'hold',
-        label: 'Hold B to set it off',
-        instruction: 'Now press and HOLD {holdB} to set it off.',
+        label: 'Hold A or B to set it off',
+        instruction: 'Now press and HOLD {holdA} to set it off. (Holding {holdB} works too.)',
         controls: ['detonate'],
         done: remoteBoom,
         mistakes: [
@@ -404,7 +408,7 @@ export const REMOTE: Lesson = {
         failures: [
           failWhen(
             'failsafe',
-            'It went off by itself after 20 seconds. Hold B sooner next time!',
+            'It went off by itself after 20 seconds. Hold A or B sooner next time!',
             (ctx) =>
               !ctx.intents[ctx.localId]?.detonate &&
               ctx.events.some((e) => e.type === 'generatorExploded' && e.ownerId === ctx.localId),

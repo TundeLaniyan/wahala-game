@@ -15,7 +15,7 @@ import { tileIndex } from '../../grid';
 import type { GameState, StageEvent } from '../../types';
 import { completeNode, escapeSteps, livingHuman, newNode, resetNode, walkTicks } from '../ctx';
 import type { MissionCtx } from '../ctx';
-import type { MissionRail } from '../types';
+import type { MissionRail, RailWindowView } from '../types';
 import { freshBlasts, nearestNode } from './types';
 import type { Objective } from './types';
 
@@ -104,6 +104,33 @@ function startCycle(ctx: MissionCtx, rail: MissionRail): void {
       remainingTicks: warn,
     },
   });
+}
+
+/** The HUD stops saying "lay now" this long before the last useful tick (a press takes a moment). */
+const LAY_MARGIN_TICKS = 6;
+
+/** When the window opens or closes, and whether a generator laid now lands in it (for the view; changes nothing). */
+export function railWindowView(ctx: MissionCtx): RailWindowView | null {
+  const { state, m, pd } = ctx;
+  const rail = m.rail;
+  if (!rail || m.phaseState !== 'active') return null;
+  const fuse = state.config.generator.fuseTicks;
+  let openAt = rail.openAt;
+  let closeAt = rail.closeAt;
+  if (rail.trainAt < 0) {
+    // between two railcars: the next one is announced at `nextCycleAt`, runs through, and the window follows
+    const hazard = trainHazard(state);
+    if (!hazard) return null;
+    const lane = hazard.def.routes[rail.cycles % hazard.def.routes.length]!;
+    openAt = Math.max(state.tick, rail.nextCycleAt) + pd.warnTicks + lane.length * hazard.def.stepTicks + 30;
+    closeAt = openAt + pd.openTicks;
+  }
+  const lands = state.tick + fuse;
+  return {
+    open: rail.open,
+    remainingTicks: Math.max(0, (rail.open ? closeAt : openAt) - state.tick),
+    layNow: lands >= openAt && lands + LAY_MARGIN_TICKS <= closeAt,
+  };
 }
 
 export const dispatchWindows: Objective = {

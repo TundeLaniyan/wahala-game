@@ -19,7 +19,7 @@
  * 12.3); nothing here gives him a biography. Every tile is authored open floor of its board ('.' or '_'), inside its
  * sector, checked by tests/campaign-finale-data.test.ts and tests/campaign-world.test.ts. Pure data.
  */
-import { ticks } from '../config';
+import { BOSS_BALANCE, ticks } from '../config';
 import { bossRecipe } from './boss';
 import type { MissionDef, NodeDef } from './defs';
 import type { FieldEnemyDef, FieldMarkerDef, FieldMissionDef } from './fieldDefs';
@@ -296,6 +296,7 @@ export const OJUELEGBA_BOSS: MissionDef = {
     anchor: 'lastBroken',
     walkGraceSec: 14,
     callRoles: ['escort', 'runner', 'meleeGuard'],
+    meleeWindupTicks: BOSS_BALANCE.meleeWindupTicks, // decision RC24
   }),
   reinforceMax: 3,
   // working title (provisional, FN8); drawn in the existing Boss variant look, no bespoke art

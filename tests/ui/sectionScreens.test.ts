@@ -116,7 +116,8 @@ describe('campaign map sections', () => {
     expect(html).toMatch(/data-testid="section-oshodi.s2"[^>]*data-status="locked"/);
     expect(html).toContain('Terminal Approach');
     expect(html).toContain('Walk through 3 checkpoints, stand 1 s on the depot door, return.');
-    expect(html).toMatch(/data-testid="section-start-oshodi.approach"[^>]*>Start/);
+    // UR13: the suggested mission's row says Briefing (the footer's Start / Continue opens the same briefing)
+    expect(html).toMatch(/data-testid="section-start-oshodi.approach"[^>]*>Briefing/);
     expect(html).toMatch(/data-testid="section-start-oshodi.railEdge"[^>]*disabled/);
     expect(html).toMatch(/data-testid="section-start-oshodi.boss"[^>]*disabled/);
     expect(html).not.toContain('data-testid="campaign-briefing"'); // the boss briefing waits for the sections

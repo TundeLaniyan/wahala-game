@@ -1,5 +1,6 @@
 import type {
   CharacterId,
+  CombatProfile,
   DeepPartial,
   Difficulty,
   GameConfig,
@@ -7,18 +8,22 @@ import type {
   GameOptions,
   MatchSettings,
   PlayerSetup,
+  TeamFormat,
 } from '../sim';
 import {
   CHARACTER_IDS,
   DIFFICULTIES,
+  TEAM_FORMATS,
   SUDDEN_DEATH_TEST_ARENA,
   SUDDEN_DEATH_TEST_CONFIG,
   SUDDEN_DEATH_TEST_PLAYERS,
   SUDDEN_DEATH_TEST_SETTINGS,
+  TEAM_MODE_PROFILE,
   createRng,
   getArena,
   shuffle,
 } from '../sim';
+import { rumbleRuleset, teamModeOf } from './rumbleModes';
 import type { GameSettings } from './settings';
 
 const BOT_NAMES = [
@@ -66,21 +71,26 @@ export function matchArenaId(settings: GameSettings): string {
  * The match rules for the chosen game, built fresh from the saved menu settings for every start (so
  * nothing carries over between match types): Classic = last standing with the mandatory Wahala Crush;
  * City Rumble = the chosen Survival / Deathmatch / Team Rumble. Friendly fire only exists in Team
- * Rumble and the 3 / 5 minute clock only in the respawn modes.
+ * Rumble and the 3 / 5 minute clock only in the respawn modes. Squad Skirmish and Hold the Junction are Team
+ * matches with a format, the team-mode lockout profile, their own clock and no friendly fire; no other mode carries
+ * those two keys.
  */
 export function matchRules(settings: GameSettings): Partial<MatchSettings> & { game: GameKind } {
   const rumble = getArena(matchArenaId(settings)).kind === 'rumble';
-  const game: GameKind = rumble ? settings.rumbleMode : 'classic';
+  const ruleset = rumble ? rumbleRuleset(settings.rumbleMode) : null;
+  const format = ruleset?.teamFormat;
+  const game: GameKind = ruleset?.game ?? 'classic';
   const timed = game === 'deathmatch' || game === 'team';
   return {
     game,
     // Wahala Crush is mandatory in every standard match (no Classic Timer choice any more); the
     // respawn modes never close in (createGame turns it off for them)
     mode: 'crush',
-    friendlyFire: game === 'team' && settings.friendlyFire,
+    friendlyFire: game === 'team' && !format && settings.friendlyFire,
     teamCount: 2,
-    durationSec: timed ? settings.rumbleMinutes * 60 : null,
+    durationSec: format ? TEAM_FORMATS[format].durationSec : timed ? settings.rumbleMinutes * 60 : null,
     crowdThrows: settings.crowdThrows,
+    ...(format ? { teamFormat: format, combatProfile: TEAM_MODE_PROFILE } : {}),
   };
 }
 
@@ -103,6 +113,7 @@ export function suddenDeathTestSetup(settings: GameSettings): {
     // SUDDEN_DEATH_TEST_PLAYERS: the human and exactly two bots (not one of the menu's Rumble sizes), all at one level
     rumbleCompetitors: SUDDEN_DEATH_TEST_PLAYERS as unknown as GameSettings['rumbleCompetitors'],
     rumbleMixed: false,
+    rumbleMode: 'survival', // never a team mode: those fix their own fighter count and carry a format
     rumbleArenaId: SUDDEN_DEATH_TEST_ARENA,
   };
   return {
@@ -113,11 +124,11 @@ export function suddenDeathTestSetup(settings: GameSettings): {
   };
 }
 
-/** Total competitors for the chosen game (City Rumble has its own, much larger count). */
+/** Total competitors for the chosen game (City Rumble has its own count; the two team modes fix theirs). */
 export function competitorCount(settings: GameSettings): number {
-  return getArena(matchArenaId(settings)).kind === 'rumble'
-    ? settings.rumbleCompetitors
-    : settings.competitors;
+  if (getArena(matchArenaId(settings)).kind !== 'rumble') return settings.competitors;
+  const format = teamModeOf(settings.rumbleMode);
+  return format ? TEAM_FORMATS[format].fighters : settings.rumbleCompetitors;
 }
 
 /**
@@ -166,5 +177,55 @@ export function buildMatchOptions(settings: GameSettings, seed: number): GameOpt
     arenaId: matchArenaId(settings),
     players: buildPlayers(settings, seed),
     settings: matchRules(settings),
+  };
+}
+
+/**
+ * A LOCAL team-combat experiment (docs/TEAM_COMBAT_EXPERIMENT.md): which team format on which stage, with which same-target lockout
+ * profile. Only the Test Lab builds one (the normal menu plays the two team modes through `matchRules`, with the fixed
+ * profile), and an online client never chooses a profile (the server does).
+ */
+export interface MatchExperiment {
+  format: TeamFormat;
+  profile: CombatProfile;
+  arenaId: string;
+  /** The stage's own hazards (oil, potholes ...). Off by default so the experiment is the only variable. */
+  stageHazards: boolean;
+}
+
+/**
+ * The settings and `createGame` options of `experiment`: a normal Team Rumble through `buildMatchOptions` (so the roster,
+ * bots and rules are the ordinary ones) with the format's fighter count and the two experiment switches. The deployed
+ * 16 v 16 keeps its 32 fighters. Friendly fire is off in every format.
+ */
+export function experimentSetup(
+  settings: GameSettings,
+  experiment: MatchExperiment,
+  seed: number,
+): { settings: GameSettings; options: GameOptions } {
+  const fighters = TEAM_FORMATS[experiment.format].fighters || 32;
+  const base: GameSettings = {
+    ...settings,
+    play: 'rumble',
+    rumbleMode: 'team',
+    rumbleArenaId: experiment.arenaId,
+    rumbleCompetitors: fighters as unknown as GameSettings['rumbleCompetitors'],
+    rumbleMixed: false,
+    friendlyFire: false,
+  };
+  const options = buildMatchOptions(base, seed);
+  return {
+    settings: base,
+    options: {
+      ...options,
+      settings: {
+        ...options.settings,
+        teamFormat: experiment.format,
+        combatProfile: experiment.profile,
+        stageHazards: experiment.stageHazards,
+        // the format's own clock; the deployed 16 v 16 keeps the game's 3 minutes
+        durationSec: TEAM_FORMATS[experiment.format].durationSec ?? 180,
+      },
+    },
   };
 }

@@ -114,7 +114,7 @@ export interface TaskDef {
   label: string;
   /**
    * The instruction shown while the task is active. Tokens are resolved per device from the real
-   * control bindings: `{A}`, `{B}`, `{holdB}`, `{move}` (see hints.ts).
+   * control bindings: `{A}`, `{B}`, `{holdA}`, `{holdB}`, `{move}` (see hints.ts).
    */
   instruction: string;
   /** Controls this task is about (highlighted in the legend and on the touch layout). */
@@ -165,9 +165,23 @@ export interface Course {
   blurb: string;
 }
 
+/**
+ * Which rules a lesson teaches, shown as a badge so a player never carries a Junction Blast habit into City Rumble (the
+ * two blast shapes differ: the plus never reaches a diagonal, the City Rumble disc always does). `all` = identical in
+ * every mode; `pilot` = a Generator Tactics pilot, not a rule of any normal match.
+ */
+export type LessonRules = 'all' | 'junction' | 'rumble' | 'pilot';
+
 export interface Lesson {
   id: string;
   course: CourseId;
+  /** Default `all`. */
+  rules?: LessonRules;
+  /**
+   * Finishing this lesson is enough for a first match: the lesson then offers PLAY A MATCH (a Quick Start) next to
+   * the next lesson, so the beginner experience is short and never a trap.
+   */
+  readyAfter?: boolean;
   title: string;
   /** One line for the lesson list. */
   summary: string;

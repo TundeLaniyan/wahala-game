@@ -178,6 +178,7 @@ const leaveInTime: Mistake = tip(
 export const TRAP_AGBERO: Lesson = {
   id: 'trap-agbero',
   course: 'tactics',
+  rules: 'pilot',
   title: 'Agbero: bait and blast',
   summary: 'Make him swing, then catch him with a generator. A punch cannot finish him.',
   objective:
@@ -308,6 +309,7 @@ function thrownAtYou(s: GameState): void {
 export const TRAP_THROWER: Lesson = {
   id: 'trap-thrower',
   course: 'tactics',
+  rules: 'pilot',
   title: 'Bottle Thrower: the corner',
   summary: 'Dodge the bottle, then use his recovery to box him into his corner with a generator.',
   objective:
@@ -415,6 +417,7 @@ const seenAndSurvived: Detector = {
 export const TRAP_HIDDEN: Lesson = {
   id: 'trap-hidden',
   course: 'tactics',
+  rules: 'pilot',
   title: 'The hidden generator',
   summary:
     'An enemy only reacts to what it saw: compare a generator in plain sight with one under your feet.',

@@ -11,6 +11,8 @@
  */
 import { useState } from 'react';
 import { commands } from '../../app/session';
+import { teamModeOf, teamModeText } from '../../app/rumbleModes';
+import { RUMBLE_MODE_INFO } from '../../app/setupSummary';
 import { useGameStore } from '../../app/store';
 import { RUMBLE_SIZES } from '../../app/settings';
 import { CHARACTERS, TIMED_MINUTES } from '../../sim';
@@ -61,22 +63,6 @@ function BotDifficulty({ s, set }: { s: GameSettings; set: Set }) {
   };
   return (
     <Field label="Bot difficulty" testId="bot-difficulty">
-      <div className="mn-opts mn-seg" role="group" aria-label="How bot difficulty is set">
-        <Option
-          value={false}
-          current={mixed}
-          label="Same for all bots"
-          onPick={pickSame}
-          testId="bots-same"
-        />
-        <Option
-          value={true}
-          current={mixed}
-          label={rumble ? 'Mixed roster' : 'Set each bot'}
-          onPick={pickMixed}
-          testId="mixed-roster"
-        />
-      </div>
       {rumble || !mixed ? (
         <DifficultySlider
           value={rumble ? s.difficulty : (sharedLevel(s) ?? s.difficulty)}
@@ -103,11 +89,52 @@ function BotDifficulty({ s, set }: { s: GameSettings; set: Set }) {
       <p className="mn-diff-explain" data-testid="level-hint" aria-live="polite">
         {difficultyExplain(s)}
       </p>
+      {/* UR5: how the difficulty is spread is the advanced part; the slider and what it means come first */}
+      <div className="mn-adv" data-testid="bot-mix">
+        <small className="mn-adv-label">Advanced: how difficulty is set</small>
+        <div className="mn-opts mn-seg" role="group" aria-label="How bot difficulty is set">
+          <Option
+            value={false}
+            current={mixed}
+            label="Same for all bots"
+            onPick={pickSame}
+            testId="bots-same"
+          />
+          <Option
+            value={true}
+            current={mixed}
+            label={rumble ? 'Mixed roster' : 'Set each bot'}
+            onPick={pickMixed}
+            testId="mixed-roster"
+          />
+        </div>
+      </div>
     </Field>
   );
 }
 
+/** A fixed fact of the chosen mode, shown where the choice would be (never a control that does nothing). */
+function Fixed({ children, testId }: { children: string; testId: string }) {
+  return (
+    <span className="mn-badge locked" data-testid={testId}>
+      {children}
+    </span>
+  );
+}
+
 function RumbleOpponents({ s, set }: { s: GameSettings; set: Set }) {
+  const format = teamModeOf(s.rumbleMode);
+  if (format) {
+    const t = teamModeText(format);
+    return (
+      <>
+        <Field label="Teams" hint={t.sides}>
+          <Fixed testId="format-fighters">{`${t.size} · ${t.fighters} fighters`}</Fixed>
+        </Field>
+        <BotDifficulty s={s} set={set} />
+      </>
+    );
+  }
   const team = s.rumbleMode === 'team';
   return (
     <>
@@ -139,9 +166,20 @@ function RumbleOpponents({ s, set }: { s: GameSettings; set: Set }) {
 
 function RumbleRules({ s, set }: { s: GameSettings; set: Set }) {
   const team = s.rumbleMode === 'team';
-  const timed = s.rumbleMode !== 'survival';
+  const format = teamModeOf(s.rumbleMode);
+  const timed = !format && s.rumbleMode !== 'survival';
   return (
     <>
+      {format && (
+        <>
+          <Field label="Match length" hint="Respawn enabled">
+            <Fixed testId="format-minutes">{`${teamModeText(format).minutes} min`}</Fixed>
+          </Field>
+          <Field label="Friendly fire" hint="Teammates are safe from your attacks.">
+            <Fixed testId="format-ff">Off</Fixed>
+          </Field>
+        </>
+      )}
       {timed && (
         <Field label="Match length" hint="Respawn enabled: the clock decides">
           <div className="mn-opts">
@@ -244,6 +282,8 @@ function ClassicRules({ s, set }: { s: GameSettings; set: Set }) {
   );
 }
 
+const sublabelOf = (id: string): string | undefined => RUMBLE_MODE_INFO.find((m) => m.id === id)?.sublabel;
+
 /**
  * The ruleset panel of the chosen game. City Rumble: its rulesets (writes the real `rumbleMode`). Junction Blast: its one
  * ruleset, as a plain description. The other game is never offered here (decision QS1).
@@ -251,6 +291,8 @@ function ClassicRules({ s, set }: { s: GameSettings; set: Set }) {
 function Ruleset({ s, set }: { s: GameSettings; set: Set }) {
   const rumbleModes = MODE_CARDS.filter((m) => m.id !== 'classic');
   const rumble = s.play === 'rumble';
+  const format = rumble ? teamModeOf(s.rumbleMode) : null;
+  const note = rumble ? RUMBLE_MODE_INFO.find((m) => m.id === s.rumbleMode)?.note : undefined;
   return (
     <section className="mn-group mn-panel mn-style" aria-labelledby="style-title" data-testid="battle-style">
       <header className="mn-group-head">
@@ -268,13 +310,28 @@ function Ruleset({ s, set }: { s: GameSettings; set: Set }) {
               key={m.id}
               value={m.id as RumbleModeSetting}
               current={s.rumbleMode}
-              label={m.name}
+              label={
+                <span>
+                  {m.name}
+                  {sublabelOf(m.id) && <small>{sublabelOf(m.id)}</small>}
+                </span>
+              }
               title={m.rule}
               onPick={(rumbleMode) => set({ rumbleMode })}
               testId={`mode-${m.id}`}
             />
           ))}
         </div>
+      )}
+      {format && (
+        <p className="mn-mode-goal" data-testid="mode-goal">
+          {teamModeText(format).todo} <b>{teamModeText(format).win}</b>
+        </p>
+      )}
+      {note && (
+        <p className="mn-mode-goal" data-testid="mode-note">
+          {note}
+        </p>
       )}
     </section>
   );
@@ -313,7 +370,7 @@ export function SetupScreen() {
         ) : (
           <>
             <SecondaryButton testId="menu-continue" onClick={() => commands.menuContinue()}>
-              Review
+              Review match
             </SecondaryButton>
             <PrimaryButton testId="setup-start" onClick={() => commands.start()}>
               Start match

@@ -27,6 +27,7 @@ const { ConnectingScreen, ErrorScreen, LoadingScreen } =
 const { NetStatusChip, ReconnectBanner } = await import('../../src/ui/online/rumble/NetStatus');
 const { ResultsPanel } = await import('../../src/ui/online/rumble/ResultsPanel');
 const { resultsModel } = await import('../../src/ui/online/rumble/models');
+const { FeedbackForm, FEEDBACK_DISCLOSURE } = await import('../../src/ui/online/rumble/FeedbackForm');
 const { useRumbleOnline } = await import('../../src/app/rumbleOnline');
 const { default: RumbleOnlineScreen } = await import('../../src/ui/online/rumble/RumbleOnlineScreen');
 
@@ -210,6 +211,20 @@ const room = (over: Partial<Parameters<typeof RoomScreen>[0]> = {}) =>
   );
 const count = (s: string, re: RegExp): number => (s.match(re) ?? []).length;
 
+describe('room screen: a founder-controlled test lobby', () => {
+  it('does not render the room code at all, nor its copy buttons (found by the real-stack run: the hidden attribute lost to a display rule)', () => {
+    const out = room({
+      lobby: lobby({
+        controlled: { target: 2, botsExpected: 30, label: 'Connectivity Test', telemetry: true },
+      }),
+    });
+    expect(out).not.toContain('data-testid="ro-room-code"');
+    expect(out).not.toContain('K7M3QX');
+    expect(out).not.toContain('data-testid="ro-copy-code"');
+    expect(out).toContain('data-testid="ro-test-banner"');
+  });
+});
+
 describe('room screen: host', () => {
   const out = room();
   it('shows the big code with COPY CODE and COPY LINK, and a leave button that is always there', () => {
@@ -356,7 +371,7 @@ describe('connecting, failures, loading', () => {
     const e = (reason: Parameters<typeof ErrorScreen>[0]['reason']) =>
       html(createElement(ErrorScreen, { reason, detail: null, onRetry: noop, onBack: noop }));
     expect(e('unreachable')).toContain(
-      'Can&#x27;t reach the online server. Check your connection and that the server address is right.',
+      'Can&#x27;t reach the game server. Check your connection and try again in a moment.',
     );
     expect(e('unreachable')).toContain('data-testid="ro-retry"');
     expect(e('room-not-found')).toContain('There is no room with that code');
@@ -564,5 +579,24 @@ describe('connected menu screen', () => {
     setFlagsForTests(flagsWith({ rumbleOnline: true, onlineEndpoint: null }));
     setStep({ step: 'entry', lobby: null });
     expect(html(createElement(RumbleOnlineScreen))).toContain('data-testid="ro-not-configured"');
+  });
+});
+
+describe('optional match feedback (controlled test session)', () => {
+  const send = () => true;
+  it('starts closed: one optional button, no form', () => {
+    const out = html(createElement(FeedbackForm, { onSend: send }));
+    expect(out).toContain('Rate this match (optional)');
+    expect(out).not.toContain('<form');
+  });
+  it('open: says who sees it, asks the three questions and a bounded comment, can be skipped, Send waits for answers', () => {
+    const out = html(createElement(FeedbackForm, { onSend: send, initialOpen: true }));
+    expect(out).toContain(FEEDBACK_DISCLOSURE);
+    for (const id of ['rating-1', 'rating-5', 'smooth-yes', 'smooth-some_lag', 'smooth-lot_of_lag'])
+      expect(out).toContain(`data-testid="ro-fb-${id}"`);
+    expect(out).toContain('data-testid="ro-fb-controls-false"');
+    expect(out).toContain('maxLength="280"');
+    expect(out).toContain('data-testid="ro-fb-skip"');
+    expect(out).toMatch(/data-testid="ro-fb-send" disabled=""/);
   });
 });

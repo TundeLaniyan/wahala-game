@@ -28,7 +28,8 @@ import type {
 import { publicState } from '../../../src/net/publicState';
 import type { PublicState } from '../../../src/net/publicState';
 import { matchResultFrom } from '../../../src/progression/matchResult';
-import { createGame, observe, tick } from '../../../src/sim';
+import { createGame, observe, teamStandings, tick } from '../../../src/sim';
+import type { CombatProfile, TeamFormat } from '../../../src/sim';
 import type {
   CharacterId,
   Difficulty,
@@ -48,6 +49,8 @@ export interface SeatSpec {
   name: string;
   characterId: CharacterId;
   kind: 'human' | 'bot';
+  /** The outfit look from the player's verified ticket (cosmetic, passed on to the clients' renderers only). */
+  look?: string;
   /** Bot level (bots only). */
   difficulty?: Difficulty;
   team?: number;
@@ -60,6 +63,13 @@ export interface RumbleMatchOptions {
   /** Respawn modes only (deathmatch / team). Default 300. */
   durationSec?: number;
   friendlyFire?: boolean;
+  /**
+   * SERVER-CHOSEN team-combat experiment (docs/TEAM_COMBAT_EXPERIMENT.md, decision TC7), Team Rumble only: the format
+   * (its seat count must match: squad 16, junction 8) and the recovery profile. Put into the match settings, so the
+   * descriptor carries them and every client rebuilds the same rules; no client message can reach these fields.
+   */
+  teamFormat?: TeamFormat;
+  combatProfile?: CombatProfile;
   seats: SeatSpec[];
   /** Server-chosen, secret. */
   seed: number;
@@ -109,6 +119,8 @@ export interface SeatStats {
   absentTicks: number;
   /** Connection drops during the match. */
   drops: number;
+  /** Ticks on which the HUMAN held a direction or pressed a button while in control (idle seats stay at 0). */
+  activeTicks: number;
 }
 
 interface SeatRuntime {
@@ -145,6 +157,7 @@ const newSeatStats = (): SeatStats => ({
   autopilotTicks: 0,
   absentTicks: 0,
   drops: 0,
+  activeTicks: 0,
 });
 
 export interface MatchCounters {
@@ -213,6 +226,8 @@ export class RumbleMatch {
       friendlyFire: opts.game === 'team' && (opts.friendlyFire ?? false),
       teamCount: 2,
       durationSec: timed ? (opts.durationSec ?? 300) : null,
+      ...(opts.game === 'team' && opts.teamFormat ? { teamFormat: opts.teamFormat } : {}),
+      ...(opts.game === 'team' && opts.combatProfile ? { combatProfile: opts.combatProfile } : {}),
     };
     const players: PlayerSetup[] = opts.seats.map((s) => ({
       name: s.name,
@@ -240,6 +255,7 @@ export class RumbleMatch {
     }));
     this.statSnap = new Int32Array(opts.seats.length * 3);
     this.mirror = canonicalClone(publicState(this.state));
+    const looks = opts.seats.flatMap((s, seat) => (s.look ? [[seat, s.look] as const] : []));
     this.descriptor = {
       protocol: NET_PROTOCOL,
       matchId: opts.matchId,
@@ -247,6 +263,7 @@ export class RumbleMatch {
       // what createGame actually used (it may normalise the mode), so a client rebuilds the identical config
       settings: { ...this.state.settings, game: opts.game },
       players: players.map((p, i) => ({ ...p, team: this.state.players[i]!.team })),
+      ...(looks.length > 0 && { looks: Object.fromEntries(looks) }),
       sendEvery: this.sendEvery,
       hashEvery: this.hashEvery,
     };
@@ -398,6 +415,8 @@ export class RumbleMatch {
         if (s.pressed & BUTTON.place) intent.place = true;
         if (s.pressed & BUTTON.special) intent.special = true;
         if (s.pressed & BUTTON.detonate) intent.detonate = true;
+        if (intent.move !== null || intent.place || intent.special || intent.detonate || intent.placeHeld)
+          s.stats.activeTicks++;
         s.pressed = 0;
         intents[seat] = intent;
         continue;
@@ -530,6 +549,9 @@ export class RumbleMatch {
       winnerTeam: r?.kind === 'teamWin' ? r.team : null,
       draw: r?.kind === 'draw',
       stateHash: this.mirrorHash(),
+      ...(s.settings.game === 'team' && {
+        teamScores: teamStandings(s).map((t) => ({ team: t.team, score: t.score })),
+      }),
       players: s.players.map((p, seat) => {
         const x = matchResultFrom(s, seat, { matchId: this.descriptor.matchId });
         const runtime = this.seats[seat]!;
@@ -560,6 +582,33 @@ export class RumbleMatch {
         };
       }),
     };
+  }
+
+  /**
+   * What the server measured about each HUMAN seat, in seconds of match time: how long a replacement bot played it, how long it
+   * stood unattended, and how long the human actually did something. The platform reads these (never a client) to tell a real
+   * player from an idle or a replaced one. Server-bot seats have no entry. Not part of the client results message.
+   */
+  seatMeasurements(): {
+    seat: number;
+    autopilotSeconds: number;
+    absentSeconds: number;
+    activeSeconds: number;
+    drops: number;
+  }[] {
+    return this.seats.flatMap((s, seat) =>
+      s.spec.kind === 'human'
+        ? [
+            {
+              seat,
+              autopilotSeconds: round1(s.stats.autopilotTicks / TICKS_PER_SECOND),
+              absentSeconds: round1(s.stats.absentTicks / TICKS_PER_SECOND),
+              activeSeconds: round1(s.stats.activeTicks / TICKS_PER_SECOND),
+              drops: s.stats.drops,
+            },
+          ]
+        : [],
+    );
   }
 
   /** Seats a human currently controls (for the room's bookkeeping). */

@@ -40,7 +40,7 @@ export function dataSaverShortcut(setting: GameSettings['dataSaver'], nav?: unkn
     label: `Music Data Saver: ${state}`,
     hint: auto
       ? `Automatic: follows your browser's own Data Saver. Tap to switch it ${effective ? 'off' : 'on'} yourself. Smaller music files only: arena and fighter downloads are not reduced.`
-      : `${effective ? 'Tap to switch off.' : 'Tap to switch on.'} Smaller music files only (about 60% fewer bytes per track): arena and fighter downloads are not reduced.`,
+      : `${effective ? 'Tap to switch off.' : 'Tap to switch on.'} Smaller music files only (about half the bytes per track): arena and fighter downloads are not reduced.`,
     next: effective ? 'off' : 'on',
   };
 }

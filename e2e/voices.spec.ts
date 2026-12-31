@@ -223,22 +223,45 @@ test.describe('Nigerian voice clips', () => {
     await startOn(page, 'danfoBusPark');
     const me = (await getState(page)).players[0]!;
 
-    // an approaching Keke (a bot's): the Keke warning line
-    await hear(page, [
-      { type: 'vehicleWarning', vehicleId: 9, kind: 'keke', ownerId: 1, entry: { x: 0, y: me.y } },
-    ]);
-    await expect.poll(async () => (await lastSpoken(page))?.trigger).toBe('ON_KEKE_HAZARD_SPAWN');
-    const keke = (await lastSpoken(page))!;
+    // an approaching Keke (a bot's): the Keke warning line; then, while it speaks, a generator about to blow with the
+    // player in its cross. Both happen in one page step: the Keke clip is as short as 0.57 s, and on a slow machine
+    // separate browser calls outlast it, leaving nothing for the urgent warning to interrupt.
+    await page.evaluate((y) => {
+      const w = (window as unknown as Debug).__WAHALA__;
+      const s = (
+        w as unknown as {
+          getState(): { tick: number; players: { x: number; y: number }[]; generators: unknown[] };
+        }
+      ).getState();
+      w.hear([{ type: 'vehicleWarning', vehicleId: 9, kind: 'keke', ownerId: 1, entry: { x: 0, y } }]);
+      const me = s.players[0]!;
+      s.generators.push({
+        id: 900,
+        ownerId: 1,
+        x: me.x + 1,
+        y: me.y,
+        stepFromX: me.x + 1,
+        stepFromY: me.y,
+        range: 2,
+        pierce: false,
+        mode: 'timed',
+        timer: 70,
+        carriedBy: null,
+        carryBonusUsed: false,
+        slide: null,
+        flight: null,
+        triggered: false,
+        placedTick: s.tick,
+      });
+      w.advance(1);
+    }, me.y);
+    await expect
+      .poll(async () => (await lastOf(page, 'ON_KEKE_HAZARD_SPAWN'))?.trigger)
+      .toBe('ON_KEKE_HAZARD_SPAWN');
+    const keke = (await lastOf(page, 'ON_KEKE_HAZARD_SPAWN'))!;
     expect(lineOf(keke.clipId).trigger).toBe('ON_KEKE_HAZARD_SPAWN');
 
-    // a generator about to blow with the player in its cross: the urgent warning interrupts the Keke line
-    await mutate(
-      page,
-      `const me = s.players[0]; s.generators.push({ id: 900, ownerId: 1, x: me.x + 1, y: me.y, stepFromX: me.x + 1, stepFromY: me.y,
-        range: 2, pierce: false, mode: 'timed', timer: 70, carriedBy: null, carryBonusUsed: false, slide: null, flight: null,
-        triggered: false, placedTick: s.tick });`,
-    );
-    await page.evaluate(() => (window as unknown as Debug).__WAHALA__.advance(1));
+    // the urgent warning interrupts the Keke line
     await expect
       .poll(async () => (await lastOf(page, 'ON_GENERATOR_CRITICAL_PROXIMITY'))?.trigger)
       .toBe('ON_GENERATOR_CRITICAL_PROXIMITY');

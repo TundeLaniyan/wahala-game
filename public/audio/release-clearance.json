@@ -6,6 +6,11 @@
   "authorisedBy": "WAHALA! founder (repository owner)",
   "authorisedOn": "2026-11-25",
   "authorisation": "Written instruction from the founder in the release assignment 'Approved Soundtrack Release, Junction Blast Rename and Final Menu UX' (2026-11-25): proceed with a documented, risk-aware release of the approved soundtrack; do not fabricate permission or a legal opinion.",
+  "finalSoundtrack": {
+    "decidedOn": "2026-12-31",
+    "decision": "RC29",
+    "note": "The founder approved one final configuration: the eight original songs with their gameplay edits and loops (this record's 38 files, unchanged), the 47 Gemini text-to-speech voice clips and the synthesised effects. The Pixabay music left the release. This approval is not a licence either; the voices are outside the 38-file scope below and are documented in docs/AUDIO_CLEARANCE.md."
+  },
   "explicitProhibitionFound": false,
   "scope": {
     "files": 38,
@@ -23,5 +28,5 @@
     "R8 Terms can change; whether new terms reach earlier output is not stated."
   ],
   "evidence": "Official-source review dated 2026-11-25 (docs/AUDIO_RIGHTS_ASSESSMENT.md, sections 2-3); provenance and generation history (docs/AUDIO_PROVENANCE.md, tools/audio/release/provenance.json); the founder's private provenance record (conversation address, account, prompts, generation dates) is kept by the founder and referenced here only by the SHA-256 in docs/AUDIO_PROVENANCE.md.",
-  "withdraw": "On a rights complaint, a Terms change that prohibits this use, or a founder decision: set status to \"not-cleared\" (the next publish is then refused) and remove or replace the lnds_ / dist_ tracks; the Pixabay fallbacks stay."
+  "withdraw": "On a rights complaint, a Terms change that prohibits this use, or a founder decision: set status to \"not-cleared\" (the next publish is then refused) and leave the affected song out of the build (WAHALA_AUDIO_EXCLUDE=dist_<family>, or originals for all of them): its arenas then play the remaining songs. Without any original the game has no music, only synthesised sound."
 }

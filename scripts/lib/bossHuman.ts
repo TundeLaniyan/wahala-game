@@ -55,6 +55,12 @@ export interface BossHumanOptions {
   viewHalfH: number;
   /** Ticks of fuse an escape from its own generator must leave spare. */
   fuseMargin: number;
+  /**
+   * Play as this script did when the fight digests of tests/boss-relay-scope.test.ts were recorded: it cannot carry a
+   * ledger, clear a crate on its way to a spot, or read the rail timer. Only for comparing the SIMULATION with those
+   * recordings, never for measuring a boss.
+   */
+  asRecorded?: boolean;
 }
 
 /** A competent phone player: 0.3 s to read a cue, six decisions a second, half a second of fuse to spare. */
@@ -401,7 +407,9 @@ export class BossHuman {
 
     const targets = this.targets(s, view);
     // 3. a target in the cross of a generator laid here, and a way out: A, then walk out
-    if (canPlace && targets.fire.some((t) => this.cross(s, here).has(t))) {
+    // (before the timer says so a generator on the switch is wasted: only the crew standing there is worth one)
+    const worth = this.mayLayOnNode(view) ? targets.fire : targets.fire.slice(1);
+    if (canPlace && worth.some((t) => this.cross(s, here).has(t))) {
       const out = this.escapeAfterPlacing(s, danger);
       if (out && out.length > 0) {
         this.placed++;
@@ -435,6 +443,17 @@ export class BossHuman {
       const spot = targets.wait;
       const r = this.route(s, danger, avoid, spot) ?? this.route(s, danger, hazards, spot);
       if (r) return this.go(r);
+      // crates between here and there: walk up to the first one and blast it, as anyone would
+      const rough = this.opts.asRecorded ? null : this.route(s, danger, hazards, spot, 60, true);
+      if (rough && rough.length > 0) {
+        if (s.tiles[rough[0]!] !== Tile.Soft) return this.go([rough[0]!]);
+        const out = canPlace ? this.escapeAfterPlacing(s, danger) : null;
+        if (out && out.length > 0) {
+          this.placed++;
+          this.path = out;
+          return { place: true };
+        }
+      }
     }
     // nothing to do: step off any tile next to an enemy
     if (near.has(here)) {
@@ -470,6 +489,7 @@ export class BossHuman {
       };
     }
     if (view.phaseState !== 'active') return { fire: [], wait: null };
+    if (view.objective === 'evidenceRun' && !this.opts.asRecorded) return this.evidenceTargets(s, view);
     const foes = this.foes(s);
     const restocking = view.nodes.filter(
       (n) =>
@@ -501,6 +521,37 @@ export class BossHuman {
     const node = best;
     const campers = foes.filter((f) => f.id !== view.boss.playerId && cheb(f.x, f.y, node.x, node.y) <= 2);
     return { fire: [node.y * w + node.x, ...campers.map((f) => f.y * w + f.x)], wait: null };
+  }
+
+  /** Does the HUD say a generator laid now lands in the rail window (Ebute Metta)? True where there is no such line. */
+  private mayLayOnNode(view: MissionView): boolean {
+    if (this.opts.asRecorded) return true;
+    return view.phaseState !== 'active' || !view.railWindow || view.railWindow.layNow;
+  }
+
+  /**
+   * An evidence run (Lagos Island), from the HUD alone: carrying a ledger -> stand on the press drop; an open cabinet ->
+   * step onto it; otherwise blast the nearest locked one open. The same limits as everywhere else: strikes and
+   * generators are dodged only once noticed, and nothing is known about who the auditors will chase.
+   */
+  private evidenceTargets(
+    s: GameState,
+    view: MissionView,
+  ): { fire: number[]; wait: ((i: number, k: number) => boolean) | null } {
+    const me = s.players[0]!;
+    const tile = (n: { x: number; y: number }): number => n.y * s.width + n.x;
+    const press = view.nodes.find((n) => n.id === 'press');
+    if (press && press.state !== 'idle') return { fire: [], wait: (i) => i === tile(press) };
+    const far = (n: { x: number; y: number }): number =>
+      Math.abs(n.x - me.x) +
+      Math.abs(n.y - me.y) +
+      (press ? Math.abs(n.x - press.x) + Math.abs(n.y - press.y) : 0);
+    const left = view.nodes
+      .filter((n) => n.id !== 'press' && n.state !== 'done')
+      .sort((a, b) => far(a) - far(b));
+    const open = left.find((n) => n.state !== 'locked');
+    if (open) return { fire: [], wait: (i) => i === tile(open) };
+    return { fire: left[0] ? [tile(left[0])] : [], wait: null };
   }
 }
 

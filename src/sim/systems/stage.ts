@@ -23,6 +23,7 @@ import type { LethalHit } from './lethality';
 import { flameAt, groundedGeneratorAt, pickupAt, playerStepTicks, playersAt } from './queries';
 import { beginStep } from './stepping';
 import { inSector, indexInSector } from '../mission/sector';
+import { objectiveTiles } from '../mission/objectiveTiles';
 
 const sec = (s: number): number => Math.round(s * 60);
 const LETHAL = new Set<StageEvent['kind']>(['sweep', 'strike']);
@@ -155,7 +156,12 @@ function create(state: GameState, def: StageHazardDef, hazard: number): StageEve
         if (state.players.some((p) => p.alive && Math.abs(p.x - x) + Math.abs(p.y - y) < min)) continue;
         open.push(i);
       }
-      base.tiles = shuffle(state, open).slice(0, def.count);
+      // goods never fall on a mission's objective tile (decision RC22); taken out after the draw, so the match RNG and
+      // every other landing stay as they were
+      const objectives = objectiveTiles(state);
+      base.tiles = shuffle(state, open)
+        .slice(0, def.count)
+        .filter((i) => !objectives.has(i));
       return base.tiles.length > 0 ? base : null;
     }
   }

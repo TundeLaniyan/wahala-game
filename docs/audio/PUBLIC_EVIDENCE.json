@@ -1,0 +1,356 @@
+{
+  "_comment": "Public sources behind docs/AUDIO_CLEARANCE.md, read on the date below. Short quotations only: whole pages are not copied into this public repository. Not a legal opinion. Re-check with: node tools/audio/public_evidence.mjs",
+  "readOn": "2026-12-31",
+  "access": {
+    "opened": "The page itself was downloaded and the quotation copied from it.",
+    "search-index": "The site answers automated requests with a bot challenge, so the page was NOT opened. The wording comes from a search engine's copy of the official page."
+  },
+  "pixabayMatch": "History: these tracks left the game on 2026-12-31 (decision RC29). Each track is matched to a public Pixabay listing by uploader, title and length (within 1.1 seconds). The listing shows that such a track is published there under the Pixabay licence. It does not show who downloaded the file or when, and where idSeenInPageUrl is false the numeric id is known only from the downloaded file name.",
+  "pixabayTracks": [
+    {
+      "id": 406552,
+      "uploader": "audiolibraryinfinite",
+      "title": "PAUSE",
+      "listedLength": "3:59",
+      "shippedSeconds": 239.8,
+      "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 439622,
+      "uploader": "SigmaMusicArt",
+      "title": "Afrobeat Afro Beat",
+      "listedLength": "1:50",
+      "shippedSeconds": 110.5,
+      "foundOn": "https://pixabay.com/music/search/afrobeat/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 455231,
+      "uploader": "RuslanSikunov",
+      "title": "Where the Sun Is Born",
+      "listedLength": "3:52",
+      "shippedSeconds": 232.9,
+      "foundOn": "https://pixabay.com/music/search/instrumental%20africa/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 491432,
+      "uploader": "APALONBeats",
+      "title": "Afrobeat Afro Beat 2",
+      "listedLength": "2:54",
+      "shippedSeconds": 174.2,
+      "foundOn": "https://pixabay.com/music/search/afrobeat%20world/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 491433,
+      "uploader": "APALONBeats",
+      "title": "Afrobeat Afro Beat",
+      "listedLength": "3:02",
+      "shippedSeconds": 182.6,
+      "foundOn": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
+      "idSeenInPageUrl": true
+    },
+    {
+      "id": 504898,
+      "uploader": "FreeMusicForVideo",
+      "title": "Afrobeat Afro Beat",
+      "listedLength": "2:20",
+      "shippedSeconds": 140.7,
+      "foundOn": "https://pixabay.com/music/search/afro-beats/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 515507,
+      "uploader": "SolarFLEX",
+      "title": "Afrobeat Afro Beat",
+      "listedLength": "1:48",
+      "shippedSeconds": 108.1,
+      "foundOn": "https://pixabay.com/music/search/afrobeat/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 540950,
+      "uploader": "HitsLab",
+      "title": "Afro Beat - Afrobeat Instrumental",
+      "listedLength": "1:51",
+      "shippedSeconds": 111.0,
+      "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 554543,
+      "uploader": "rediskasound",
+      "title": "Afro Beat Groovy Instrumental",
+      "listedLength": "3:36",
+      "shippedSeconds": 216.7,
+      "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 569473,
+      "uploader": "ARPMedia",
+      "title": "Afrobeat Afro Beat",
+      "listedLength": "2:24",
+      "shippedSeconds": 144.9,
+      "foundOn": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
+      "idSeenInPageUrl": true
+    },
+    {
+      "id": 573648,
+      "uploader": "alex-morgan",
+      "title": "Afrobeat Instrumental Summer Groove",
+      "listedLength": "2:22",
+      "shippedSeconds": 142.8,
+      "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 588999,
+      "uploader": "SolarFLEX",
+      "title": "Afrobeat Afro Beat",
+      "listedLength": "1:36",
+      "shippedSeconds": 96.1,
+      "foundOn": "https://pixabay.com/music/search/afrobeat/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 601035,
+      "uploader": "DMSOUNDWORKS",
+      "title": "Afrobeat Type Beat 2026 - REACH Afrobeat Instrumental",
+      "listedLength": "2:51",
+      "shippedSeconds": 172.0,
+      "foundOn": "https://pixabay.com/music/search/afrobeat%202026/",
+      "idSeenInPageUrl": false
+    },
+    {
+      "id": 623364,
+      "uploader": "Sonican",
+      "title": "Afrobeat Groove",
+      "listedLength": "1:20",
+      "shippedSeconds": 80.5,
+      "foundOn": "https://pixabay.com/users/sonican-38947841/",
+      "idSeenInPageUrl": false
+    }
+  ],
+  "sources": [
+    {
+      "id": "google-terms",
+      "publisher": "Google",
+      "title": "Google Terms of Service",
+      "url": "https://policies.google.com/terms?hl=en-US",
+      "access": "opened",
+      "dateOnPage": "Effective July 30, 2026",
+      "quotes": [
+        "Some of our services allow you to generate original content. Google won't claim ownership over that content.",
+        "An individual who uses Google services for personal, non-commercial purposes outside of their trade, business, craft, or profession.",
+        "An individual or entity who is not a consumer"
+      ],
+      "appliesTo": [
+        "originals"
+      ]
+    },
+    {
+      "id": "google-terms-2024",
+      "publisher": "Google",
+      "title": "Google Terms of Service, previous version",
+      "url": "https://policies.google.com/terms/archive/20240522?hl=en-US",
+      "access": "opened",
+      "dateOnPage": "Effective May 22, 2024",
+      "quotes": [
+        "Some of our services allow you to generate original content. Google won't claim ownership over that content."
+      ],
+      "appliesTo": [
+        "originals"
+      ]
+    },
+    {
+      "id": "gen-ai-policy",
+      "publisher": "Google",
+      "title": "Generative AI Prohibited Use Policy",
+      "url": "https://policies.google.com/terms/generative-ai/use-policy?hl=en-US",
+      "access": "opened",
+      "dateOnPage": "Last Modified: December 17, 2024",
+      "quotes": [
+        "Misrepresenting the provenance of generated content by claiming it was created solely by a human, in order to deceive."
+      ],
+      "appliesTo": [
+        "originals",
+        "voices"
+      ]
+    },
+    {
+      "id": "gen-ai-policy-2027",
+      "publisher": "Google",
+      "title": "Generative AI Prohibited Use Policy, version that takes effect on 5 January 2027 (preview)",
+      "url": "https://policies.google.com/terms/generative-ai/use-policy/update?hl=en-US",
+      "access": "opened",
+      "dateOnPage": "January 5, 2027",
+      "quotes": [
+        "Misrepresenting the provenance of generated content."
+      ],
+      "appliesTo": [
+        "originals",
+        "voices"
+      ]
+    },
+    {
+      "id": "gemini-music-help",
+      "publisher": "Google",
+      "title": "Generate music with Gemini Apps (help page)",
+      "url": "https://support.google.com/gemini/answer/16901237?hl=en",
+      "access": "opened",
+      "dateOnPage": null,
+      "quotes": [],
+      "appliesTo": [
+        "originals"
+      ]
+    },
+    {
+      "id": "gemini-api-terms",
+      "publisher": "Google",
+      "title": "Gemini API Additional Terms of Service (in force when the voices were made)",
+      "url": "https://aistudio.google.com/docs/terms?hl=en",
+      "access": "opened",
+      "dateOnPage": "Effective March 23, 2026",
+      "quotes": [
+        "Use of Google AI Studio and Gemini API is for developers building with Google AI models for professional or business purposes, not for consumer use.",
+        "Google won't claim ownership over that content. You acknowledge that Google may generate the same or similar content for others and that we reserve all rights to do so.",
+        "You're responsible for your use of generated content, and for the use of that content by anyone you share it with.",
+        "Use discretion before relying on, publishing, or otherwise using content provided by the Services."
+      ],
+      "appliesTo": [
+        "voices"
+      ]
+    },
+    {
+      "id": "gemini-api-terms-2025-02",
+      "publisher": "Google",
+      "title": "Gemini API Additional Terms of Service, February 2025 (no longer in force)",
+      "url": "https://aistudio.google.com/docs/terms-archive/terms_02_05_25?hl=en",
+      "access": "opened",
+      "dateOnPage": "Effective February 5th, 2025",
+      "quotes": [
+        "You may not use any Services identified as \"Preview\" for production use."
+      ],
+      "appliesTo": [
+        "voices"
+      ]
+    },
+    {
+      "id": "gemini-api-terms-2025-04",
+      "publisher": "Google",
+      "title": "Gemini API Additional Terms of Service, April 2025: the first version without the \"Preview\" production ban",
+      "url": "https://aistudio.google.com/docs/terms-archive/terms_04_03_25?hl=en",
+      "access": "opened",
+      "dateOnPage": "Effective April 3rd, 2025",
+      "quotes": [
+        "Google won't claim ownership over that content."
+      ],
+      "appliesTo": [
+        "voices"
+      ]
+    },
+    {
+      "id": "google-apis-terms",
+      "publisher": "Google",
+      "title": "Google APIs Terms of Service, incorporated by the Gemini API terms",
+      "url": "https://developers.google.com/terms?hl=en",
+      "access": "opened",
+      "dateOnPage": "Last modified: November 9, 2021",
+      "quotes": [
+        "Unless expressly permitted by the content owner or by applicable law, you will not, and will not permit your end users or others acting on your behalf to, do the following with content returned from the APIs:"
+      ],
+      "appliesTo": [
+        "voices"
+      ]
+    },
+    {
+      "id": "gemini-speech-docs",
+      "publisher": "Google",
+      "title": "Speech generation guide (output format and prebuilt voices)",
+      "url": "https://aistudio.google.com/docs/speech-generation?hl=en",
+      "access": "opened",
+      "dateOnPage": null,
+      "quotes": [
+        "24 kHz, mono, 16-bit"
+      ],
+      "appliesTo": [
+        "voices"
+      ]
+    },
+    {
+      "id": "gemini-changelog",
+      "publisher": "Google",
+      "title": "Gemini API changelog: Gemini 3.8 Flash TTS and Flash-Lite TTS were generally available from 22 September 2026",
+      "url": "https://aistudio.google.com/docs/changelog?hl=en",
+      "access": "opened",
+      "dateOnPage": "September 22, 2026",
+      "quotes": [
+        "Gemini 3.8 Flash TTS and Gemini 3.8 Flash-Lite TTS generally available"
+      ],
+      "appliesTo": [
+        "voices"
+      ]
+    },
+    {
+      "id": "lyria-docs",
+      "publisher": "Google",
+      "title": "Music generation guide for the API (NOT the product the founder used; it shows what Google advises for Lyria songs)",
+      "url": "https://aistudio.google.com/docs/music-generation?hl=en",
+      "access": "opened",
+      "dateOnPage": null,
+      "quotes": [
+        "tell your users when content is AI-generated",
+        "Requests to imitate a specific artist, their voice, or an existing song may be blocked."
+      ],
+      "appliesTo": [
+        "originals"
+      ]
+    },
+    {
+      "id": "pixabay-licence-summary",
+      "publisher": "Pixabay",
+      "title": "Content License summary",
+      "url": "https://pixabay.com/service/license-summary/",
+      "access": "search-index",
+      "dateOnPage": null,
+      "quotes": [],
+      "appliesTo": [
+        "pixabay"
+      ]
+    },
+    {
+      "id": "pixabay-terms",
+      "publisher": "Pixabay",
+      "title": "Terms of Service (section 5 is the full Content License)",
+      "url": "https://pixabay.com/service/terms/",
+      "access": "search-index",
+      "dateOnPage": null,
+      "quotes": [
+        "irrevocable, worldwide, perpetual (or as long as allowed by law), non-exclusive and royalty-free right",
+        "no creative effort has been applied to the Content and it remains in substantially the same form as it exists on the Service",
+        "is not Standalone use, so long as the combined effect is to make a \"new\" creative work",
+        "the Content License which we grant to you is conditional on you not engaging in any of the Prohibited Uses"
+      ],
+      "appliesTo": [
+        "pixabay"
+      ]
+    },
+    {
+      "id": "pixabay-faq",
+      "publisher": "Pixabay",
+      "title": "FAQ",
+      "url": "https://pixabay.com/service/faq/",
+      "access": "search-index",
+      "dateOnPage": null,
+      "quotes": [
+        "License certificates are available for tracks registered with YouTube's Content ID"
+      ],
+      "appliesTo": [
+        "pixabay"
+      ]
+    }
+  ]
+}

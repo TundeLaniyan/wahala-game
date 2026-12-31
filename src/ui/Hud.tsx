@@ -18,6 +18,7 @@ import { MissionCompass } from './MissionCompass';
 import { MissionDock } from './MissionDock';
 import { ProgressionBadge } from './ProgressionBadge';
 import { RumbleHud } from './RumbleHud';
+import { ArsenalChip } from './ArsenalLab';
 import { CombatLabChip } from './CombatLab';
 
 function Portrait({ p }: { p: HudPlayer }) {
@@ -232,6 +233,7 @@ export function Hud() {
           <div className="rumble-right" data-testid="rumble-right">
             <Minimap />
             <CombatLabChip lab={hud.combatLab} />
+            <ArsenalChip />
             <MissionDock
               mission={hud.mission}
               campaign={hud.campaign}

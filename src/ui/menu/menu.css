@@ -2486,7 +2486,7 @@ kbd {
     font-size: 0.74rem;
   }
   .mn-settings .audio-note {
-    display: none;
+    margin: 0 12px 4px;
   }
   .mn-legend {
     font-size: 0.72rem;

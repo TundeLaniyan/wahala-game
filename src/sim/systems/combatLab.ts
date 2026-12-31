@@ -33,9 +33,14 @@ import type { AttackKind, CombatLabStats, Dir, GameState, Player } from '../type
 export const combatLabOf = (view: { readonly config: GameConfig }): CombatLabPreset | null =>
   view.config.combatLab ?? null;
 
-/** May this match use the lab? Local City Rumble rulesets only: never a campaign mission, a raid or Classic. */
+/**
+ * May this match use the lab? Local City Rumble rulesets only: never a campaign mission, a raid or Classic, and not a
+ * match that plays a team-combat experiment (A / B / C recovery or a new format): that experiment is the one variable.
+ */
 export function combatLabAllowed(state: Pick<GameState, 'settings' | 'mission' | 'raid'>): boolean {
-  return RUMBLE_MODES.includes(state.settings.game) && !state.mission && !state.raid;
+  const s = state.settings;
+  const experiment = (s.combatProfile ?? 'baseline') !== 'baseline' || (s.teamFormat ?? 'rumble') !== 'rumble';
+  return RUMBLE_MODES.includes(s.game) && !state.mission && !state.raid && !experiment;
 }
 
 const emptyStats = (): CombatLabStats => ({

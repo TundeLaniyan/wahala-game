@@ -10,7 +10,9 @@ import { restartRun, returnToLab } from '../../testlab/controller';
 import { LEVEL_LABEL } from '../../testlab/feedback';
 import { useLab } from '../../testlab/labStore';
 import { entryById } from '../../testlab/registry';
+import { LockoutPicker } from './ExperimentSetup';
 import { useMenuNav } from '../menu/focusNav';
+import { ArsenalPauseSection } from '../ArsenalLab';
 import { SettingsPanel } from '../menu/SettingsScreen';
 import type { SettingsTab } from '../menu/SettingsScreen';
 import '../menu/menu.css';
@@ -122,6 +124,7 @@ export function TestLabPause() {
                 <small>Leave this test</small>
               </button>
             </nav>
+            <ArsenalPauseSection />
           </div>
           <aside className="mn-panel mn-pause-info" data-testid="pause-info">
             <small className="mn-kicker">
@@ -132,6 +135,7 @@ export function TestLabPause() {
               {entry?.objective}
               {run && entry?.levels ? ` · ${LEVEL_LABEL[run.level]}` : ''}
             </p>
+            {entry?.launch.kind === 'teamExperiment' && <LockoutPicker live />}
           </aside>
           {confirm && (
             <div className="mn-confirm" role="alertdialog" aria-modal="true" data-testid="testlab-confirm">

@@ -29,6 +29,8 @@ export interface RemoteMatchDriver {
   readonly localId: number;
   /** The state to draw and read: the server replica (plus any local prediction). Null until the first keyframe loaded. */
   state(): GameState | null;
+  /** Seat -> outfit look the server vouches for (cosmetic; absent = nobody wears one). */
+  looks?(): Readonly<Record<number, string>>;
   /**
    * Once per animation frame, before drawing. Plays out the server's frames at 60 ticks/s and returns the events of the
    * ticks it applied (the controller routes them to the renderer, audio, toasts exactly like local play) and the

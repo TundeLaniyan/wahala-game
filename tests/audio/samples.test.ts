@@ -45,10 +45,10 @@ describe('public/audio documentation and manifest', () => {
     expect(parseManifest(manifest).entries).toHaveLength(2);
     expect(read('README.md')).toMatch(/No effect or ambience recordings are shipped/i);
     expect(read('LICENSES.md')).toMatch(
-      /approved Pixabay music and the founder-approved Gemini text-to-speech/i,
+      /founder-approved WAHALA! originals \(AI-generated with Google Gemini\) and the\s+founder-approved Gemini\s+text-to-speech/i,
     );
     expect(read('LICENSES.md')).toMatch(/not recordings\s+of people/i);
-    expect(read('LICENSES.md')).toMatch(/standalone/i);
+    expect(read('LICENSES.md')).toMatch(/no "download the soundtrack"/i);
     expect(read('LICENSES.md')).toMatch(/licen[cs]e/i);
   });
 

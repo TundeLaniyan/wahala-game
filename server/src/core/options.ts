@@ -2,8 +2,14 @@
  * Validation of everything a client can put into room / join options, and the server's own runtime configuration.
  * Pure (no Colyseus import): unit-testable, and the single place where "what may a client ask for" is decided.
  */
-import { CHARACTER_IDS, DIFFICULTIES, RUMBLE_ARENA_IDS } from '../../../src/sim';
-import type { CharacterId, Difficulty } from '../../../src/sim';
+import {
+  CHARACTER_IDS,
+  DIFFICULTIES,
+  RUMBLE_ARENA_IDS,
+  TEAM_MODE_PROFILE,
+  parseCombatProfile,
+} from '../../../src/sim';
+import type { CharacterId, CombatProfile, Difficulty, TeamFormat } from '../../../src/sim';
 import {
   DEFAULT_QUICK_MODE,
   GUEST_ID_RE,
@@ -21,6 +27,8 @@ import type { LimitsConfig } from './limits';
 
 export type RumbleGameKind = RoomSettings['game'];
 
+/** The team formats a private room's host may pick (Team Rumble only). */
+export const TEAM_FORMAT_IDS: readonly TeamFormat[] = ['rumble', 'squad', 'junction'];
 export const GAME_KINDS: readonly RumbleGameKind[] = ['survival', 'deathmatch', 'team'];
 export const DEFAULT_ARENA_ID = 'rumbleOshodi';
 export const DEFAULT_GAME: RumbleGameKind = 'deathmatch';
@@ -33,7 +41,41 @@ export const ALLOWED_DURATIONS: readonly number[] = [180, 300];
 export type DropPolicy = 'bot' | 'idle';
 export const DROP_POLICIES: readonly DropPolicy[] = ['bot', 'idle'];
 
+/**
+ * The team-combat experiment a server may run (docs/TEAM_COMBAT_EXPERIMENT.md, decision TC7): the team FORMAT and the
+ * recovery PROFILE of every Team Rumble this server builds. Chosen by the operator (`RUMBLE_TEAM_EXPERIMENT`), never by a
+ * client: no room option, join option or settings message can carry it.
+ */
+export interface TeamExperiment {
+  format: TeamFormat;
+  profile: CombatProfile;
+}
+
+/**
+ * The same-target lockout of SQUAD SKIRMISH and HOLD THE JUNCTION on this server (`RUMBLE_TEAM_LOCKOUT`, decision RC3): `balanced`
+ * (the default: profile B with its shared control-free window) or `baseline` (the shipped lockout: the rollback, no client change
+ * needed, because the profile travels in the match descriptor). A client can never send it, and no other mode reads it.
+ */
+export type TeamLockout = 'baseline' | 'balanced';
+export const TEAM_LOCKOUTS: readonly TeamLockout[] = ['baseline', 'balanced'];
+export const lockoutProfile = (l: TeamLockout): CombatProfile =>
+  l === 'balanced' ? TEAM_MODE_PROFILE : 'baseline';
+
+export function parseTeamLockout(raw: string | undefined): TeamLockout {
+  const v = raw?.trim().toLowerCase();
+  if (!v) return DEFAULT_TEAM_LOCKOUT;
+  const known = TEAM_LOCKOUTS.find((l) => l === v);
+  // a mistyped rollback must not silently keep the experimental rule
+  if (!known) throw new Error(`RUMBLE_TEAM_LOCKOUT must be one of ${TEAM_LOCKOUTS.join(', ')}`);
+  return known;
+}
+export const DEFAULT_TEAM_LOCKOUT: TeamLockout = 'balanced';
+
 export interface RuntimeConfig {
+  /** `RUMBLE_TEAM_LOCKOUT`: the lockout of the two team modes (`balanced` by default, `baseline` = rollback). */
+  teamLockout: TeamLockout;
+  /** `RUMBLE_TEAM_EXPERIMENT` ("squad", "junction:C", "rumble:B"); null = the shipped rules. Refused in production. */
+  teamExperiment: TeamExperiment | null;
   /**
    * The reserved window, counted from the moment the drop is noticed: the human may take back THE SAME fighter until it
    * ends; then the seat belongs to a bot for the rest of the match.
@@ -85,6 +127,8 @@ export const DEFAULT_GRACE_SECONDS = 5;
 export const MAX_GRACE_SECONDS = 60;
 
 export const DEFAULT_RUNTIME: RuntimeConfig = {
+  teamLockout: DEFAULT_TEAM_LOCKOUT,
+  teamExperiment: null,
   reconnectSeconds: 30,
   graceSeconds: DEFAULT_GRACE_SECONDS,
   dropPolicy: 'bot',
@@ -104,6 +148,18 @@ function positiveNumber(raw: string | undefined, fallback: number, min: number, 
   return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
 }
 
+/** `squad`, `junction:C`, `rumble:lockout20` ... (a bare profile such as `B` keeps the shipped 16 v 16); anything else = null. */
+export function parseTeamExperiment(raw: string | undefined): TeamExperiment | null {
+  const text = raw?.trim().toLowerCase();
+  if (!text) return null;
+  const [first = '', second] = text.split(':');
+  const format = (['rumble', 'squad', 'junction'] as const).find((f) => f === first);
+  const profile = parseCombatProfile(second ?? (format ? undefined : first));
+  if (!format && !profile) return null;
+  if (second !== undefined && !profile) return null;
+  return { format: format ?? 'rumble', profile: profile ?? 'baseline' };
+}
+
 function parseDropPolicy(raw: string | undefined): DropPolicy {
   const v = raw?.trim().toLowerCase();
   return (DROP_POLICIES as readonly (string | undefined)[]).includes(v)
@@ -118,11 +174,14 @@ function parseDropPolicy(raw: string | undefined): DropPolicy {
  */
 export function loadRuntimeConfig(env: Record<string, string | undefined> = process.env): RuntimeConfig {
   const fast = env.RUMBLE_TEST_FAST === '1';
+  const teamExperiment = parseTeamExperiment(env.RUMBLE_TEAM_EXPERIMENT);
   // the test-only mode must be impossible in production: refuse here, at configuration time, not only at server start
-  assertProductionSafe({ ...DEFAULT_RUNTIME, fast }, env.NODE_ENV !== 'production');
+  assertProductionSafe({ ...DEFAULT_RUNTIME, fast, teamExperiment }, env.NODE_ENV !== 'production');
   return {
     ...DEFAULT_RUNTIME,
     fast,
+    teamExperiment,
+    teamLockout: parseTeamLockout(env.RUMBLE_TEAM_LOCKOUT),
     reconnectSeconds: positiveNumber(
       env.RUMBLE_RECONNECT_SECONDS,
       DEFAULT_RUNTIME.reconnectSeconds,
@@ -157,6 +216,10 @@ export function assertProductionSafe(runtime: RuntimeConfig, development: boolea
   if (!development && runtime.fast)
     throw new Error(
       'RUMBLE_TEST_FAST is a test-only mode and cannot run with NODE_ENV=production: unset it (startup refused)',
+    );
+  if (!development && runtime.teamExperiment)
+    throw new Error(
+      'RUMBLE_TEAM_EXPERIMENT is a test-only experiment and cannot run with NODE_ENV=production: unset it (startup refused)',
     );
 }
 
@@ -208,6 +271,11 @@ export function parseSettingsPatch(raw: unknown, rt: RuntimeConfig): Parsed<Part
     if (typeof o.friendlyFire !== 'boolean') return fail('friendlyFire must be a boolean');
     out.friendlyFire = o.friendlyFire;
   }
+  if (!isUnset(o.teamFormat)) {
+    if (typeof o.teamFormat !== 'string' || !(TEAM_FORMAT_IDS as readonly string[]).includes(o.teamFormat))
+      return fail('unknown team format');
+    out.teamFormat = o.teamFormat as TeamFormat;
+  }
   return { ok: true, value: out };
 }
 
@@ -219,6 +287,14 @@ export function defaultSettings(): RoomSettings {
     botDifficulty: DEFAULT_DIFFICULTY,
     friendlyFire: false,
   };
+}
+
+/** Settings with no leftover: a team format only exists in a Team match, and the 16 v 16 is the absence of one. */
+export function normalizeSettings(s: RoomSettings): RoomSettings {
+  // Squad and Junction have no friendly fire: a value left over from Team Deathmatch must not follow the host into them
+  if (s.game === 'team' && s.teamFormat && s.teamFormat !== 'rumble') return { ...s, friendlyFire: false };
+  const { teamFormat: _dropped, ...rest } = s;
+  return rest;
 }
 
 export interface RoomOptions {
@@ -260,7 +336,10 @@ export function parseRoomOptions(raw: unknown, rt: RuntimeConfig): Parsed<RoomOp
       ? { ...defaultSettings(), ...patch.value }
       : { ...defaultSettings(), game: quickModeGame(mode) };
   if (!isPrivate && rt.fast && isUnset(o.game)) settings.game = quickModeGame(mode);
-  return { ok: true, value: { private: isPrivate, settings, autoStartSec, mode } };
+  return {
+    ok: true,
+    value: { private: isPrivate, settings: normalizeSettings(settings), autoStartSec, mode },
+  };
 }
 
 /** A guest session id (`gid`) sent by the client, when well formed. */

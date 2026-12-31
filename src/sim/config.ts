@@ -844,6 +844,23 @@ export interface GameConfig {
     stepGrace: { enabled: boolean; maxShare: number };
     /** Daze immunity after the crowd's bottle (the attacks carry their own, `AttackSpec.dazeImmunityTicks`). */
     dazeImmunityTicks: number;
+    /**
+     * TEAM-COMBAT EXPERIMENT (docs/TEAM_COMBAT_EXPERIMENT.md): a multiplier on the ATTACKER'S OWN recovery after an
+     * attack resolves (`whiffRecoveryTicks` / `hitRecoveryTicks`), nothing else. 1 = the deployed game. The startup, reach,
+     * damage, daze / slow / displacement, the per-target lockout, every immunity and the roots (`whiffRootTicks`,
+     * `hitRootTicks`, `cooldownTicks`) are NOT scaled. Set only by a `combatProfile` (modes.ts), never by a client.
+     */
+    recoveryScale: number;
+    /**
+     * TEAM-COMBAT EXPERIMENT, lockout profiles B and C only (absent = the deployed game): a SHARED per-victim control-free
+     * window. The per-target lockout is per attacker, so each teammate has one of their own; a daze already has a shared
+     * immunity (`dazeImmunityTicks`) but a Shove has none and nothing links a Punch to a Shove. With this set, once ANY
+     * control effect (a daze or a displacement) has landed on a fighter, no further daze or displacement from ANYONE lands
+     * in the `freeTicks` after that effect ends (a hit that stacks while they are still controlled is unchanged). It bounds
+     * a team's chain however short the lockouts are and never touches the effects themselves. Set only by `combatProfile`
+     * (teamExperiment.ts), never by a client.
+     */
+    controlGuard?: { freeTicks: number };
   };
   vehicles: {
     entryWindowTicks: number;
@@ -2176,6 +2193,7 @@ export const DEFAULT_CONFIG: GameConfig = {
     followUpGapTicks: 30,
     stepGrace: { enabled: true, maxShare: 0.5 },
     dazeImmunityTicks: ticks(2),
+    recoveryScale: 1,
   },
   vehicles: {
     entryWindowTicks: ticks(8),

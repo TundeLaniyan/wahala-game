@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isDocPath, planFromDiff } from '../../scripts/ci/plan';
 import { entries, problems, summarise } from '../../scripts/ci/report';
@@ -248,5 +249,21 @@ describe('Unit shards: balanced by file duration, and every file runs exactly on
       'failed file: tests/c.test.ts',
       '1 test(s) failed',
     ]);
+  });
+});
+
+describe('browser tests never bury a slow runner in queued frames (FC-6, decision RC20)', () => {
+  it('no spec draws more than 30 ticks in one `advance` call: longer runs draw only the last frame', () => {
+    const dir = new URL('../../e2e/', import.meta.url);
+    const calls = readdirSync(dir)
+      .filter((f) => f.endsWith('.ts'))
+      .flatMap((f) =>
+        [...readFileSync(new URL(f, dir), 'utf8').matchAll(/\.advance\((\d+)\)/g)].map((m) => ({
+          f,
+          n: Number(m[1]),
+        })),
+      );
+    expect(calls.length).toBeGreaterThan(20); // the pattern still finds the calls
+    expect(calls.filter((c) => c.n > 30)).toEqual([]);
   });
 });

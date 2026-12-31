@@ -50,7 +50,10 @@ export function MissionPanel({ mission }: { mission: MissionView | null }) {
         {m.progress.text}
       </div>
       {m.showBoss && m.boss.hint && (
-        <p className={`mp-boss-hint ${m.boss.state}`} data-testid="mission-boss-hint">
+        <p
+          className={`mp-boss-hint ${m.boss.state}${m.boss.go ? ' go' : ''}`}
+          data-testid="mission-boss-hint"
+        >
           {m.boss.hint}
         </p>
       )}

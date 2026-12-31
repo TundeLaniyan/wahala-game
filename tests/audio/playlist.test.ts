@@ -143,41 +143,22 @@ describe('arena playlists and signature tracks', () => {
     ).not.toBe('t2');
   });
 
-  it('the shipped manifest: every standard arena has its own signature track (founder table), City Rumble rotates', () => {
+  it('the shipped manifest: every listed arena alternates its two openings of one song, never back to back', () => {
     const raw = JSON.parse(readFileSync(join(__dirname, '../../public/audio/music/manifest.json'), 'utf8'));
     const m = parse(raw);
-    expect(m.tracks.filter((t) => t.id.startsWith('pixabay_'))).toHaveLength(15);
-    const FOUNDER: Record<string, string> = {
-      danfoBusPark: 'pixabay_504898',
-      balogunMarket: 'pixabay_573648',
-      lekkiRoadworks: 'pixabay_491433',
-      oshodiInterchange: 'pixabay_569473',
-      ajegunleBackstreets: 'pixabay_588999',
-      lagoonJetty: 'pixabay_406552',
-      surulerePowerYard: 'pixabay_491432',
-      yabaAfterDark: 'pixabay_439622',
-      thirdMainland: 'pixabay_540950',
-    };
-    expect([...STANDARD_ARENA_IDS].sort()).toEqual(Object.keys(FOUNDER).sort());
-    for (const a of STANDARD_ARENA_IDS) {
-      const pl = m.playlists.arenas[a]!;
-      expect(pl.signature, a).toBe(FOUNDER[a]);
-      // every match on the arena, first or fiftieth, plays the signature track
-      const picks = season(m, 20, { arenaId: a, isAvailable: () => true });
-      expect(new Set(picks), a).toEqual(new Set([FOUNDER[a]]));
+    for (const a of [...STANDARD_ARENA_IDS, 'rumbleMushin', 'raidRecordsVault', 'campaignLagosPressYards']) {
+      const own = playlistFor(m, a);
+      expect(own, a).toHaveLength(2);
+      const picks = season(m, 60, { arenaId: a, isAvailable: () => true });
+      expect(new Set(picks), a).toEqual(new Set(own));
+      for (let i = 1; i < picks.length; i++) expect(picks[i], a).not.toBe(picks[i - 1]);
+      // with its own song unavailable the arena rotates through the other songs of the default pool
+      const family = own[0]!.replace(/_[a-d]$/, '');
+      const fb = season(m, 40, { arenaId: a, isAvailable: (id) => !id.startsWith(family) });
+      expect(new Set(fb).size, a).toBeGreaterThan(1);
+      for (const id of fb) expect(m.playlists.default, a).toContain(id);
+      for (let i = 1; i < fb.length; i++) expect(fb[i], a).not.toBe(fb[i - 1]);
     }
-    // nine different songs: one per arena, all nine supplied files used
-    expect(new Set(Object.values(FOUNDER)).size).toBe(9);
-    // every City Rumble community plays its own district song (two start points): it alternates, never back to back,
-    // and opens on start point A the first time
-    const rumble = playlistFor(m, 'rumbleMushin');
-    expect(rumble).toEqual(['dist_mushin_a', 'dist_mushin_b']);
-    const picks = season(m, 60, { arenaId: 'rumbleMushin', isAvailable: () => true });
-    for (let i = 1; i < picks.length; i++) expect(picks[i]).not.toBe(picks[i - 1]);
-    // with the district files unavailable and no fallback listed, a community without an earlier song uses the default pool
-    const fb = season(m, 20, { arenaId: 'rumbleMushin', isAvailable: (id) => id.startsWith('pixabay_') });
-    expect(fb.length).toBe(20);
-    for (const id of fb) expect(m.playlists.default).toContain(id);
   });
 });
 

@@ -27,7 +27,7 @@ import type { CampaignLevel, FieldMissionDef, GameState } from '../src/sim';
 import { Tile } from '../src/sim/types';
 import { getSector } from '../src/sim/mission/sectors';
 import { rectsContain } from '../src/sim/mission/sector';
-import { fieldTiles } from '../src/sim/mission/fieldState';
+import { fieldTiles } from '../src/sim/mission/objectiveTiles';
 import { missionMatch, playMission, seenOnMission } from '../scripts/lib/districtPlay';
 import type { PlayResult } from '../scripts/lib/districtPlay';
 

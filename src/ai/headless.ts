@@ -2,8 +2,9 @@
  * Headless bot-vs-bot match runner used by the evaluation script and the statistical tests.
  * Deterministic: the same spec always produces the same outcome.
  */
-import { DIFFICULTIES, createGame, observe, tick } from '../sim';
+import { DIFFICULTIES, createGame, observe, setSeatArsenal, tick } from '../sim';
 import type {
+  ArsenalKind,
   CharacterId,
   DeepPartial,
   Difficulty,
@@ -27,6 +28,8 @@ export interface MatchSpec {
   now?: () => number;
   /** Stop after this many playing ticks (default: the match runs to its end). */
   maxPlayTicks?: number;
+  /** EXPERIMENTAL generator arsenal per seat (measurement only; absent = every seat lays the standard generator). */
+  arsenal?: ArsenalKind[];
 }
 
 export interface SeatResult {
@@ -46,6 +49,9 @@ export interface SeatResult {
   tilesVisited: number;
   /** Rivals eliminated by this seat's generators / vehicle. */
   kills: number;
+  /** The sim's own credited eliminations and deaths over the whole match (respawn modes count every life). */
+  statKills: number;
+  statDeaths: number;
   /** Tile where the seat ended the match (or was eliminated). */
   x: number;
   y: number;
@@ -102,6 +108,9 @@ export function runMatch(spec: MatchSpec): MatchOutcome {
       isBot: true,
       difficulty,
     })),
+  });
+  spec.arsenal?.forEach((kind, i) => {
+    if (i < state.players.length) setSeatArsenal(state, i, kind);
   });
   const bots: Bot[] = spec.difficulties.map((difficulty, i) =>
     createBot({ difficulty, seed: spec.seed * 7919 + i * 104729 + 17, playerId: i }),
@@ -207,6 +216,8 @@ export function runMatch(spec: MatchSpec): MatchOutcome {
         placed: placements.filter((q) => q.owner === p.id).length,
         tilesVisited: visited[i]!.size,
         kills: kills[i]!,
+        statKills: p.stats.kills,
+        statDeaths: p.stats.deaths,
         x: p.x,
         y: p.y,
         engageSamples: engage[i]!.samples,

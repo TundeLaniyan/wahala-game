@@ -14,10 +14,13 @@ import type {
   QuickMode,
   ResultsMsg,
   RoomSettings,
+  SettingsMsg,
 } from '../../../net/protocol';
 import type { ConnStatus } from '../../../net/client/types';
 import type { RemoteStatus } from '../../../app/remoteMatch';
-import { RUMBLE_ARENA_IDS, TEAM_NAMES, getArena } from '../../../sim';
+import { RUMBLE_ARENA_IDS, TEAM_FORMATS, TEAM_NAMES, getArena } from '../../../sim';
+import { rumbleRuleset, teamModeOf, teamModeText } from '../../../app/rumbleModes';
+import type { RumbleModeSetting } from '../../../app/settings';
 import { RUMBLE_MODE_INFO } from '../../../app/setupSummary';
 import { LEVEL_LABEL } from '../../difficultyPicker';
 
@@ -120,9 +123,10 @@ export function errorMessage(
     case 'unreachable':
       return {
         title: "Can't connect",
-        text: "Can't reach the online server. Check your connection and that the server address is right.",
+        text: "Can't reach the game server. Check your connection and try again in a moment.",
         canRetry: true,
-        detail: d,
+        // a browser's own wording ("Failed to fetch") tells a player nothing the sentence above does not
+        detail: d && /^(typeerror: )?(failed to fetch|load failed|networkerror)/i.test(d) ? null : d,
       };
     case 'room-not-found':
       return {
@@ -173,6 +177,13 @@ export function errorMessage(
         canRetry: true,
         detail: d,
       };
+    case 'ticket':
+      return {
+        title: 'Sign-in expired',
+        text: 'Your sign-in for this match expired. Try again.',
+        canRetry: true,
+        detail: d,
+      };
     case 'protocol':
       return {
         title: 'Version mismatch',
@@ -202,7 +213,24 @@ export const phaseLabel = (p: LobbyPhase): string => PHASE_LABEL[p];
 
 export type SeatKind = 'human' | 'bot' | 'open';
 
-/** The 32-seat bar: humans first, then the bots the server will fill with, then free seats. */
+/** The menu mode a room's settings stand for (`teamFormat` only counts in a team game). */
+export function roomMode(s: Pick<RoomSettings, 'game' | 'teamFormat'>): RumbleModeSetting {
+  return (s.game === 'team' ? teamModeOf(s.teamFormat) : null) ?? s.game;
+}
+
+/** What the host's client sends for a chosen mode (the combat profile is never here: only the server chooses it). */
+export function modeSettingsPatch(mode: RumbleModeSetting): SettingsMsg {
+  const r = rumbleRuleset(mode);
+  return r.game === 'team' ? { game: r.game, teamFormat: r.teamFormat ?? 'rumble' } : { game: r.game };
+}
+
+/** Fighters in a match of these settings. */
+export function roomSeats(s: Pick<RoomSettings, 'game' | 'teamFormat'>): number {
+  const format = teamModeOf(roomMode(s));
+  return format ? TEAM_FORMATS[format].fighters : MATCH_SEATS;
+}
+
+/** The seat bar: humans first, then the bots the server will fill with, then free seats. */
 export function seatBar(humans: number, bots: number, total: number = MATCH_SEATS): SeatKind[] {
   const h = Math.max(0, Math.min(total, Math.floor(humans)));
   const b = Math.max(0, Math.min(total - h, Math.floor(bots)));
@@ -242,6 +270,8 @@ export interface LobbyView {
   botsLine: string;
   seats: SeatKind[];
   seatsLine: string;
+  /** More people are in the room than the chosen mode seats (null otherwise). */
+  overflowNote: string | null;
   readyCount: number;
   readyLine: string;
 }
@@ -266,7 +296,9 @@ export function lobbyModel(lobby: LobbyMsg): LobbyView {
     };
   });
   const humans = rows.length;
-  const bots = Math.max(0, lobby.botsToFill);
+  const total = roomSeats(lobby.settings);
+  const bots = Math.max(0, Math.min(total - humans, lobby.botsToFill));
+  const mode = RUMBLE_MODE_INFO.find((m) => m.id === roomMode(lobby.settings));
   const readyCount = rows.filter((r) => r.ready).length;
   return {
     code: lobby.code,
@@ -277,8 +309,12 @@ export function lobbyModel(lobby: LobbyMsg): LobbyView {
     humans,
     bots,
     botsLine: botsLine(bots),
-    seats: seatBar(humans, bots),
-    seatsLine: `${humans} ${humans === 1 ? 'human' : 'humans'} · ${bots} ${bots === 1 ? 'bot' : 'bots'} · ${MATCH_SEATS} fighters`,
+    seats: seatBar(humans, bots, total),
+    seatsLine: `${humans} ${humans === 1 ? 'human' : 'humans'} · ${bots} ${bots === 1 ? 'bot' : 'bots'} · ${total} fighters`,
+    overflowNote:
+      humans > total
+        ? `${humans} people are in the room and ${mode?.name ?? 'this mode'} seats ${total}: not everybody can play it. The host can pick a bigger mode.`
+        : null,
     readyCount,
     readyLine: `${readyCount} of ${humans} ready`,
   };
@@ -302,20 +338,36 @@ export interface RoomRules {
 }
 
 /** Who may do what in the room, mirroring the server's checks (`server/src/core/Lobby.ts`); the server still decides. */
+/** The controlled test lobby in words: who is here, who is ready, what the host is waiting for (counts only). */
+export function controlledLine(lobby: LobbyMsg): string | null {
+  const c = lobby.controlled;
+  if (!c) return null;
+  const connected = lobby.members.filter((x) => x.connected).length;
+  const ready = lobby.members.filter((x) => x.ready && x.connected).length;
+  const base = `${connected} of ${c.target} players connected · ${ready} ready`;
+  if (lobby.phase !== 'lobby') return base;
+  return connected < c.target
+    ? `${base} · waiting for the others`
+    : `${base} · waiting for the test host to start`;
+}
+
 export function roomRules(lobby: LobbyMsg, conn: ConnStatus): RoomRules {
   const me = lobby.you !== null ? lobby.members[lobby.you] : undefined;
   const isHost = !!me?.isHost;
   const inLobby = lobby.phase === 'lobby';
   const live = conn === 'connected';
   const offline = conn === 'reconnecting' ? 'Reconnecting...' : 'Not connected.';
-  const showStart = lobby.private;
+  // a founder-controlled test: the TEST HOST starts the match and sets its rules (the server enforces it; the buttons just are not offered)
+  const controlled = lobby.controlled !== undefined;
+  const showStart = lobby.private && !controlled;
   let startReason: string | null = null;
   if (!showStart) startReason = 'Public rooms start by themselves.';
   else if (!live) startReason = offline;
   else if (!isHost) startReason = 'Only the host can start the match.';
   else if (!inLobby) startReason = 'The match is already starting.';
   let settingsReason: string | null = null;
-  if (!lobby.private)
+  if (controlled) settingsReason = 'The test host chooses the match.';
+  else if (!lobby.private)
     settingsReason = 'Public rooms use the same rules for everybody. Use a private room to choose.';
   else if (!isHost) settingsReason = 'Only the host can change the match.';
   else if (!live) settingsReason = offline;
@@ -329,7 +381,7 @@ export function roomRules(lobby: LobbyMsg, conn: ConnStatus): RoomRules {
     canStart: startReason === null,
     startReason: showStart ? startReason : null,
     canChangeSettings: settingsReason === null,
-    settingsReadOnly: !isHost || !lobby.private,
+    settingsReadOnly: controlled || !isHost || !lobby.private,
     settingsReason,
   };
 }
@@ -358,7 +410,7 @@ export function stageName(id: string): string {
   }
 }
 
-export const modeOptions = (): { id: RoomSettings['game']; name: string; rule: string }[] =>
+export const modeOptions = (): { id: RumbleModeSetting; name: string; rule: string }[] =>
   RUMBLE_MODE_INFO.map((m) => ({ id: m.id, name: m.name, rule: m.rule }));
 
 /** Survival has no clock (last survivor wins): the duration only applies to the timed modes. */
@@ -368,31 +420,44 @@ export interface SettingsView {
   stage: string;
   mode: string;
   rule: string;
+  /** Fighters in the match (people and bots). */
+  fighters: number;
+  /** A team mode with its own goal (Squad Skirmish / Hold the Junction). */
+  format: boolean;
   /** Null for the untimed mode. */
   duration: string | null;
   difficulty: string;
-  /** Team Rumble only: "Off" / "On", else null. */
+  /** Team games only: "Off" / "On" (always off in the two team modes), else null. */
   friendlyFire: string | null;
-  /** Team Rumble only: how the sides are made, else null. */
+  /** Team games only: how the sides are made, else null. */
   teams: string | null;
 }
 
 /** Teams are the simulation's own balanced split (no picking sides): the room says so in one sentence. */
 export const TEAMS_NOTE = `Two teams of ${MATCH_SEATS / 2}, picked for you and kept even: players and bots are spread across both sides.`;
 
+const FORMAT_TEAMS_NOTE = {
+  squad: 'Four squads of four, picked for you: bots take the seats no person fills.',
+  junction: 'Two teams of four, picked for you: bots take the seats no person fills.',
+} as const;
+
 /** The room settings in words, for guests (read-only) and the Ready summary. */
 export function settingsView(s: RoomSettings): SettingsView {
-  const mode = RUMBLE_MODE_INFO.find((m) => m.id === s.game);
+  const id = roomMode(s);
+  const format = teamModeOf(id);
+  const mode = RUMBLE_MODE_INFO.find((m) => m.id === id);
   const dur = DURATION_OPTIONS.find((d) => d.sec === s.durationSec);
   const level = (LEVEL_LABEL as Record<string, string>)[s.botDifficulty];
   return {
     stage: stageName(s.arenaId),
     mode: mode?.name ?? s.game,
-    rule: mode?.rule ?? '',
+    rule: format ? `${teamModeText(format).todo} ${teamModeText(format).win}` : (mode?.rule ?? ''),
+    fighters: roomSeats(s),
+    format: format !== null,
     duration: gameIsTimed(s.game) ? (dur?.label ?? `${Math.round(s.durationSec / 60)} min`) : null,
     difficulty: level ?? s.botDifficulty,
-    friendlyFire: s.game === 'team' ? (s.friendlyFire === true ? 'On' : 'Off') : null,
-    teams: s.game === 'team' ? TEAMS_NOTE : null,
+    friendlyFire: s.game === 'team' ? (!format && s.friendlyFire === true ? 'On' : 'Off') : null,
+    teams: format ? FORMAT_TEAMS_NOTE[format] : s.game === 'team' ? TEAMS_NOTE : null,
   };
 }
 
@@ -633,6 +698,10 @@ export function resultsModel(r: ResultsMsg, youSeat: number | null): ResultsView
     headline = youWon ? 'You win' : `${winner?.name ?? 'A fighter'} wins`;
   } else {
     headline = 'Match over';
+  }
+  if (r.teamScores?.length) {
+    const scores = r.teamScores.map((t) => `${teamLabel(t.team)} ${t.score}`).join(' · ');
+    sub = sub ? `${sub}. ${scores}` : scores;
   }
   return { headline, sub, youWon, draw: r.draw, rows };
 }

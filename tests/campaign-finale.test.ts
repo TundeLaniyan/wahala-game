@@ -370,13 +370,27 @@ describe('provisional content and the canon rules (FN8)', () => {
     for (const m of FINALE_SECTIONS.flatMap((s) => s.missions)) expect(m.provisional, m.id).toBe(true);
     // the shipped lines kept from before are not flagged
     expect(INTERIM[0]!.provisional).toBeUndefined();
-    expect(PROLOGUE.every((l) => !l.provisional)).toBe(true);
+    // the prologue: only the two introductions the founder asked for on 2026-12-31 await review (RC23)
+    expect(PROLOGUE.filter((l) => l.provisional).map((l) => l.speaker)).toEqual(['MAMA PUT', 'MAMA PUT']);
   });
 
-  it('Bayo: at most two short lines inside his LOCKED arc; no broken promise, no Tayo', () => {
+  it('the prologue introduces the enforcer and Bayo before either speaks (RC23), without telling Bayo’s secret', () => {
+    const prologue = PROLOGUE.map((l) => l.text).join(' ');
+    expect(prologue).toContain('the Landlord');
+    expect(prologue).toContain('impound');
+    expect(prologue).toContain('Bayo, my customer');
+    expect(PROLOGUE.some((l) => l.speaker === 'BAYO' || l.speaker === 'THE LANDLORD')).toBe(false);
+    expect(prologue).not.toMatch(/Bayo[^.]*(helped|sold|ledger|betray)/i);
+    const missions = FINALE_SECTIONS.flatMap((s) => s.missions);
+    const at = missions.findIndex((m) => (m.intro ?? []).some((l) => l.speaker === 'BAYO'));
+    expect(missions[at]!.id).toBe('ojuelegba.junction');
+    expect(JSON.stringify(missions[at - 1]!.outro)).toContain('Bayo'); // he is back in the story just before he speaks
+  });
+
+  it('Bayo: at most three short finale lines inside his LOCKED arc; no broken promise, no Tayo', () => {
     const all = JSON.stringify(CAMPAIGN).toLowerCase();
     const bayo = [...newLines()].filter((l) => /bayo/i.test(`${l.speaker} ${l.text}`));
-    expect(bayo.length).toBeLessThanOrEqual(2);
+    expect(bayo.length).toBeLessThanOrEqual(3); // was 2 (FN8): RC23 adds the line that brings him back
     for (const l of bayo) expect(l.text.split(' ').length).toBeLessThanOrEqual(25);
     expect(all).not.toContain('tayo');
     expect(all).not.toMatch(/broken promise|promised to keep/);

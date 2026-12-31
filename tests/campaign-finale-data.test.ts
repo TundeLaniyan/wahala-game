@@ -24,7 +24,7 @@ import { BOSS_SECTORS, MISSION_SECTORS, getSector, missionSectorOf } from '../sr
 import { inSector, openSectorGates, rectsContain, sectorLeaks } from '../src/sim/mission/sector';
 import { fieldTargetTiles } from '../src/sim/mission/fieldState';
 import { isOpenFloor } from '../src/sim/mission/state';
-import { allNodeTiles } from '../src/sim/mission/state';
+import { allNodeTiles } from '../src/sim/mission/objectiveTiles';
 import { OJUELEGBA_BOSS, RETURN_MISSION } from '../src/sim/mission/finaleDefs';
 import { hashOf, jumpToPhase } from './mission-helpers';
 import { sandbox } from './helpers';

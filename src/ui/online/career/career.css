@@ -1,0 +1,257 @@
+/* Career (Stage B): the player card, the banner list, the progress bar and the post-match panel. Reuses the menu look (menu.css / rumble.css). */
+.cr-card {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 340 / 96;
+  min-height: 80px;
+  overflow: hidden;
+  border: 2px solid var(--mn-border, #2e384d);
+  border-radius: 6px;
+  background: var(--mn-elev, #141923);
+  display: flex;
+  align-items: center;
+}
+.cr-card-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cr-card-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.85),
+    0 0 8px rgba(0, 0, 0, 0.7);
+}
+.cr-card-name {
+  font-family: var(--mn-display, Impact, sans-serif);
+  font-weight: 400;
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 8px #000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-card-caption {
+  text-shadow:
+    0 1px 3px #000,
+    0 0 6px #000;
+  color: #f1e8d4;
+  font-size: 0.78rem;
+}
+.cr-card-level {
+  position: relative;
+  margin-right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  padding: 4px 8px;
+  background: rgba(11, 14, 20, 0.82);
+  border: 1px solid var(--mn-amber, #ffb800);
+  border-radius: 4px;
+  line-height: 1;
+}
+.cr-card-level small {
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: var(--mn-amber, #ffb800);
+}
+.cr-card-level b {
+  font-family: var(--mn-display, Impact, sans-serif);
+  font-weight: 400;
+  font-size: 1.5rem;
+  color: #fff;
+}
+
+.cr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.cr-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: #0b0e14;
+  border: 1px solid var(--mn-border, #2e384d);
+  overflow: hidden;
+}
+.cr-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--mn-amber-deep, #e08700), var(--mn-amber, #ffb800));
+  border-radius: 7px;
+  transition: width 0.7s ease-out;
+}
+.cr-bar-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--mn-muted, #9aa3b5);
+  flex-wrap: wrap;
+}
+.cr-banners {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.cr-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--mn-border, #2e384d);
+  border-radius: 6px;
+  background: rgba(20, 25, 35, 0.8);
+  min-width: 0;
+}
+.cr-banner[data-owned='false'] .cr-banner-art {
+  filter: grayscale(1) brightness(0.4);
+}
+.cr-banner-art {
+  position: relative;
+  aspect-ratio: 340 / 96;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.cr-banner-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.cr-lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mn-display, Impact, sans-serif);
+  font-size: 1.3rem;
+  letter-spacing: 0.08em;
+  color: #fff;
+  text-shadow: 0 1px 4px #000;
+}
+.cr-banner-name {
+  font-weight: 700;
+}
+.cr-banner small {
+  color: var(--mn-muted, #9aa3b5);
+}
+.cr-banner .mn-btn {
+  min-height: 44px;
+}
+.cr-next {
+  padding: 8px 10px;
+  border-left: 3px solid var(--mn-amber, #ffb800);
+  background: rgba(255, 184, 0, 0.07);
+  font-size: 0.92rem;
+}
+.cr-toast {
+  padding: 10px 12px;
+  border: 1px solid var(--mn-green, #00e676);
+  border-radius: 6px;
+  background: rgba(0, 230, 118, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cr-toast b {
+  color: var(--mn-green, #00e676);
+  font-family: var(--mn-display, Impact, sans-serif);
+  font-weight: 400;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+}
+.cr-recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+}
+.cr-recent li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(46, 56, 77, 0.6);
+}
+.cr-recent .xp {
+  color: var(--mn-amber, #ffb800);
+  white-space: nowrap;
+  font-weight: 700;
+}
+.cr-recent .none {
+  color: var(--mn-muted, #9aa3b5);
+  white-space: nowrap;
+}
+
+/* the post-match panel */
+.cr-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--mn-border, #2e384d);
+  border-radius: 6px;
+  background: rgba(20, 25, 35, 0.85);
+}
+.cr-result[data-state='paid'] {
+  border-color: var(--mn-amber, #ffb800);
+}
+.cr-result-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cr-result-xp {
+  font-family: var(--mn-display, Impact, sans-serif);
+  font-size: 1.9rem;
+  color: var(--mn-amber, #ffb800);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.cr-result-none {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.cr-guest-note {
+  font-size: 0.82rem;
+  color: var(--mn-muted, #9aa3b5);
+}
+
+@media (max-height: 520px) {
+  .cr-card {
+    max-width: 300px;
+    min-height: 64px;
+  }
+  .cr-card-name {
+    font-size: 1.15rem;
+  }
+  .cr-result-xp {
+    font-size: 1.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-bar > i {
+    transition: none;
+  }
+}

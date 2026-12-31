@@ -9,27 +9,17 @@ import type { GameState, Player } from '../types';
 import { crewOf } from './build';
 import { makeCtx } from './ctx';
 import { DEFAULT_LIVES, MISSION_DEFS, PLAYER_FACTION_ID } from './defs';
-import type { MissionDef } from './defs';
 import { OBJECTIVES } from './objectives';
 import { activeModifiers, resolveTuning } from './tuning';
 import { matchLevel } from './boss';
 import { inSector } from './sector';
+import { allNodeTiles } from './objectiveTiles';
 import type { MissionSeat, MissionSpec, MissionState } from './types';
 
 /** Open authored floor: the only ground a post, a node or a respawned crew member stands on. */
 export function isOpenFloor(arena: ArenaDef, x: number, y: number): boolean {
   const c = arena.layout[y]?.[x];
   return c === '.' || c === '_';
-}
-
-/** Every node tile of every phase of a mission (for the board preparation and the data tests). */
-export function allNodeTiles(def: MissionDef): [number, number][] {
-  const out: [number, number][] = [];
-  for (const p of def.phases) {
-    for (const n of p.nodes) out.push([n.x, n.y]);
-    if (p.press) out.push([p.press.x, p.press.y]);
-  }
-  return out;
 }
 
 /** The nearest open floor tile to (x, y) that is not claimed (rings of growing Manhattan distance, then row, then column). */

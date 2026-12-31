@@ -239,6 +239,58 @@ describe('the match loader', () => {
     expect(r.holds).toEqual([true, false]);
   });
 
+  it('consecutive starts in one session each get a clean run: own id, own hold and release, nothing left over (decision FC-8)', async () => {
+    const r = rig();
+    const loader = new MatchLoader(r.deps, opts);
+    const starts = vi.fn();
+    const ids = (): number[] => [...new Set(r.log.filter((s) => s !== null).map((s) => s!.id))];
+
+    // 1: the first frames never come (a slow renderer): the screen goes on the timer
+    const first = loader.run('match', starts, vi.fn());
+    await r.paint();
+    await r.paint();
+    await r.advance(12_000);
+    expect(await first).toBe(true);
+    expect(loader.busy).toBe(false);
+    expect(loader.state).toBeNull();
+
+    // 2: the next start begins from the first phase again (an earlier timer or frame never skips a phase of it)
+    const second = loader.run('match', starts, vi.fn());
+    await Promise.resolve();
+    expect(r.phases().at(-1)).toBe('starting');
+    expect(loader.busy).toBe(true);
+    await r.paint();
+    await r.paint();
+    expect(r.phases().at(-1)).toBe('scene');
+    // the old run's 12 s timer is long gone: moving the clock on does not release a screen it never owned
+    await r.advance(11_000);
+    expect(r.phases().at(-1)).toBe('scene');
+    await r.frame();
+    expect(await second).toBe(true);
+
+    // 3: a failed start, Retry, then success: the hold is taken per attempt and released at the end
+    let attempts = 0;
+    const flaky = (): void => {
+      if (++attempts === 1) throw new Error('boom');
+    };
+    const third = loader.run('match', flaky, vi.fn());
+    await r.paint();
+    await r.paint();
+    expect(await third).toBe(false);
+    expect(r.phases().at(-1)).toBe('failed');
+    const retry = loader.retry();
+    await r.paint();
+    await r.paint();
+    await r.frame();
+    expect(await retry).toBe(true);
+
+    expect(starts).toHaveBeenCalledTimes(2);
+    expect(ids()).toEqual([1, 2, 3, 4]); // one id per attempt, in order
+    expect(r.holds).toEqual([true, false, true, false, true, true, false]); // 1, 2, then 3 (held again on retry, released once)
+    expect(r.phases().at(-1)).toBeNull();
+    expect(loader.busy).toBe(false);
+  });
+
   it('a slow model download never keeps the screen: it goes after modelWaitMs with the fallback look', async () => {
     const r = rig({ models: () => new Promise(() => {}) });
     const loader = new MatchLoader(r.deps, { ...opts, modelWaitMs: 6_000 });

@@ -12,6 +12,7 @@ import {
 import type { Player, SimEvent } from '../../sim';
 import { fighterIdentity } from '../../assets/fighterIdentity';
 import { dedicatedModelOf, enemyLookOf } from '../../assets/enemyLooks';
+import { lookById } from '../../assets/fighterLooks';
 import { mindOf } from './enemyAwareness';
 import type { EnemyLook } from '../../assets/enemyLooks';
 import { applyEnemyKit, applyEnemyKitFallback } from '../assets/enemyKit';
@@ -32,12 +33,21 @@ import { addXray } from '../assets/xray';
 import type { XrayHandle } from '../assets/xray';
 import type { PlayerModel } from '../assets/characters';
 import { CanvasTexture } from 'three';
-import { chevronTexture, glowTexture, labelTexture, ringTexture, starTexture } from '../textures';
+import {
+  allyMarkTexture,
+  chevronTexture,
+  dashedRingTexture,
+  glowTexture,
+  labelTexture,
+  ringTexture,
+  rivalMarkTexture,
+  starTexture,
+} from '../textures';
 import type { ClipName } from '../assets/rigged';
 import { lerpAngle, playerGridPos, toWorld, yawForDir } from './motion';
 import { JOLT_SECONDS, joltOffset } from './damageModel';
 import { bossDefeatPose } from './bossFeedback';
-import { KNOCKDOWN_MAX_S, SLIP_MAX_S, slipPose } from './slip';
+import { KNOCKDOWN_MAX_S, SLIP_MAX_S, slipHoldsLoop, slipLimbs, slipPose, slipWeight } from './slip';
 import type { SlipKind, SlipState } from './slip';
 import { TICK_RATE } from '../../sim';
 import type { FrameContext, View } from './types';
@@ -77,6 +87,8 @@ interface Visual {
   shadow: Mesh;
   name: Sprite;
   marker: Sprite | null;
+  /** Team matches: the ally (filled triangle) / rival (hollow diamond) mark over another fighter's head; null for the local seat and outside team matches. */
+  relation: Sprite | null;
   /** Silhouette twins of the body (render/assets/xray.ts); null for a model without a rig. */
   xray: XrayHandle | null;
   /** The local human's identification tag (decision PI1); the original chevron above is the `original` style. */
@@ -112,6 +124,8 @@ interface Visual {
   /** A floor trap just got this fighter (stamped with render time on the next frame) / the slip in progress. */
   slipPending: SlipKind | null;
   slip: SlipState | null;
+  /** Render time of the next skid puff while sliding on oil. */
+  skidAt: number;
   /** Campaign hit flinch (damage feedback, `jolt`): stamped with render time on the next frame, then plays out. */
   joltPending: { dx: number; dz: number; amount: number } | null;
   jolt: { dx: number; dz: number; amount: number; at: number } | null;
@@ -119,6 +133,8 @@ interface Visual {
   look: EnemyLook['variant'] | null;
   /** The dedicated model drawn (`char_<id>.glb`), or null for the temporary look; a seat whose model arrives is rebuilt. */
   dedicated: string | null;
+  /** The outfit look drawn, or null; a changed look dresses the seat again. */
+  skin: string | null;
   /** Silhouette scale of the look (1 = the cast's size). */
   scale: number;
   /** Lieutenants and bosses: the gold leader ring (null for everyone else). */
@@ -128,6 +144,12 @@ interface Visual {
 const flat = new PlaneGeometry(1, 1);
 let voucherTex: CanvasTexture | null = null;
 let okadaTex: CanvasTexture | null = null;
+
+/** Which outfit looks to draw (assets/fighterLooks.ts). */
+export interface Wardrobe {
+  local(): string | null;
+  seats: ReadonlyMap<number, string>;
+}
 
 export class PlayerViews implements View {
   readonly group = new Group();
@@ -158,6 +180,17 @@ export class PlayerViews implements View {
     }
     return { built, shown };
   }
+
+  /** Debug / tests: the clip a seat is playing and the slip kind drawn now (null when none). */
+  debugRig(id: number): { clip: ClipName | null; slip: SlipKind | null; skin: string | null } | null {
+    const v = this.visuals.get(id);
+    return v
+      ? { clip: v.model.rigged?.current ?? null, slip: v.slip?.kind ?? v.slipPending, skin: v.skin }
+      : null;
+  }
+
+  /** The sim's pothole daze in seconds (the stumble clip is stretched to it); stamped every frame. */
+  private dazeSeconds = 0.6;
 
   /** Fighters whose current attack already swung at the press (`punchSwing`), until it resolves. */
   private readonly swungAt = new Set<number>();
@@ -198,7 +231,9 @@ export class PlayerViews implements View {
         // a floor trap got them: the stumble clip plus a fall that lasts as long as the sim's slide / daze
         const v = this.visuals.get(e.playerId);
         if (v) v.slipPending = e.kind;
-        play(e.playerId, 'Stumble');
+        // a pothole trips them: the stumble clip lasts exactly as long as the sim's daze. A slide on oil plays no clip at
+        // all: the legs are posed by the slip itself (`slipLimbs`), a one-shot would fight it and the run loop is held off
+        if (e.kind === 'pothole') v?.model.rigged?.playOnceOver('Stumble', this.dazeSeconds);
       } else if (e.type === 'matchEnded') {
         const r = e.result;
         for (const [id, v] of this.visuals) {
@@ -227,12 +262,14 @@ export class PlayerViews implements View {
   }
 
   update(ctx: FrameContext): void {
+    this.dazeSeconds = ctx.state.config.hazards.potholeStumbleTicks / TICK_RATE;
     for (const p of ctx.state.players) {
       let v = this.visuals.get(p.id);
       // an on-demand character model this seat wants is requested once; the seat is dressed again when it arrives
       const want = this.wantedModel(p);
       // a seat given a different enemy variant (or none) after it was drawn, or whose dedicated model has just loaded: dress it again
-      if (v && (v.look !== (enemyLookOf(p)?.variant ?? null) || v.dedicated !== want)) {
+      const skin = this.skinOf(p, ctx.info.localPlayerId);
+      if (v && (v.look !== (enemyLookOf(p)?.variant ?? null) || v.dedicated !== want || v.skin !== skin)) {
         this.destroy(v);
         v = undefined;
       }
@@ -243,6 +280,20 @@ export class PlayerViews implements View {
       if (this.cull(ctx, p, v)) continue;
       this.pose(ctx, p, v);
     }
+  }
+
+  /** The outfit look the player asked for: the local fighter's (a getter), and other seats' when a server provides them. */
+  private wardrobe: Wardrobe = { local: () => null, seats: new Map() };
+
+  setWardrobe(wardrobe: Wardrobe): void {
+    this.wardrobe = wardrobe;
+  }
+
+  /** The look this seat is drawn in: a hero's own look only, never on an enemy or boss (cosmetic, render only). */
+  private skinOf(p: Player, localId: number): string | null {
+    const id = p.id === localId && !p.isBot ? this.wardrobe.local() : (this.wardrobe.seats.get(p.id) ?? null);
+    if (id === null || enemyLookOf(p) || dedicatedModelOf(p)) return null;
+    return lookById(id)?.fighter === p.characterId ? id : null;
   }
 
   private readonly requested = new Set<string>();
@@ -295,6 +346,7 @@ export class PlayerViews implements View {
           o.visible = false;
         hideArmourVisual(v.armour, true);
         if (v.marker) v.marker.visible = false;
+        if (v.relation) v.relation.visible = false;
         v.you?.hide();
       }
       v.catchUp = Math.min(1, v.catchUp + ctx.dt);
@@ -327,6 +379,7 @@ export class PlayerViews implements View {
       v.protect,
     );
     if (v.marker) this.group.remove(v.marker);
+    if (v.relation) this.group.remove(v.relation);
     if (v.you) this.group.remove(v.you.tag, v.you.ground);
     for (const s of v.stars) this.group.remove(s);
   }
@@ -351,8 +404,10 @@ export class PlayerViews implements View {
       p.team >= 0 ? { ...base, hueShift: 0, hueIndex: 0, headwearColor: teamColor(p.team) } : base;
     const identity =
       look || dedicated ? { ...base, hueShift: 0, hueIndex: 0, headwear: 'none' as const } : teamKit;
+    const skin = this.skinOf(p, ctx.info.localPlayerId);
     const model =
-      createRiggedPlayerModel(modelId, p.id * 0.37, identity) ?? createPlayerModel(p.characterId, identity);
+      createRiggedPlayerModel(modelId, p.id * 0.37, identity, modelId === p.characterId ? skin : null) ??
+      createPlayerModel(p.characterId, identity);
     if (look && model.rigged && !dedicated) applyEnemyKit(model.rigged.body, modelId, look);
     else if (look && !model.rigged) applyEnemyKitFallback(model.head, look);
     // Team Rumble: the team colour replaces the slot colour on the ring, the silhouette, the marker and
@@ -432,6 +487,24 @@ export class PlayerViews implements View {
       marker.renderOrder = 32;
       this.group.add(marker);
     }
+    // viewer-relative team mark (decision TC6): the SHAPE says ally or rival, the tint says which team
+    let relation: Sprite | null = null;
+    const viewerTeam = ctx.state.players[ctx.info.localPlayerId]?.team ?? -1;
+    if (p.team >= 0 && viewerTeam >= 0 && p.id !== ctx.info.localPlayerId) {
+      const ally = p.team === viewerTeam;
+      relation = new Sprite(
+        new SpriteMaterial({
+          map: ally ? allyMarkTexture() : rivalMarkTexture(),
+          color: slot,
+          transparent: true,
+          depthTest: false,
+        }),
+      );
+      relation.scale.set(ally ? 0.4 : 0.44, ally ? 0.4 : 0.44, 1);
+      relation.renderOrder = 34;
+      this.group.add(relation);
+      if (!ally) (ring.material as MeshBasicMaterial).map = dashedRingTexture();
+    }
     const stars = [0, 1, 2].map(() => {
       const s = new Sprite(new SpriteMaterial({ map: starTexture(), transparent: true, depthTest: false }));
       s.scale.set(0.2, 0.2, 1);
@@ -489,6 +562,7 @@ export class PlayerViews implements View {
       shadow,
       name,
       marker,
+      relation,
       xray,
       you,
       stars,
@@ -512,10 +586,12 @@ export class PlayerViews implements View {
       protect,
       slipPending: null,
       slip: null,
+      skidAt: 0,
       joltPending: null,
       jolt: null,
       look: look?.variant ?? null,
       dedicated,
+      skin,
       scale: dedicated ? 1 : (look?.scale ?? 1),
       leader,
     };
@@ -564,7 +640,10 @@ export class PlayerViews implements View {
     m.root.scale.setScalar((m.rigged ? 1 : SCALE) * v.scale);
     m.root.visible = true;
 
-    const moving = pos.moving && state.match.phase !== 'ended';
+    // a fighter slipping on oil or tripping on a pothole is still being CARRIED by the sim (the slide, the step), but must
+    // not run: the run clip stays off for the whole fall (see slipHoldsLoop)
+    const slipping = slipHoldsLoop(v.slip, v.slipPending, p.slide !== null);
+    const moving = pos.moving && state.match.phase !== 'ended' && !slipping;
     const speed = moving ? 1 / Math.max(0.05, p.stepTotal / 60) : 0;
     v.phase += dt * (moving ? 7 + speed * 1.6 : 0);
     const swing = moving ? Math.sin(v.phase * 2) * 0.75 : Math.sin(time * 2 + p.id) * 0.03;
@@ -590,7 +669,10 @@ export class PlayerViews implements View {
       v.slipPending = null;
     }
     const s = v.slip;
-    if (!s) return;
+    if (!s) {
+      v.model.rigged?.setLimbPose(null);
+      return;
+    }
     const { state } = ctx;
     // oil: down while the sim has the fighter sliding, plus the last slid tile (the sim clears `slide` as
     // that tile's step begins); pothole: down for the sim's daze
@@ -605,9 +687,20 @@ export class PlayerViews implements View {
     const pose = slipPose(s, ctx.time, fallen && ctx.time - s.start < limit);
     if (pose.done) {
       v.slip = null;
+      v.model.rigged?.setLimbPose(null);
       root.rotation.order = 'XYZ';
       root.rotation.set(0, v.yaw, 0);
       return;
+    }
+    // the limbs flail / catch on top of the clip (the skeleton's own pose, not a wall-clock animation: weight and time come
+    // from the same render clock as the tilt, so the sim's slide and daze decide how long it lasts)
+    v.model.rigged?.setLimbPose(slipLimbs(s.kind, ctx.time - s.start, slipWeight(s, ctx.time)));
+    // oil: grit and a smear kicked up behind the heels while the sim has them sliding
+    if (s.kind === 'oil' && p.slide !== null && ctx.time >= v.skidAt) {
+      v.skidAt = ctx.time + 0.08;
+      const d = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[p.slide.dir];
+      const pos = playerGridPos(p, ctx.alpha);
+      ctx.fx.skid(pos.x, pos.y, d[0]!, d[1]!);
     }
     root.rotation.order = 'YXZ'; // yaw first, then lean about the body's own X axis
     root.rotation.set(pose.pitch, v.yaw, pose.roll);
@@ -742,6 +835,14 @@ export class PlayerViews implements View {
       v.marker.position.set(w.x, 2.52 + Math.sin(time * 5) * 0.08, w.z);
       v.marker.visible = style === 'original';
     }
+    if (v.relation) {
+      v.relation.position.set(
+        w.x,
+        2.6 + (v.scale - 1) * 1.86 + (mounted ? 0.28 : 0) + Math.sin(time * 4 + p.id) * 0.04,
+        w.z,
+      );
+      v.relation.visible = true;
+    }
     if (v.you) {
       const crowd = style === 'original' ? 0 : YouMarker.crowding(state.players, p, ctx.alpha);
       const lift = (mounted ? 0.28 : 0) + (v.scale - 1) * 1.86;
@@ -787,6 +888,7 @@ export class PlayerViews implements View {
     v.ring.visible = false;
     v.name.visible = false;
     if (v.marker) v.marker.visible = false;
+    if (v.relation) v.relation.visible = false;
     v.you?.hide();
     v.curse.visible = false;
     v.voucher.visible = false;

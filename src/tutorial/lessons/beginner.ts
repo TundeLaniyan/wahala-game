@@ -102,7 +102,7 @@ export const PLACE: Lesson = {
   facts: [
     'Button A drops a generator on your own tile. It explodes about 3 seconds later.',
     'The tiles about to burn glow red. Anyone standing in the fire is out, including you.',
-    'The blast breaks crates. Broken crates sometimes drop a pickup.',
+    'The blast breaks crates. In Junction Blast a broken crate sometimes drops a pickup; City Rumble crates hold none (power comes from eliminations).',
   ],
   controls: ['move', 'place'],
   demo: {
@@ -168,13 +168,14 @@ export const PLACE: Lesson = {
 export const ESCAPE: Lesson = {
   id: 'escape',
   course: 'beginner',
+  rules: 'junction',
   title: 'Escaping the blast',
-  summary: 'Turn a corner: the diagonal is safe.',
+  summary: 'Junction Blast: turn a corner, the diagonal is safe.',
   objective: 'Place a generator and escape round a corner before it explodes. Then do it on your own.',
   facts: [
     'Before you press A, know your way out.',
     'Running straight along the lane is slow: the fire reaches 2 tiles each way to start with.',
-    'Turning a corner is quickest: the blast never goes diagonally.',
+    'Turning a corner is quickest: in Junction Blast the blast never goes diagonally. (City Rumble blasts are round, so there a corner is not enough: see "City Rumble: round blasts".)',
   ],
   controls: ['move', 'place'],
   demo: {
@@ -247,12 +248,13 @@ const TARGET = { x: 6, y: 8 };
 export const CROSS: Lesson = {
   id: 'cross',
   course: 'beginner',
+  rules: 'junction',
   title: 'The plus-shaped reach',
-  summary: 'Straight up, down, left and right. Never diagonal.',
+  summary: 'Junction Blast: straight up, down, left and right. Never diagonal.',
   objective: 'Catch the dummy with your blast by lining up with it, and stay safe yourself.',
   facts: [
-    'Your blast is a plus (+): 2 tiles up, down, left and right to start with.',
-    'It never goes diagonally, so a rival on a diagonal is safe.',
+    'In Junction Blast your blast is a plus (+): 2 tiles up, down, left and right to start with.',
+    'It never goes diagonally, so a rival on a diagonal is safe. (Not in City Rumble: its blasts are round.)',
     'Concrete stops the fire. The first crate on an arm stops it too, and breaks.',
   ],
   controls: ['move', 'place'],
@@ -263,7 +265,7 @@ export const CROSS: Lesson = {
       }),
     beats: [
       {
-        caption: 'The blast is a plus: 2 tiles straight up, down, left and right.',
+        caption: 'In Junction Blast the blast is a plus: 2 tiles straight up, down, left and right.',
         acts: { 0: [wait(30), place] },
         hold: 70,
       },
@@ -309,6 +311,7 @@ export const CROSS: Lesson = {
 export const SAFETY: Lesson = {
   id: 'safety',
   course: 'beginner',
+  rules: 'junction',
   title: 'Shelter: pillars & crates',
   summary: 'Concrete and crates stop the fire.',
   objective: 'Survive your own blast while standing in its line, sheltered by a pillar, then by a crate.',

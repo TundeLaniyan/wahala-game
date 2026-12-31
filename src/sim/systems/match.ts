@@ -12,6 +12,7 @@ import { isRespawnMode, isTeamMode } from '../modes';
 import { endMatch } from './matchResult';
 import { alivePlayers } from './queries';
 import { evaluateSuddenDeath, resolveByKills } from './suddenDeath';
+import { evaluateJunction } from './junction';
 import { evaluateMission } from '../mission/runtime';
 import { evaluateRaid } from '../raid/runtime';
 
@@ -30,6 +31,10 @@ export function evaluateMatchEnd(state: GameState, events: SimEvent[]): void {
     return;
   }
   if (state.match.phase !== 'playing' || state.players.length < 2) return;
+  if (state.junction) {
+    evaluateJunction(state, events); // Hold the Junction ends on points, never on kills or sudden death
+    return;
+  }
   if (state.match.suddenDeath) {
     evaluateSuddenDeath(state, events);
     return;
@@ -61,7 +66,7 @@ export function timedResult(state: GameState): MatchResult {
     const standings = teamStandings(state);
     const [a, b] = standings;
     if (!a) return { kind: 'draw', reason: 'tie' };
-    if (b && a.kills === b.kills && a.deaths === b.deaths) return { kind: 'draw', reason: 'tie' };
+    if (b && a.score === b.score && a.deaths === b.deaths) return { kind: 'draw', reason: 'tie' };
     return { kind: 'teamWin', team: a.team };
   }
   const [first, second] = rankPlayers(state);
@@ -88,25 +93,28 @@ export function rankPlayers(state: GameState): Player[] {
 
 export interface TeamStanding {
   team: number;
+  /** What the mode counts: zone points in Hold the Junction, eliminations everywhere else. */
+  score: number;
   kills: number;
   deaths: number;
   assists: number;
   members: number;
 }
 
-/** Teams best first: most eliminations, then fewest deaths, then lower team index. */
+/** Teams best first: highest score, then fewest deaths, then lower team index. */
 export function teamStandings(state: GameState): TeamStanding[] {
   const map = new Map<number, TeamStanding>();
   for (const p of state.players) {
     if (p.team < 0) continue;
-    const t = map.get(p.team) ?? { team: p.team, kills: 0, deaths: 0, assists: 0, members: 0 };
+    const t = map.get(p.team) ?? { team: p.team, score: 0, kills: 0, deaths: 0, assists: 0, members: 0 };
     t.kills += p.stats.kills;
     t.deaths += p.stats.deaths;
     t.assists += p.stats.assists;
     t.members++;
     map.set(p.team, t);
   }
-  return [...map.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || a.team - b.team);
+  for (const t of map.values()) t.score = state.junction ? (state.junction.points[t.team] ?? 0) : t.kills;
+  return [...map.values()].sort((a, b) => b.score - a.score || a.deaths - b.deaths || a.team - b.team);
 }
 
 export function secondsRemaining(state: GameState): number {

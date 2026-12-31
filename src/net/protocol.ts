@@ -26,6 +26,12 @@ export const MSG = {
   start: 'start',
   rematch: 'rematch',
   settings: 'settings',
+  /** A preset quick signal (chat / ping / emote id from `SIGNALS`); never free text. */
+  signal: 'sig',
+  /** Opt-in beta telemetry (`TelemetryMsg`): only a founder-controlled test session reads it; every other room ignores it. */
+  telemetry: 'tele',
+  /** Optional match feedback (`FeedbackMsg`): like telemetry, only a founder-controlled test session reads it. */
+  feedback: 'fdbk',
   // server -> client
   welcome: 'welcome',
   lobby: 'lobby',
@@ -34,6 +40,8 @@ export const MSG = {
   pong: 'pong',
   results: 'results',
   notice: 'notice',
+  /** A relayed quick signal (`SignalInMsg`). */
+  signalIn: 'sigr',
 } as const;
 
 // ---------------------------------------------------------------- client -> server
@@ -106,6 +114,11 @@ export interface MatchDescriptor {
   settings: Partial<MatchSettings> & { game: GameKind };
   /** One entry per seat, in seat order. Bots are labelled (`isBot`) and named as bots. */
   players: PlayerSetup[];
+  /**
+   * Seat -> outfit look id, only for players whose signed ticket says they own it. Purely cosmetic: never in the simulation or the
+   * hash. Optional: absent when nobody wears one, and on older servers.
+   */
+  looks?: Record<number, string>;
   /** Server ticks per frames message. */
   sendEvery: number;
   /** A canonical hash of the public state is attached every this many ticks. */
@@ -150,6 +163,8 @@ export interface ResultsMsg {
   draw: boolean;
   /** Final state hash (lets every client confirm it saw the same match). */
   stateHash: number;
+  /** Team matches: what the mode counts for each team (eliminations, or zone points), best first. */
+  teamScores?: { team: number; score: number }[];
   players: {
     seat: number;
     name: string;
@@ -435,6 +450,13 @@ export interface RoomSettings {
    * offline game (decisions WD2, TB1-TB4). Optional: older servers omit it, which means off.
    */
   friendlyFire?: boolean;
+  /**
+   * Team Rumble only (ignored in the other modes): how the teams are made (decision RC2). `rumble` = the 16 v 16 Team Deathmatch,
+   * `squad` = SQUAD SKIRMISH (four squads of four, 16 fighters), `junction` = HOLD THE JUNCTION (4 v 4 for one zone, 8 fighters).
+   * Optional: absent means `rumble`. The host of a private room picks it; the combat profile (same-target lockout) is never here:
+   * only the server chooses it.
+   */
+  teamFormat?: 'rumble' | 'squad' | 'junction';
 }
 
 export interface LobbyMemberView {
@@ -451,12 +473,37 @@ export interface LobbyMemberView {
    * down and the grace period is over. The UI can show "a bot is playing for X"; reconnecting clears it.
    */
   botControlled?: boolean;
+  /**
+   * Optional (guest-only servers omit it): the seat was admitted with a signed platform ticket, so `name` is the player's
+   * platform nickname and `playerId` is real. A guest is never verified, whatever name they type.
+   */
+  verified?: boolean;
+  /**
+   * Only for a verified member: the immutable platform player id (an opaque random UUID, never a name). It is what the
+   * client needs to mute / block / report that player through the platform API. Guests have none.
+   */
+  playerId?: string;
 }
 
 /**
  * Lobby state, sent to every client on each change (never carries session ids or reconnection tokens).
  * `you` is the receiving client's index in `members`, so it can tell which row is its own.
  */
+/**
+ * Present only in a founder-controlled TEST SESSION room (docs/ops/CONTROL_CENTRE.md): the host of the test, not a player, starts the
+ * match, so the lobby shows who is still awaited. Counts only; no identity beyond what `members` already shows.
+ */
+export interface ControlledLobbyView {
+  /** Humans the test is meant to have (the preset's human count, the founder included when they play). */
+  target: number;
+  /** Server bots that fill the rest when the test starts with exactly the target. */
+  botsExpected: number;
+  /** The preset's name ("Gameplay Test") or `Custom test`. */
+  label: string;
+  /** The server asks for a short, opt-in performance report from each player (`MSG.telemetry`). */
+  telemetry: boolean;
+}
+
 export interface LobbyMsg {
   code: string;
   phase: LobbyPhase;
@@ -471,6 +518,8 @@ export interface LobbyMsg {
   botsToFill: number;
   /** The countdown is over but the server is at its match capacity: the match starts as soon as a slot is free. */
   waitingForSlot?: boolean;
+  /** Set only in a controlled test session (see `ControlledLobbyView`). */
+  controlled?: ControlledLobbyView;
   you: number | null;
 }
 
@@ -501,7 +550,14 @@ export function validateEmptyMsg(raw: unknown): boolean {
 /** Client -> server (host only): change some of the room settings. Values are checked against the allowed sets by the room. */
 export type SettingsMsg = Partial<RoomSettings>;
 
-const SETTINGS_KEYS = ['arenaId', 'game', 'durationSec', 'botDifficulty', 'friendlyFire'] as const;
+const SETTINGS_KEYS = [
+  'arenaId',
+  'game',
+  'durationSec',
+  'botDifficulty',
+  'friendlyFire',
+  'teamFormat',
+] as const;
 
 export function validateSettingsMsg(raw: unknown): SettingsMsg | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
@@ -534,5 +590,208 @@ export function validateSettingsMsg(raw: unknown): SettingsMsg | null {
     if (typeof o.friendlyFire !== 'boolean') return null;
     out.friendlyFire = o.friendlyFire;
   }
+  if ('teamFormat' in o) {
+    if (o.teamFormat !== 'rumble' && o.teamFormat !== 'squad' && o.teamFormat !== 'junction') return null;
+    out.teamFormat = o.teamFormat;
+  }
   return out;
+}
+
+// ---------------------------------------------------------------- quick signals (presets only; decision MP-SIG)
+
+/**
+ * The preset vocabulary a match may relay. COPIED as data from `player-platform/src/comms/catalogue.ts` (the platform owns
+ * the catalogue; a test keeps the two lists identical). `where`: `lobby` = while the room waits (the party's gathering),
+ * `match` = to everybody during a match, `team` = to teammates only during a Team match (and to nobody in Free-for-All).
+ * There is NO free text in this protocol, and no message can carry anything but one of these ids.
+ */
+export const SIGNAL_DEFS: readonly {
+  id: string;
+  kind: 'chat' | 'ping' | 'emote';
+  where: readonly ('lobby' | 'match' | 'team')[];
+}[] = [
+  { id: 'chat.ready', kind: 'chat', where: ['lobby', 'match', 'team'] },
+  { id: 'chat.lets_go', kind: 'chat', where: ['lobby', 'match', 'team'] },
+  { id: 'chat.wait', kind: 'chat', where: ['lobby'] },
+  { id: 'chat.good_luck', kind: 'chat', where: ['lobby', 'match', 'team'] },
+  { id: 'chat.nice', kind: 'chat', where: ['lobby', 'match', 'team'] },
+  { id: 'chat.thanks', kind: 'chat', where: ['lobby', 'match', 'team'] },
+  { id: 'chat.sorry', kind: 'chat', where: ['lobby', 'match', 'team'] },
+  { id: 'chat.gg', kind: 'chat', where: ['lobby', 'match', 'team'] },
+  { id: 'chat.rematch', kind: 'chat', where: ['lobby'] },
+  { id: 'chat.help', kind: 'chat', where: ['team'] },
+  { id: 'ping.attack', kind: 'ping', where: ['team'] },
+  { id: 'ping.defend', kind: 'ping', where: ['team'] },
+  { id: 'ping.danger', kind: 'ping', where: ['team'] },
+  { id: 'ping.regroup', kind: 'ping', where: ['team'] },
+  { id: 'ping.go_here', kind: 'ping', where: ['team'] },
+  { id: 'ping.on_my_way', kind: 'ping', where: ['team'] },
+  { id: 'emote.wave', kind: 'emote', where: ['lobby', 'match', 'team'] },
+  { id: 'emote.cheer', kind: 'emote', where: ['lobby', 'match', 'team'] },
+  { id: 'emote.laugh', kind: 'emote', where: ['lobby', 'match', 'team'] },
+  { id: 'emote.shrug', kind: 'emote', where: ['lobby', 'match', 'team'] },
+  { id: 'emote.salute', kind: 'emote', where: ['lobby', 'match', 'team'] },
+];
+
+export const SIGNAL_IDS: readonly string[] = SIGNAL_DEFS.map((d) => d.id);
+
+/** Client -> server: exactly `{ id }`. */
+export interface SignalMsg {
+  id: string;
+}
+
+export function validateSignalMsg(raw: unknown): SignalMsg | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  if (Object.keys(o).length !== 1 || typeof o.id !== 'string' || !SIGNAL_IDS.includes(o.id)) return null;
+  return { id: o.id };
+}
+
+/**
+ * Server -> client: a relayed signal. `seat` is the SENDER's seat in the running match, or null while the room is a lobby
+ * (then `name` identifies the sender). `x`, `y` are the sender's tile for a ping (the server attaches them; a client can never
+ * send a position), else null. `tick` is the server tick (null in the lobby).
+ */
+export interface SignalInMsg {
+  id: string;
+  seat: number | null;
+  name: string;
+  x: number | null;
+  y: number | null;
+  tick: number | null;
+}
+
+// ---------------------------------------------------------------- opt-in beta telemetry (controlled test sessions only)
+
+/** Device class a client reports about itself: coarse on purpose (no user agent string, no model, no address). */
+export const TELEMETRY_DEVICES = ['phone', 'tablet', 'desktop', 'other'] as const;
+export const TELEMETRY_BROWSERS = ['safari', 'chrome', 'firefox', 'edge', 'other'] as const;
+/** At most one report every this many ms is read; the client sends one about every 10 s. */
+export const TELEMETRY_MIN_INTERVAL_MS = 4000;
+/** A frame at least this long counts as a main-thread stall. */
+export const STALL_FRAME_MS = 100;
+
+/**
+ * Client -> server, only after the player ticked "share performance details with the test host" and only into a controlled test session.
+ * Low frequency, small and bounded: the server clamps nothing it cannot validate (a bad report is counted and dropped).
+ */
+export interface TelemetryMsg {
+  /** Average frames per second over the window, and the 95th-percentile frame time in ms. */
+  fps: number;
+  frameP95Ms: number;
+  /** Round-trip time to the match server over the window: median, 95th percentile, jitter (mean absolute difference of neighbours), samples. */
+  rttP50Ms: number;
+  rttP95Ms: number;
+  jitterMs: number;
+  rttSamples: number;
+  /** How long the match page took from the first request to the first frame, once (ms); 0 when unknown. */
+  loadMs: number;
+  /** Errors the page caught since the last report (counted, never sent). */
+  errors: number;
+  /** Frames that took `STALL_FRAME_MS` or longer in the window (the page's main thread stalled), and the longest of them in ms. */
+  stalls: number;
+  stallMaxMs: number;
+  device: (typeof TELEMETRY_DEVICES)[number];
+  browser: (typeof TELEMETRY_BROWSERS)[number];
+}
+
+const finite = (v: unknown, lo: number, hi: number): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+
+export function validateTelemetry(raw: unknown): TelemetryMsg | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const keys = [
+    'fps',
+    'frameP95Ms',
+    'rttP50Ms',
+    'rttP95Ms',
+    'jitterMs',
+    'rttSamples',
+    'loadMs',
+    'errors',
+    'stalls',
+    'stallMaxMs',
+    'device',
+    'browser',
+  ];
+  if (Object.keys(o).length !== keys.length || !keys.every((k) => k in o)) return null;
+  if (
+    !finite(o.fps, 0, 1000) ||
+    !finite(o.frameP95Ms, 0, 60_000) ||
+    !finite(o.rttP50Ms, 0, 60_000) ||
+    !finite(o.rttP95Ms, 0, 60_000) ||
+    !finite(o.jitterMs, 0, 60_000) ||
+    !finite(o.rttSamples, 0, 100_000) ||
+    !finite(o.loadMs, 0, 600_000) ||
+    !finite(o.errors, 0, 100_000) ||
+    !finite(o.stalls, 0, 100_000) ||
+    !finite(o.stallMaxMs, 0, 60_000)
+  )
+    return null;
+  if (!(TELEMETRY_DEVICES as readonly unknown[]).includes(o.device)) return null;
+  if (!(TELEMETRY_BROWSERS as readonly unknown[]).includes(o.browser)) return null;
+  return {
+    fps: o.fps,
+    frameP95Ms: o.frameP95Ms,
+    rttP50Ms: o.rttP50Ms,
+    rttP95Ms: o.rttP95Ms,
+    jitterMs: o.jitterMs,
+    rttSamples: Math.round(o.rttSamples),
+    loadMs: o.loadMs,
+    errors: Math.round(o.errors),
+    stalls: Math.round(o.stalls),
+    stallMaxMs: o.stallMaxMs,
+    device: o.device as TelemetryMsg['device'],
+    browser: o.browser as TelemetryMsg['browser'],
+  };
+}
+
+// ---------------------------------------------------------------- optional match feedback (controlled test sessions only)
+
+export const FEEDBACK_SMOOTH = ['yes', 'some_lag', 'lot_of_lag'] as const;
+export const FEEDBACK_COMMENT_MAX = 280;
+export const FEEDBACK_MATCH_ID_MAX = 64;
+/** A second feedback from the same player within this time is dropped; otherwise the latest one wins. */
+export const FEEDBACK_MIN_INTERVAL_MS = 2000;
+
+/** Client -> server, only from the results screen of a controlled test session, only when the player presses Send. */
+export interface FeedbackMsg {
+  /** The match it is about (`ResultsMsg.matchId`). The server links it to the match record and never stores the id in a report. */
+  matchId: string;
+  /** Overall, 1 (bad) to 5 (great). */
+  stars: number;
+  smooth: (typeof FEEDBACK_SMOOTH)[number];
+  controlsOk: boolean;
+  /** Plain text, may be empty. Untrusted: whoever renders it must escape it. */
+  comment: string;
+}
+
+/** Plain one-line text: line breaks and tabs become spaces; control characters and bidirectional overrides are removed. */
+export function cleanComment(text: string): string {
+  return text
+    .replace(/[\t\n\v\f\r\u0085\u2028\u2029]+/g, ' ')
+    .replace(/[\p{Cc}\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/gu, '')
+    .trim();
+}
+
+export function validateFeedback(raw: unknown): FeedbackMsg | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const keys = ['matchId', 'stars', 'smooth', 'controlsOk', 'comment'];
+  if (Object.keys(o).length !== keys.length || !keys.every((k) => k in o)) return null;
+  const { matchId, stars, smooth, controlsOk, comment } = o;
+  if (typeof matchId !== 'string' || matchId.length < 1 || matchId.length > FEEDBACK_MATCH_ID_MAX)
+    return null;
+  if (typeof stars !== 'number' || !Number.isInteger(stars) || stars < 1 || stars > 5) return null;
+  if (!(FEEDBACK_SMOOTH as readonly unknown[]).includes(smooth)) return null;
+  if (typeof controlsOk !== 'boolean') return null;
+  if (typeof comment !== 'string' || comment.length > FEEDBACK_COMMENT_MAX) return null;
+  return {
+    matchId,
+    stars,
+    smooth: smooth as FeedbackMsg['smooth'],
+    controlsOk,
+    comment: cleanComment(comment),
+  };
 }

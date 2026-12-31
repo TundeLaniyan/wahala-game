@@ -3,6 +3,7 @@
  * fighters, bot level, duration, mixed roster, your fighter), "Use Current Rumble Settings" to copy the player's real
  * saved ones, and the exact configuration that Start Test will launch.
  */
+import { teamModeOf } from '../../app/rumbleModes';
 import { commands } from '../../app/session';
 import { CHARACTERS, CHARACTER_IDS, getArena } from '../../sim';
 import { difficultyLabel } from '../../app/setupSummary';
@@ -99,13 +100,15 @@ export function RumbleSetup() {
         }))}
         onPick={set('rumbleArenaId')}
       />
-      <Chips
-        label="Fighters"
-        id="size"
-        value={cfg.rumbleCompetitors}
-        options={RUMBLE_LAB_SIZES.map((n) => ({ value: n, text: String(n) }))}
-        onPick={set('rumbleCompetitors')}
-      />
+      {!teamModeOf(cfg.rumbleMode) && (
+        <Chips
+          label="Fighters"
+          id="size"
+          value={cfg.rumbleCompetitors}
+          options={RUMBLE_LAB_SIZES.map((n) => ({ value: n, text: String(n) }))}
+          onPick={set('rumbleCompetitors')}
+        />
+      )}
       <Chips
         label="Bot level"
         id="level"
@@ -123,7 +126,7 @@ export function RumbleSetup() {
         ]}
         onPick={(v) => setRumbleField('rumbleMixed', v === 'on')}
       />
-      {cfg.rumbleMode !== 'survival' && (
+      {cfg.rumbleMode !== 'survival' && !teamModeOf(cfg.rumbleMode) && (
         <Chips
           label="Duration"
           id="minutes"

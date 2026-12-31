@@ -1,0 +1,687 @@
+{
+  "when": "2026-11-28T16:54:10.525Z",
+  "passed": 54,
+  "failed": 0,
+  "results": [
+    {
+      "area": "email-check",
+      "name": "an old cloudflared (no --allowed-mail) fails the check with a clear instruction to update it",
+      "ok": true,
+      "detail": "exit 1"
+    },
+    {
+      "area": "email-check",
+      "name": "a cloudflared that lists --allowed-mail passes the check",
+      "ok": true,
+      "detail": "exit 0"
+    },
+    {
+      "area": "email-check",
+      "name": "start with an old cloudflared refuses BEFORE building or starting anything (no settings, no containers, nothing public)",
+      "ok": true,
+      "detail": "exit 1"
+    },
+    {
+      "area": "email-check",
+      "name": "if Cloudflare's email check is not applied (a stranger's probe reaches this computer) the launcher FAILS, says so and shuts everything down",
+      "ok": true,
+      "detail": "exit 1, containers left 0"
+    },
+    {
+      "area": "launcher",
+      "name": "one command starts the whole test and prints \"THE TEST IS RUNNING\"",
+      "ok": true,
+      "detail": "31 s"
+    },
+    {
+      "area": "launcher",
+      "name": "it prints the public address, a private link per tester and an invite code",
+      "ok": true,
+      "detail": "3 links"
+    },
+    {
+      "area": "launcher",
+      "name": "its own protection self-test passed before any link was shown",
+      "ok": true,
+      "detail": "24 checks"
+    },
+    {
+      "area": "security",
+      "name": "past Cloudflare but without a private link, a visitor gets the refusal page (403)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "security",
+      "name": "GET /v1/auth/providers without a link is refused (403)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "security",
+      "name": "GET /platform-health without a link is refused (403)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "security",
+      "name": "GET /.well-known/jwks.json without a link is refused (403)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "security",
+      "name": "POST /matchmake/create/rumble without a link is refused (403)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "security",
+      "name": "POST /matchmake/joinOrCreate/rumble without a link is refused (403)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "security",
+      "name": "POST /matchmake/joinById/ABCDEF without a link is refused (403)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "security",
+      "name": "GET /assets/index.js without a link is refused (403)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "security",
+      "name": "a made-up private link is refused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "security",
+      "name": "a real private link sets a Secure, HttpOnly, SameSite cookie and redirects to the game without the token",
+      "ok": true,
+      "detail": "wahala_gate=<token>; Path=/; Max-Age=43200; Secure; HttpOnly; SameSite=Lax"
+    },
+    {
+      "area": "frontend",
+      "name": "with the cookie the real game page loads from the tunnel address, no localhost in it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "frontend",
+      "name": "the page finds its servers from its own address at run time (wss://{host}, https://{host}), nothing fixed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "frontend",
+      "name": "real game assets are served through the tunnel path (audio manifest, correct type)",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "frontend",
+      "name": "the service worker is served and never cached long",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "security",
+      "name": "/admin/v1/reports is never public: 404 even with full access",
+      "ok": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "area": "security",
+      "name": "/internal/v1/matches/finished is never public: 404 even with full access",
+      "ok": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "area": "security",
+      "name": "/metrics is never public: 404 even with full access",
+      "ok": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "area": "security",
+      "name": "/ready is never public: 404 even with full access",
+      "ok": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "area": "security",
+      "name": "/debug/anything is never public: 404 even with full access",
+      "ok": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "area": "security",
+      "name": "/internal/ is never public: 404 even with full access",
+      "ok": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "area": "security",
+      "name": "/admin/ is never public: 404 even with full access",
+      "ok": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "area": "security",
+      "name": "raw matchmaking WITH the cookie but no platform ticket is refused by the match server",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "security",
+      "name": "an account cannot be created without a WAHALA! invite code (cookie alone is not enough)",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "limits",
+      "name": "guessing private links is rate-limited (429 after the burst)",
+      "ok": true,
+      "detail": "5 refused, 25 limited"
+    },
+    {
+      "area": "limits",
+      "name": "room-creation flooding is rate-limited at the entrance (429)",
+      "ok": true,
+      "detail": "403 403 403 429 429 429 429 429 429 429 429 429 429 429"
+    },
+    {
+      "area": "limits",
+      "name": "the capacity limits are in force: at most 2 matches playing, a CPU budget, tickets required",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "security",
+      "name": "the visitor's real address (CF-Connecting-IP) is what the limits and logs see",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "email-check",
+      "name": "the launcher ran its own outside probe and printed PASS (Cloudflare's check answered, nothing reached this computer)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "email-check",
+      "name": "without the email check every page and API call, even with a real private link, ends at the login (302)",
+      "ok": true,
+      "detail": "true true true true true"
+    },
+    {
+      "area": "email-check",
+      "name": "a raw WebSocket without the email check is refused (302, never 101)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "email-check",
+      "name": "an address that is not on the list cannot get the Cloudflare cookie",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "email-check",
+      "name": "none of those stranger requests reached the entrance (its log gained no request)",
+      "ok": true,
+      "detail": "0 new lines"
+    },
+    {
+      "area": "email-check",
+      "name": "with the email check passed but no private link, a raw WebSocket is refused by the entrance (403, never 101): the locks stack",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "security",
+      "name": "no secret, invite code or access token appears in any container's configuration (docker inspect)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "security",
+      "name": "only the entrance publishes a port, and only on 127.0.0.1; PostgreSQL, the platform and the match server publish none",
+      "ok": true,
+      "detail": "wahala-tunnel-e2e-edge-1 127.0.0.1:18080->8080"
+    },
+    {
+      "area": "operations",
+      "name": "adding a tester while the test runs gives them a working private link at once",
+      "ok": true,
+      "detail": "HTTP 302"
+    },
+    {
+      "area": "operations",
+      "name": "removing a tester stops their link at once",
+      "ok": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "area": "operations",
+      "name": "a new invite code works (and the first one still does)",
+      "ok": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "area": "browsers",
+      "name": "two real browsers play the whole private beta through the tunnel (onboarding, friends, party, FFA 32 fighters, signals, reconnection, results, Team Rumble, second match, outsiders refused)",
+      "ok": true,
+      "detail": "10 min"
+    },
+    {
+      "area": "browsers",
+      "name": "WebSocket connections were opened and the only unplanned closes are the planned drop of browser B",
+      "ok": true,
+      "detail": "A opened 4 closed 3; B opened 4 closed 3"
+    },
+    {
+      "area": "status",
+      "name": "the status command shows services, people connected, accounts, recorded matches and refusals",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "email-check",
+      "name": "live game sockets (WebSocket upgrades) were accepted through the email check, with its cookie, and the entrance counted them",
+      "ok": true,
+      "detail": "8 upgrades"
+    },
+    {
+      "area": "privacy",
+      "name": "no access token, invite code or secret appears in any service log",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "privacy",
+      "name": "tester email addresses are never written to a service log",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "privacy",
+      "name": "the saved launcher log (evidence in the repository) contains no tester address, private link token or invite code",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "shutdown",
+      "name": "one command stops everything: exit 0, no container, no network, the tunnel address closed",
+      "ok": true,
+      "detail": "181 s; containers left 0, networks left 0, address closed"
+    },
+    {
+      "area": "shutdown",
+      "name": "the access list is emptied on shutdown (no old token still opens anything)",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "metrics": {
+    "ws": {
+      "A": {
+        "opened": 4,
+        "closed": 3,
+        "events": [
+          "35s open",
+          "95s close",
+          "96s open",
+          "400s close",
+          "401s open",
+          "416s close",
+          "416s open"
+        ]
+      },
+      "B": {
+        "opened": 4,
+        "closed": 3,
+        "events": [
+          "36s open",
+          "95s close",
+          "111s open",
+          "146s close",
+          "158s open",
+          "408s close",
+          "421s open"
+        ]
+      }
+    },
+    "rtt": [
+      {
+        "who": "A",
+        "when": "match-1-start",
+        "chipMs": null,
+        "healthMs": 426
+      },
+      {
+        "who": "B",
+        "when": "match-1-start",
+        "chipMs": null,
+        "healthMs": 548
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 105,
+        "healthMs": 79
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 11
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 238
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 669,
+        "healthMs": 3389
+      },
+      {
+        "who": "B",
+        "when": "after-reconnect",
+        "chipMs": null,
+        "healthMs": 138
+      },
+      {
+        "who": "A",
+        "when": "after-B-reconnect",
+        "chipMs": 100,
+        "healthMs": 132
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 1430
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 505
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 170,
+        "healthMs": 148
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 412
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 148,
+        "healthMs": 109
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 404,
+        "healthMs": 2718
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 377,
+        "healthMs": 220
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 521
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 493,
+        "healthMs": 319
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 354,
+        "healthMs": 4234
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 142,
+        "healthMs": 75
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 401,
+        "healthMs": 235
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 173,
+        "healthMs": 83
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 367,
+        "healthMs": 35
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 254,
+        "healthMs": 28
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 1603
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 475,
+        "healthMs": 1401
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 462
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 7
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 6
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 1175
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 504
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 6930
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 92
+      },
+      {
+        "who": "A",
+        "when": "match-2-team-start",
+        "chipMs": null,
+        "healthMs": 843
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 49
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 3720
+      },
+      {
+        "who": "B",
+        "when": "match-2-team-start",
+        "chipMs": null,
+        "healthMs": 327
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 302,
+        "healthMs": 37
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 3003,
+        "healthMs": 2820
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 504,
+        "healthMs": 48
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 425,
+        "healthMs": 144
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 301,
+        "healthMs": 113
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 444,
+        "healthMs": 3657
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 208,
+        "healthMs": 149
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 568,
+        "healthMs": 3391
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 3744,
+        "healthMs": 37
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 384,
+        "healthMs": 78
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": 550,
+        "healthMs": 437
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": 295,
+        "healthMs": 254
+      },
+      {
+        "who": "A",
+        "when": "end",
+        "chipMs": null,
+        "healthMs": 60
+      },
+      {
+        "who": "A",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 8
+      },
+      {
+        "who": "B",
+        "when": "during",
+        "chipMs": null,
+        "healthMs": 97
+      },
+      {
+        "who": "B",
+        "when": "end",
+        "chipMs": null,
+        "healthMs": 89
+      }
+    ],
+    "bytes": {
+      "A": {
+        "first": 3947214,
+        "total": 19502879,
+        "requests": 377
+      },
+      "B": {
+        "first": 4065255,
+        "total": 23331181,
+        "requests": 377
+      }
+    }
+  }
+}

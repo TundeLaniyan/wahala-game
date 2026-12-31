@@ -16,8 +16,15 @@ import {
   readyToStep,
   tick,
 } from '../sim';
-import { applyClassicCombat, combatLabAllowed, setCombatLabLevel } from '../sim';
-import type { CombatLabLevel } from '../sim';
+import {
+  applyClassicCombat,
+  arsenalAllowed,
+  combatLabAllowed,
+  setCombatLabLevel,
+  setCombatProfile,
+  setSeatArsenal,
+} from '../sim';
+import type { ArsenalKind, CombatLabLevel, CombatProfile } from '../sim';
 import type {
   Difficulty,
   GameOptions,
@@ -43,7 +50,8 @@ import { NO_BOSS_MEMORY, bossFeedback, bossNotice, trackBossBar } from './bossBa
 import type { BossBarMemory } from './bossBar';
 import { raidNotice, supersededCargoNotice } from './raidNotices';
 import { expireKillLines, isCrowded, newKillLines, pushKillLines } from './killFeed';
-import { buildMatchOptions, buildPlayers, suddenDeathTestSetup } from './names';
+import { buildMatchOptions, buildPlayers, experimentSetup, suddenDeathTestSetup } from './names';
+import type { MatchExperiment } from './names';
 import type { MatchVariant } from './names';
 import { cycleSpectateTarget, pickSpectateTarget } from './spectate';
 import { NULL_AUDIO } from './ports';
@@ -185,6 +193,8 @@ export class MatchController implements MissionHost {
   /** City Rumble: fast-forwarding to the result in slices (the page stays responsive). */
   private skipping = false;
   private skipFrames = 0;
+  /** `debugAdvance(n, true)`: this tick is routed everywhere but not drawn. */
+  private undrawn = false;
   private closingAnnounced = false;
   /** The last field-mission picture seen (checkpoint / leg notices, docs/CHECKPOINT_CLARITY.md). */
   private fieldMemory: FieldNoticeMemory | null = null;
@@ -216,7 +226,12 @@ export class MatchController implements MissionHost {
 
   // ------------------------------------------------------------------ lifecycle
 
-  start(settings: GameSettings, seed = Math.floor(Math.random() * 2 ** 31), variant?: MatchVariant): void {
+  start(
+    settings: GameSettings,
+    seed = Math.floor(Math.random() * 2 ** 31),
+    variant?: MatchVariant,
+    experiment?: MatchExperiment,
+  ): void {
     this.leaveRemote();
     this.director = null;
     this.briefHold = false;
@@ -225,16 +240,20 @@ export class MatchController implements MissionHost {
     // the Sudden Death test match (decisions SD-T): the same menu settings, one human plus three bots on its own arena
     const setup = variant === 'suddenDeathTest' ? suddenDeathTestSetup(settings) : null;
     this.variant = variant;
-    this.settings = setup ? setup.settings : settings;
-    const options: GameOptions = setup
-      ? {
-          seed,
-          arenaId: setup.arenaId,
-          players: buildPlayers(this.settings, seed),
-          settings: setup.rules,
-          config: setup.config,
-        }
-      : buildMatchOptions(settings, seed);
+    this.experiment = experiment ?? null;
+    const lab = !setup && experiment ? experimentSetup(settings, experiment, seed) : null;
+    this.settings = setup ? setup.settings : lab ? lab.settings : settings;
+    const options: GameOptions = lab
+      ? lab.options
+      : setup
+        ? {
+            seed,
+            arenaId: setup.arenaId,
+            players: buildPlayers(this.settings, seed),
+            settings: setup.rules,
+            config: setup.config,
+          }
+        : buildMatchOptions(settings, seed);
     const players = options.players;
     const arenaId = options.arenaId!;
     const state = createGame(options);
@@ -269,6 +288,7 @@ export class MatchController implements MissionHost {
     this.entry.sync(state);
     // the combat test lab level picked in an earlier local Rumble carries over to the next one (docs/COMBAT_TEST_LAB.md)
     if (this.labLevel !== 0 && !setCombatLabLevel(state, this.labLevel)) this.labLevel = 0;
+    this.applyArsenal(state);
     this.deps.input.clear();
     this.blocked.reset();
     this.deps.renderer.loadGame(state);
@@ -276,6 +296,7 @@ export class MatchController implements MissionHost {
     this.audio.startMusic(arenaId);
     this.audio.setIntensity(0);
     patch({ combatLab: state.combatLab?.classic ? 0 : (state.config.combatLab?.level ?? 0) });
+    patch({ arsenalLab: { mine: this.arsenalMine, bots: this.arsenalBots } });
     patch({
       screen: 'playing',
       paused: false,
@@ -327,11 +348,13 @@ export class MatchController implements MissionHost {
     this.entry.sync(state);
     this.deps.input.clear();
     this.blocked.reset();
+    this.deps.renderer.setSeatLooks?.(driver.looks?.() ?? {});
     this.deps.renderer.loadGame(state);
     this.deps.input.setCardinalOnly?.(false);
     this.audio.startMusic(state.arenaId);
     this.audio.setIntensity(0);
-    patch({ combatLab: 0, online: true });
+    // the server's match is always the standard generator: nothing of a local arsenal test may show in its HUD
+    patch({ combatLab: 0, online: true, arsenalLab: { mine: 'standard', bots: false } });
     patch({
       screen: 'playing',
       paused: false,
@@ -351,6 +374,7 @@ export class MatchController implements MissionHost {
     const exit = this.remoteExit;
     this.remoteExit = null;
     driver.dispose();
+    this.deps.renderer.setSeatLooks?.({}); // offline seats wear no one else's outfit
     patch({ online: false });
     if (callExit) exit?.();
     this.localId = LOCAL_ID;
@@ -651,8 +675,58 @@ export class MatchController implements MissionHost {
     return true;
   }
 
+  /** The local team-combat experiment the running match plays (Test Lab only), kept so a rematch plays the same one. */
+  private experiment: MatchExperiment | null = null;
+
+  /** Switch the running local experiment match to recovery `profile` between ticks, no rebuild (Test Lab only). */
+  setCombatProfile(profile: CombatProfile): boolean {
+    if (!this.state || this.remote || !setCombatProfile(this.state, profile)) return false;
+    if (this.experiment) this.experiment = { ...this.experiment, profile };
+    return true;
+  }
+
+  /**
+   * EXPERIMENTAL generator arsenal (docs/CAREER_ARSENAL_STAGE_A.md): the configuration the local human lays, and whether the bots
+   * lay it too (for a fair comparison). LOCAL matches only: `startRemote` never reads these, and `setSeatArsenal` refuses a
+   * campaign mission, a raid and anything that is not a local match. Kept across rematches in this page session.
+   */
+  private arsenalMine: ArsenalKind = 'standard';
+  private arsenalBots = false;
+
+  /** The session sets the starting configuration (from the active loadout, only while the arsenal is enabled). */
+  setArsenalStart(mine: ArsenalKind, bots: boolean): void {
+    this.arsenalMine = mine;
+    this.arsenalBots = mine === 'standard' ? false : bots;
+  }
+
+  private applyArsenal(state: GameState): void {
+    for (const p of state.players) {
+      const kind = !p.isBot ? this.arsenalMine : this.arsenalBots ? this.arsenalMine : 'standard';
+      if (kind !== 'standard') setSeatArsenal(state, p.id, kind);
+    }
+  }
+
+  /** Arsenal lab: may the running match use it (a local, non-mission, non-raid match)? */
+  arsenalAvailable(): boolean {
+    return !!this.state && !this.remote && !this.mission && !this.raid && arsenalAllowed(this.state);
+  }
+
+  /** Arsenal lab: switch the human's (and optionally the bots') configuration now, between ticks, no restart. */
+  setArsenal(mine: ArsenalKind, bots: boolean): boolean {
+    const state = this.state;
+    if (!state || !this.arsenalAvailable()) return false;
+    this.arsenalMine = mine;
+    this.arsenalBots = mine === 'standard' ? false : bots;
+    for (const p of state.players) {
+      const kind = !p.isBot || this.arsenalBots ? mine : 'standard';
+      setSeatArsenal(state, p.id, kind);
+    }
+    return true;
+  }
+
   rematch(): void {
-    if (this.settings && !this.director) this.start(this.settings, undefined, this.variant);
+    if (this.settings && !this.director)
+      this.start(this.settings, undefined, this.variant, this.experiment ?? undefined);
   }
 
   stop(): void {
@@ -771,11 +845,17 @@ export class MatchController implements MissionHost {
   /**
    * Debug / art review: advances `n` ticks and routes each tick's events exactly like real play
    * (renderer effects, audio, toasts), unlike `stepOnce`, which only runs the simulation.
+   *
+   * It draws a frame per tick inside ONE script call, where nothing waits for the graphics card (real play draws once per
+   * animation frame, so at most a frame is ever queued). On software WebGL 60 of them left up to minutes of queued work
+   * that froze whatever came next (FC-6, decision RC20): for more than a few ticks pass `drawLastOnly`.
    */
-  debugAdvance(n: number): void {
+  debugAdvance(n: number, drawLastOnly = false): void {
     for (let i = 0; i < n && this.state && this.state.match.phase !== 'ended'; i++) {
+      this.undrawn = drawLastOnly && i < n - 1;
       this.afterFrame(this.stepOnce(), performance.now(), 1 / 60);
     }
+    this.undrawn = false;
   }
 
   /** Advances exactly one simulation tick, with human and bot intents. */
@@ -936,7 +1016,7 @@ export class MatchController implements MissionHost {
     const alpha = this.remote ? this.remoteAlpha : this.paused ? 0 : Math.min(1, this.accumulator / STEP_MS);
     this.entry.sync(state);
     // fast-forwarding: draw only now and then, so the frame's time goes into simulating
-    if (!this.skipping || this.skipFrames++ % SKIP_RENDER_EVERY === 0)
+    if (!this.undrawn && (!this.skipping || this.skipFrames++ % SKIP_RENDER_EVERY === 0))
       this.timers.time('render', () =>
         this.deps.renderer.render(state, alpha, dt, {
           localPlayerId: this.localId,

@@ -36,6 +36,20 @@ export function moodGradient(id: string): string {
   return `linear-gradient(160deg, ${a}, ${b})`;
 }
 
+/**
+ * UR5: the short line under an arena card's name ("Late afternoon", not "Late afternoon, deep bridge shadow"). The full text
+ * stays in the selected arena's detail panel. Cuts at the first " over / under / on the" and then, when still long, at the
+ * first comma that leaves a real phrase. Pure.
+ */
+export function shortLighting(text: string): string {
+  let t = text.split(/ (?:over|under|with|on the) /)[0]!.trim();
+  if (t.length > 30) {
+    const head = t.split(',')[0]!.trim();
+    if (head.length >= 10) t = head;
+  }
+  return t;
+}
+
 /** "41 x 31" */
 export function boardSize(a: ArenaDef): string {
   return `${a.layout[0]!.length} x ${a.layout.length}`;

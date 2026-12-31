@@ -465,8 +465,28 @@
   font-size: 0.85rem;
   color: #c3cadb;
 }
-.mn-rumble-modes {
-  flex-wrap: wrap;
+.mn .mn-rumble-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mn .mn-rumble-modes .chip.mn-opt {
+  min-height: 46px;
+}
+.mn .mn-rumble-modes .chip.mn-opt:last-child {
+  grid-column: 1 / -1;
+}
+.mn-rumble-modes small {
+  display: block;
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+}
+.mn-mode-goal {
+  margin: 0;
+  padding: 0 4px 2px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: #c3cadb;
 }
 .mn-fighter-chip {
   min-height: 44px;

@@ -80,7 +80,7 @@ export const LAGOS_ISLAND_BOSS: BossDef = {
       'I should tell you, for the record, that what you intend to do is a breach of seven different procedures. I have thought of them all.',
     ),
     registrar('Please note my objection.'),
-    chairman('Tolani. Let her run. Ink is patient.'),
+    chairman('Tolani. Let the child run. Ink is patient.'),
     registrar('As you wish, Chairman. Auditors, take your places. The court is in session.'),
   ],
   defeatSequence: [
@@ -114,7 +114,7 @@ export const LAGOS_ISLAND_BOSS: BossDef = {
     unlocks: ['perk.openRecord', 'modifier.auditWeek', 'district.lekki'],
   },
   consequence:
-    'The ledgers reach the press and the island wakes up to the paper trail. The Registrar’s bureau is dissolved overnight. The Chairman retreats to the one place where he still controls everything: the private estates and standby power of Lekki. The final district opens.',
+    'The ledgers reach the press and the island wakes up to the paper trail. The Registrar’s bureau is dissolved overnight. The Chairman retreats to the one place where he still controls everything: the private estates and standby power of Lekki. The road to Lekki opens.',
   consequenceFlags: ['lagosIsland.recordsExposed'],
   replayModifier: {
     id: 'auditWeek',

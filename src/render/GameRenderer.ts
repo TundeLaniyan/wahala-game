@@ -55,6 +55,7 @@ import { OverlayViews } from './views/OverlayViews';
 import { PickupViews } from './views/PickupViews';
 import { SupplyMarkViews } from './views/SupplyMarkViews';
 import { PlayerViews } from './views/PlayerViews';
+import { JunctionViews } from './views/JunctionViews';
 import { KnockdownViews } from './views/KnockdownViews';
 import { CombatPilotViews, hasCombatPilot } from './views/CombatPilotViews';
 import { EnemyTelegraphViews, hasEnemyTelegraphs } from './views/EnemyTelegraphViews';
@@ -129,6 +130,8 @@ export interface RendererOptions {
   /** Forces a camera mode for every match (debug `?cam=stadium`); default: chosen per arena. */
   cameraMode?: CameraMode | null;
   onContextLost?: () => void;
+  /** The outfit look the local player has equipped and owns (assets/fighterLooks.ts), read while drawing. */
+  localLook?: () => string | null;
 }
 
 /** The page's own browser objects for the capability estimate; every piece is optional. */
@@ -187,6 +190,8 @@ export class GameRenderer {
   /** A night raid's darkness mask, beams and hiding (null in every other match, decision NL4). */
   private night: NightLightViews | null = null;
   private localId = 0;
+  private readonly localLook: (() => string | null) | undefined;
+  private readonly seatLooks = new Map<number, string>();
   /** The stage's living environment (ambient traffic, crowds); null for arenas without one or with `?noenv`. */
   private living: LivingEnvironment | null = null;
   private views: View[] = [];
@@ -236,7 +241,14 @@ export class GameRenderer {
     return this.frustum.intersectsSphere(this.sphere);
   };
 
+  /** Other seats' looks, when a match server says what they wear (cosmetic; none offline). */
+  setSeatLooks(looks: Readonly<Record<number, string>>): void {
+    this.seatLooks.clear();
+    for (const [seat, look] of Object.entries(looks)) this.seatLooks.set(Number(seat), look);
+  }
+
   constructor(opts: RendererOptions) {
+    this.localLook = opts.localLook;
     this.setting = opts.quality;
     this.auto = opts.quality === 'auto';
     this.cameraOverride = opts.cameraMode ?? null;
@@ -308,6 +320,7 @@ export class GameRenderer {
     const traps = new TrapViews(state.width * state.height);
     const players = new PlayerViews();
     this.players = players;
+    players.setWardrobe({ local: () => this.localLook?.() ?? null, seats: this.seatLooks });
     players.setCrowdSilhouette(this.profile.crowdSilhouette);
     this.vehicles = new VehicleViews();
     this.overlays = new OverlayViews();
@@ -366,6 +379,9 @@ export class GameRenderer {
       this.scene.add(this.pins.group);
       this.pins.group.userData.grit = 'none';
     }
+    // Hold the Junction only: the capture zone on the floor (docs/TEAM_COMBAT_EXPERIMENT.md)
+    const junction = state.junction ? new JunctionViews() : null;
+    if (junction) this.views.push(junction);
     this.living = this.createLiving(state);
     if (this.living) this.views.push(this.living);
     this.scene.add(
@@ -383,6 +399,10 @@ export class GameRenderer {
       this.stage.group,
       this.effects.group,
     );
+    if (junction) {
+      this.scene.add(junction.group);
+      junction.group.userData.grit = 'none';
+    }
     if (this.living) this.scene.add(this.living.group);
     if (this.missionMarkers) this.scene.add(this.missionMarkers.group);
     if (this.raid) this.scene.add(this.raid.group);
@@ -868,6 +888,11 @@ export class GameRenderer {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const g = this.rig.screenToGrid(clientX - rect.left, clientY - rect.top, rect.width, rect.height);
     return g ? this.overlays.pick(g.x, g.y) : null;
+  }
+
+  /** The clip a seat is playing and the slip drawn now (debug / tests; null before a match is loaded). */
+  debugRig(id: number): { clip: string | null; slip: string | null; skin: string | null } | null {
+    return this.players?.debugRig(id) ?? null;
   }
 
   /** The local fighter's crowd silhouette twins: built, and drawn now (debug / tests; null before a match is loaded). */

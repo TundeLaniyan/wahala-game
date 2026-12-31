@@ -275,7 +275,7 @@ PROVISIONAL content written for this milestone (flagged `provisional: true`), pe
 | --- | --- | --- | --- |
 | Opening | Blackout on Ojuelegba's lane; a bus held at the park gate | Same, plus Tayo's impounded danfo | PROPOSED content addition; no conflict. |
 | Protagonist | One generic player ("small one") | Three protagonists with distinct voices | PROPOSED content hook (section 9). |
-| Bayo, Tayo, the Landlord | Absent | Present | Not in code; future content. |
+| Bayo, Tayo, the Landlord | The Landlord and Bayo are named in the prologue (decision RC23, provisional lines) and appear in the finale chapter; Tayo absent | Present | Tayo: future content. |
 | Final enforcer | None; Ojuelegba is a no-fight hub (decision CL8 reserved it for a future boss) | Ojuelegba enforcer, missions 19–21 | Consistent with CL8; not built. |
 | Where the Chairman escapes | After Lekki (jetty) | After mission 21 once built | Keep shipped finale until 19–21 exist (section 10). |
 | "Season two beyond the lagoon" teaser | Shipped | Not required by the Bible | Keep as EXISTING; founder may revise. |

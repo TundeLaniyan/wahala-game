@@ -623,6 +623,10 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* the chip has the top right corner: the minimap column starts under it */
+:root:has(.ro-chip) .rumble-right {
+  top: calc(max(6px, env(safe-area-inset-top)) + 32px);
+}
 .ro-chip i {
   width: 8px;
   height: 8px;
@@ -785,8 +789,17 @@
   .ro-room {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   }
-  .ro-sub {
+  /* explanations go on short phones; a status or a reason (role=status, .ro-keep) never does: a disabled button must say why */
+  .ro-sub:not(.ro-keep, [role='status']) {
     display: none;
+  }
+  /* this card is only an explanation: without its text it would be an empty frame */
+  .ro-beta-card {
+    display: none;
+  }
+  .ro-sub {
+    font-size: 0.78rem;
+    line-height: 1.25;
   }
   .ro-hint {
     min-height: 1.1em;
@@ -938,5 +951,114 @@
   .ro-spinner i,
   .ro-bar.indeterminate i {
     animation: none;
+  }
+}
+
+/* ---- founder-controlled private test (docs/ops/CONTROL_CENTRE.md) ---- */
+.ro-test-banner {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--mn-line, rgba(255, 255, 255, 0.18));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.ro-test-banner b {
+  font-size: 1.1rem;
+}
+.ro-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 44px;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.ro-check input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  flex: none;
+}
+
+/* ---- optional match feedback on the results screen (controlled test sessions) ---- */
+.ro-fb-closed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.ro-fb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: flex-start;
+}
+.ro-fb-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--mn-muted);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+.ro-fb-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ro-fb-group legend {
+  margin-bottom: 2px;
+  padding: 0;
+  font-size: 0.8rem;
+}
+.ro-fb-choice {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--mn-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ro-fb-choice[aria-pressed='true'] {
+  border-color: var(--mn-amber);
+  background: rgba(255, 184, 0, 0.22);
+  font-weight: 700;
+}
+.ro-fb-comment {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 220px;
+  min-width: 0;
+  font-size: 0.8rem;
+}
+.ro-fb-comment .ro-input {
+  width: 100%;
+  min-height: 44px;
+}
+.ro-fb-actions {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.ro-fb-actions .mn-btn {
+  min-height: 44px;
+}
+/* on a phone the open form takes the placements' place: REMATCH and BACK TO MENU stay on screen */
+@media (max-height: 520px), (max-width: 700px) {
+  .ro-results:has(.ro-fb) .ro-table-wrap {
+    display: none;
   }
 }

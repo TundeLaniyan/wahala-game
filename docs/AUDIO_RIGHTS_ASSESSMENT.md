@@ -58,13 +58,19 @@ Also in the Terms: a "consumer" is "An individual who uses Google services for p
 - The music help page's "last updated" date (script-rendered).
 - Country-specific terms. Absence in the pages read is not proof that no licence or statement exists elsewhere (for example in a paid plan's own terms).
 
+**Update 2026-12-31** (`docs/AUDIO_CLEARANCE.md`, sources in `docs/audio/PUBLIC_EVIDENCE.json`): the Gemini API terms and
+music guide were read. They govern the API, not the Gemini app that made these songs, so section 1 stands. The guide does
+show Google's advice for Lyria songs: describe a style, not an artist, and tell users when content is AI-generated. An
+updated Prohibited Use Policy takes effect on 5 January 2027 and bars "Misrepresenting the provenance of generated
+content", without the earlier words "in order to deceive".
+
 ## 5. Options (the founder decided: E)
 
 | Option | What it needs | Effect |
 | --- | --- | --- |
 | A. Written confirmation | A lawyer's opinion and/or a written answer from Google (or the terms of a plan that grants commercial use) covering section 6 questions 1-5; the founder's generation records. | Clears the current files if favourable. |
 | B. Re-create through a covered route | Re-generate through a paid service whose terms grant commercial use and (ideally) an IP indemnity, if Google lists Lyria there; Lyria is **not** on the indemnified list today. | New files, new approval, new checksums. |
-| C. Replace | Commission or license the music from human composers (the Pixabay tracks remain available as fallbacks and are unaffected). | Removes the question; costs money and time. |
+| C. Replace | Commission or license the music from human composers (the former Pixabay tracks left the game with decision RC29). | Removes the question; costs money and time. |
 | D. Keep it off the public site | Ship the soundtrack only in a private or development build. | The status until 2026-11-25. |
 | **E. Founder-authorised release (chosen 2026-11-25)** | A written founder decision recorded in `public/audio/release-clearance.json` (who, when, scope = digest of the 38 approved files, acknowledged risks, no explicit prohibition found, how to withdraw). Options A-C remain open later and would upgrade the status to `cleared`. | Ships the soundtrack through the normal gates; the rights risk is the founder's and documented. |
 
@@ -89,5 +95,5 @@ Also in the Terms: a "consumer" is "An individual who uses Google services for p
 - `.github/workflows/deploy.yml`, step "Decide whether to publish": if the built site lists any `dist_*` or `lnds_*` track, the record must be a complete `cleared` or `founder-authorised` record; otherwise the **publishing branch's** deploy fails with "Soundtrack rights record incomplete" (any other branch's dry run only notes it). A missing or `not-cleared` record is incomplete.
 - `tests/audio/releaseGate.test.ts` (mandatory in the CI gate) verifies every shipped file against SHA256SUMS, that the digest in a founder authorisation equals the digest of the file list that ships, that the record does not claim a legal clearance and carries no private conversation address, and that this document and `docs/AUDIO_PROVENANCE.md` state the same status.
 - **What the mechanism does not do:** it does not obtain a licence, does not make the founder's decision a legal opinion and does not bypass the build, security, asset-integrity or regression gates, all of which still apply.
-- **Withdrawal:** set the status to `not-cleared` and republish without the `lnds_` / `dist_` tracks (the Pixabay fallbacks and the synthesised effects remain).
+- **Withdrawal:** set the status to `not-cleared` and republish without the affected songs (`WAHALA_AUDIO_EXCLUDE`, `docs/AUDIO_CLEARANCE.md` section 7); with no original left the game has only synthesised sound and voices.
 - **Review triggers:** a rights complaint, a Terms change that bears on this use, a store or regional AI-disclosure rule, or the founder obtaining counsel's view. Open questions in section 6 stay open and are the checklist for that review.

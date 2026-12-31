@@ -55,6 +55,7 @@ describe('Academy progress (this device only, no account)', () => {
     expect(LESSONS.filter((l) => l.course === 'beginner').map((l) => l.id)).toEqual([
       'move',
       'place',
+      'rumble-blast',
       'escape',
       'cross',
       'safety',

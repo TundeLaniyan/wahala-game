@@ -8,11 +8,13 @@ export interface StatSnapshot {
   /** Samples currently in the window. */
   count: number;
   mean: number;
+  p50: number;
+  p95: number;
   p99: number;
   max: number;
 }
 
-/** Mean / p99 / max over the last `size` samples. */
+/** Mean / p50 / p95 / p99 / max over the last `size` samples. */
 export class RollingStats {
   private readonly buf: Float64Array;
   private n = 0;
@@ -29,15 +31,18 @@ export class RollingStats {
   }
 
   snapshot(): StatSnapshot {
-    if (this.n === 0) return { count: 0, mean: 0, p99: 0, max: 0 };
+    if (this.n === 0) return { count: 0, mean: 0, p50: 0, p95: 0, p99: 0, max: 0 };
     const v = Array.from(this.buf.subarray(0, this.n)).sort((a, b) => a - b);
     let sum = 0;
     for (const x of v) sum += x;
     const round = (x: number): number => Math.round(x * 1000) / 1000;
+    const at = (p: number): number => v[Math.min(v.length - 1, Math.ceil(v.length * p) - 1)]!;
     return {
       count: this.n,
       mean: round(sum / this.n),
-      p99: round(v[Math.min(v.length - 1, Math.ceil(v.length * 0.99) - 1)]!),
+      p50: round(at(0.5)),
+      p95: round(at(0.95)),
+      p99: round(at(0.99)),
       max: round(v[v.length - 1]!),
     };
   }
@@ -68,6 +73,9 @@ export class RoomMetrics {
   messagesIn = 0;
   invalidMessages = 0;
   unknownMessages = 0;
+  signalsRelayed = 0;
+  signalsLimited = 0;
+  signalsFiltered = 0;
   rejectedActions = 0;
   resyncsServed = 0;
   resyncsLimited = 0;
@@ -111,6 +119,9 @@ export interface RoomMetricsSnapshot {
     messagesIn: number;
     invalidMessages: number;
     unknownMessages: number;
+    signalsRelayed: number;
+    signalsLimited: number;
+    signalsFiltered: number;
     rejectedActions: number;
     resyncsServed: number;
     resyncsLimited: number;
