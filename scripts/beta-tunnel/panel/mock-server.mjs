@@ -24,6 +24,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { capacityByPreset, capacityResultOf } from '../report.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -554,7 +555,8 @@ function stateView() {
     session: sessionView(sess),
     live: { points: live, current: live.length ? live[live.length - 1] : null },
     activeTest: M.activeTest,
-    history: M.history.slice(0, 20),
+    history: M.history.slice(0, 20).map((t) => ({ ...t, capacityResult: resultOf(t) })),
+    capacity: capacityByPreset(M.history.map((t) => ({ ...t, capacityResult: resultOf(t) }))),
     harness: M.harness,
     warnings: M.warnings,
   };
@@ -563,6 +565,26 @@ function stateView() {
 // ---------------------------------------------------------------------------------------------
 // Reports
 // ---------------------------------------------------------------------------------------------
+/** The capacity result of a mock row, by the real rule. */
+const resultOf = (t) => capacityResultOf({ ...t, peakHumans: t.peakHumans });
+
+/** Invented feedback, with a comment that must show as plain text. */
+const MOCK_FEEDBACK = {
+  count: 2,
+  averageRating: 3.5,
+  smooth: { yes: 1, someLag: 1, lotOfLag: 0 },
+  controlsOk: { yes: 2, no: 0 },
+  entries: [
+    {
+      player: 'P1',
+      rating: 4,
+      smooth: 'yes',
+      controlsOk: true,
+      comment: '<img src=x onerror=alert(1)> good',
+    },
+    { player: 'P2', rating: 3, smooth: 'some_lag', controlsOk: true, comment: '' },
+  ],
+};
 function reportMd(t) {
   return [
     `# Test report ${t.id}`,
@@ -867,7 +889,8 @@ async function handleApi(req, res, pathname) {
     const t = M.history.find((x) => x.id === decodeURIComponent(rep[1]));
     if (!t) return json(res, 404, { error: 'unknown test' });
     if (rep[2] === 'md') return text(res, 200, reportMd(t), 'text/markdown; charset=utf-8');
-    if (rep[2] === 'json') return json(res, 200, t);
+    if (rep[2] === 'json')
+      return json(res, 200, { ...t, capacityResult: resultOf(t), feedback: MOCK_FEEDBACK });
     return text(res, 200, `${CSV_COLS.join(',')}\n${csvRow(t)}\n`, 'text/csv; charset=utf-8');
   }
   if (pathname === '/api/thresholds' && !isPost) {

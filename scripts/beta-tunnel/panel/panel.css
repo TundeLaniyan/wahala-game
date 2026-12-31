@@ -497,6 +497,20 @@ legend {
   margin-top: 4px;
   font-weight: 650;
 }
+.preset-result {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.preset-result[data-r='PASS'] {
+  color: var(--ok);
+}
+.preset-result[data-r='FAIL'] {
+  color: var(--bad);
+}
+.preset-result[data-r='INCONCLUSIVE'] {
+  color: var(--warn);
+}
 .preset-sel {
   font-size: 12px;
   font-weight: 700;
@@ -1090,6 +1104,21 @@ a {
   overflow-wrap: anywhere;
 }
 
+.report-feedback {
+  padding: 0 12px;
+}
+.report-feedback h4 {
+  margin: 10px 0 4px;
+}
+.report-feedback ul {
+  margin: 0 0 4px;
+  padding-left: 18px;
+}
+.fb-comment {
+  display: block;
+  white-space: pre-wrap;
+}
+
 /* ---------- harness ---------- */
 .harness-row {
   display: flex;
@@ -1201,7 +1230,10 @@ dialog h2 {
   .actions .btn.big {
     width: 100%;
   }
+}
 
+/* stacked rows instead of wide tables: narrow screens, and a phone held sideways */
+@media (max-width: 720px), (pointer: coarse) and (max-width: 960px) {
   table.stack,
   table.stack tbody,
   table.stack tr,
@@ -1265,6 +1297,35 @@ dialog h2 {
   }
   .stats {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* fingers: every control is at least 44px, at any width */
+@media (pointer: coarse) {
+  .btn,
+  .btn.small,
+  .card > summary,
+  .advanced > summary,
+  .choice,
+  input[type='number'],
+  input[type='search'],
+  select {
+    min-height: 44px;
+  }
+  .row-actions a {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #history-table td:last-child .row-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .download-line a {
+    display: inline-block;
+    min-height: 44px;
+    line-height: 44px;
   }
 }
 
