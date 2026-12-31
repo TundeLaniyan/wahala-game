@@ -16,6 +16,7 @@ import { fieldEnemiesOf } from './combatPilot';
 import { snapToFloor } from './state';
 import { addEnemyMind } from '../systems/territory';
 import { inSector } from './sector';
+import { fieldTiles } from './objectiveTiles';
 import type {
   FieldRuntime,
   FieldTargetRuntime,
@@ -24,21 +25,6 @@ import type {
   MissionState,
   PhaseTuning,
 } from './types';
-
-/** Every tile a field mission relies on being open: markers, exits, doors and their return tiles, start, posts. */
-export function fieldTiles(def: FieldMissionDef): [number, number][] {
-  const out: [number, number][] = [
-    [def.start[0], def.start[1]],
-    [def.returnMarker.x, def.returnMarker.y],
-  ];
-  for (const leg of def.legs) {
-    if (leg.kind === 'reachMarkers') for (const mk of leg.markers) out.push([mk.x, mk.y]);
-    if (leg.kind === 'escapeRoute') out.push([leg.exit.x, leg.exit.y]);
-    if (leg.kind === 'holdArea') out.push([leg.area.x, leg.area.y]);
-  }
-  for (const d of def.doors) out.push([d.x, d.y], [d.returnTile[0], d.returnTile[1]]);
-  return out;
-}
 
 /** The equipment of every `destroyTargets` leg (they stand on authored open floor and are made solid at the start). */
 export function fieldTargetTiles(def: FieldMissionDef): [number, number][] {

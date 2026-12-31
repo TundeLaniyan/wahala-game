@@ -29,7 +29,8 @@ import {
   sectorBlockedTiles,
   sectorLeaks,
 } from '../src/sim/mission/sector';
-import { fieldRouteStops, fieldTargetTiles, fieldTiles } from '../src/sim/mission/fieldState';
+import { fieldRouteStops, fieldTargetTiles } from '../src/sim/mission/fieldState';
+import { fieldTiles } from '../src/sim/mission/objectiveTiles';
 import { fieldEnemiesOf } from '../src/sim/mission/combatPilot';
 import { hashOf } from './mission-helpers';
 import { put, sandbox } from './helpers';

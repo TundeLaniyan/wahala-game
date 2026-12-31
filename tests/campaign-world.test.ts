@@ -32,7 +32,7 @@ import {
   missionArenaId,
 } from '../src/sim';
 import { getSector } from '../src/sim/mission/sectors';
-import { allNodeTiles } from '../src/sim/mission/state';
+import { allNodeTiles } from '../src/sim/mission/objectiveTiles';
 import { inSector, sectorLeaks } from '../src/sim/mission/sector';
 import { Tile } from '../src/sim/types';
 import { runBossFight } from '../scripts/lib/bossFight';

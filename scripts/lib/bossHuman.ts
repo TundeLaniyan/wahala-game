@@ -470,6 +470,7 @@ export class BossHuman {
       };
     }
     if (view.phaseState !== 'active') return { fire: [], wait: null };
+    if (view.objective === 'evidenceRun') return this.evidenceTargets(s, view);
     const foes = this.foes(s);
     const restocking = view.nodes.filter(
       (n) =>
@@ -501,6 +502,31 @@ export class BossHuman {
     const node = best;
     const campers = foes.filter((f) => f.id !== view.boss.playerId && cheb(f.x, f.y, node.x, node.y) <= 2);
     return { fire: [node.y * w + node.x, ...campers.map((f) => f.y * w + f.x)], wait: null };
+  }
+
+  /**
+   * An evidence run (Lagos Island), from the HUD alone: carrying a ledger -> stand on the press drop; an open cabinet ->
+   * step onto it; otherwise blast the nearest locked one open. The same limits as everywhere else: strikes and
+   * generators are dodged only once noticed, and nothing is known about who the auditors will chase.
+   */
+  private evidenceTargets(
+    s: GameState,
+    view: MissionView,
+  ): { fire: number[]; wait: ((i: number, k: number) => boolean) | null } {
+    const me = s.players[0]!;
+    const tile = (n: { x: number; y: number }): number => n.y * s.width + n.x;
+    const press = view.nodes.find((n) => n.id === 'press');
+    if (press && press.state !== 'idle') return { fire: [], wait: (i) => i === tile(press) };
+    const far = (n: { x: number; y: number }): number =>
+      Math.abs(n.x - me.x) +
+      Math.abs(n.y - me.y) +
+      (press ? Math.abs(n.x - press.x) + Math.abs(n.y - press.y) : 0);
+    const left = view.nodes
+      .filter((n) => n.id !== 'press' && n.state !== 'done')
+      .sort((a, b) => far(a) - far(b));
+    const open = left.find((n) => n.state !== 'locked');
+    if (open) return { fire: [], wait: (i) => i === tile(open) };
+    return { fire: left[0] ? [tile(left[0])] : [], wait: null };
   }
 }
 

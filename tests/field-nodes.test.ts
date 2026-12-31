@@ -16,7 +16,7 @@ import {
 import type { FieldMissionDef } from '../src/sim';
 import { Tile } from '../src/sim/types';
 import { isOpenFloor } from '../src/sim/mission/state';
-import { fieldTiles } from '../src/sim/mission/fieldState';
+import { fieldTiles } from '../src/sim/mission/objectiveTiles';
 import { fieldEnemiesOf } from '../src/sim/mission/combatPilot';
 import { getSector } from '../src/sim/mission/sectors';
 import { sectorBlockedTiles } from '../src/sim/mission/sector';

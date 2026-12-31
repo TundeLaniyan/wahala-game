@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { MISSION_DEFS, MISSION_IDS, buildMissionGame, crewOf, getArena, getMissionArenaId } from '../src/sim';
 import { createGame } from '../src/sim';
 import { Tile } from '../src/sim/types';
-import { allNodeTiles, isOpenFloor } from '../src/sim/mission/state';
+import { isOpenFloor } from '../src/sim/mission/state';
+import { allNodeTiles } from '../src/sim/mission/objectiveTiles';
 
 /** Tiles reachable from (sx, sy) over every tile that is not concrete (crates can be blasted open). */
 function reach(layout: readonly string[], sx: number, sy: number): Set<string> {

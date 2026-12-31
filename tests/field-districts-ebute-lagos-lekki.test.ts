@@ -17,7 +17,7 @@ import { Tile } from '../src/sim/types';
 import type { CampaignLevel, FieldMissionDef, FieldLegDef } from '../src/sim';
 import { getSector } from '../src/sim/mission/sectors';
 import { rectsContain, sectorBlockedTiles } from '../src/sim/mission/sector';
-import { fieldTiles } from '../src/sim/mission/fieldState';
+import { fieldTiles } from '../src/sim/mission/objectiveTiles';
 import { fieldEnemiesOf } from '../src/sim/mission/combatPilot';
 import { playFieldMission, seenInMission } from '../scripts/lib/generatorPlaythrough';
 import type { PlaythroughResult } from '../scripts/lib/generatorPlaythrough';
