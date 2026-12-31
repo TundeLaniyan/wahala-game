@@ -6,6 +6,7 @@
  * parented to the head bone. Skin, hair, eyes, skeleton, animation and scale are untouched.
  */
 import {
+  Color,
   CylinderGeometry,
   Float32BufferAttribute,
   Group,
@@ -16,6 +17,8 @@ import {
 } from 'three';
 import type { BufferGeometry, Material, Object3D } from 'three';
 import { rotateHue } from '../../assets/fighterIdentity';
+import { lookById } from '../../assets/fighterLooks';
+import type { ColourSwap } from '../../assets/fighterLooks';
 import type { FighterIdentity, Headwear } from '../../assets/fighterIdentity';
 
 const recoloured = new Map<string, BufferGeometry>();
@@ -107,6 +110,73 @@ export function buildHeadwear(kind: Headwear, color: number, fit: HeadFit = DEFA
     g.add(part(new CylinderGeometry(r * 1.55, r * 1.3, 0.03, 20), m, centre + 0.04 - 0.005));
   }
   return g;
+}
+
+// ------------------------------------------------------------------ outfit looks (assets/fighterLooks.ts)
+
+const lookGeometry = new Map<string, BufferGeometry>();
+const lookMaterial = new Map<string, Material>();
+
+const srgbByte = (linear: number): number =>
+  255 * (linear <= 0.0031308 ? linear * 12.92 : 1.055 * linear ** (1 / 2.4) - 0.055);
+/** How far (0..255, per channel) a stored colour may be from the named one: quantised colours, never another garment. */
+const SWAP_TOLERANCE = 10;
+
+/** A copy of `source` with the listed vertex colours exchanged (all others, skin and trims included, unchanged). */
+export function swapColours(source: BufferGeometry, swaps: readonly ColourSwap[]): BufferGeometry {
+  const color = source.getAttribute('color');
+  if (!color) return source;
+  const geometry = source.clone();
+  const size = color.itemSize;
+  const out = new Float32Array(color.count * size);
+  const targets = swaps.map((s) => ({
+    from: [(s.from >> 16) & 255, (s.from >> 8) & 255, s.from & 255],
+    to: new Color(s.to),
+  }));
+  for (let i = 0; i < color.count; i++) {
+    let r = color.getX(i);
+    let g = color.getY(i);
+    let b = color.getZ(i);
+    const hit = targets.find(({ from }) =>
+      [r, g, b].every((v, k) => Math.abs(srgbByte(v) - from[k]!) <= SWAP_TOLERANCE),
+    );
+    if (hit) ({ r, g, b } = hit.to);
+    out.set([r, g, b], i * size);
+    if (size > 3) out[i * size + 3] = color.getW(i);
+  }
+  geometry.setAttribute('color', new Float32BufferAttribute(out, size));
+  return geometry;
+}
+
+/**
+ * Dresses a freshly instanced hero in one of their looks (colours only: no geometry, silhouette or skeleton change). Recoloured
+ * geometry and tinted materials are cached and shared; the model's own are never written. An unknown id does nothing.
+ */
+export function applyLook(body: Object3D, lookId: string): void {
+  const look = lookById(lookId);
+  if (!look) return;
+  body.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const name = mesh.material.name;
+    const swaps = look.swaps.filter((s) => s.material === name);
+    if (swaps.length > 0) {
+      const key = `${mesh.geometry.uuid}:${look.id}`;
+      let geometry = lookGeometry.get(key);
+      if (!geometry) lookGeometry.set(key, (geometry = swapColours(mesh.geometry, swaps)));
+      mesh.geometry = geometry;
+    }
+    if (look.tint?.material === name) {
+      const key = `${mesh.material.uuid}:${look.id}`;
+      let material = lookMaterial.get(key);
+      if (!material) {
+        const tinted = (mesh.material as MeshStandardMaterial).clone();
+        tinted.color.multiply(new Color(look.tint.color));
+        lookMaterial.set(key, (material = tinted));
+      }
+      mesh.material = material;
+    }
+  });
 }
 
 /** Applies `identity` to a freshly instanced rigged character (call once, before it is added to the scene). */
