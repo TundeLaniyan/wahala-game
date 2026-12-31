@@ -234,7 +234,11 @@ export const FINALE_SECTIONS: SectionDef[] = [
           say('MAMA PUT', 'Welcome home. See that gate? Two padlocks and a chain, on our own corner.'),
           say('RADIO', 'Ring patrols on the shop street. Lock guards in the tyre yard. Blasts open locks.'),
         ],
-        outro: [say('NARRATOR', 'The chain drops. Shopkeepers drag the gate back and leave it open.')],
+        outro: [
+          say('NARRATOR', 'The chain drops. Shopkeepers drag the gate back and leave it open.'),
+          // Bayo (named in the prologue) comes back into the story before he speaks in the next mission
+          say('MAMA PUT', 'Bayo dey wait for the bus stop. He get something to confess. Hear am first.'),
+        ],
       },
     ],
   },
