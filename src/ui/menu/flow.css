@@ -1419,3 +1419,117 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* outfit looks: three swatch buttons and one line saying what the previewed look is (LookPicker) */
+.mn-looks {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0;
+}
+.mn-look-opt {
+  flex: 1 1 0;
+  min-width: 40px;
+  max-width: 64px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 0 3px #000;
+  border: 1px solid var(--mn-border);
+  cursor: pointer;
+}
+.mn-look-opt svg {
+  filter: drop-shadow(0 0 2px #000);
+}
+.mn-look-opt.on {
+  outline: 2px solid var(--mn-amber);
+  outline-offset: -2px;
+}
+.mn-look-opt:focus-visible {
+  outline: 2px solid var(--mn-sand);
+  outline-offset: 2px;
+}
+.mn-look-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.74rem;
+  line-height: 1.25;
+  min-height: 36px;
+}
+.mn-loadout .mn-look-line b {
+  font-size: 0.8rem;
+}
+.mn-look-line .mn-chip {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  border-color: var(--mn-amber);
+}
+.mn-fighter-hero .mn-fighter-img.mn-look-preview {
+  object-fit: contain;
+  object-position: center bottom;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .mn-loadout-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+  .mn-look-opt {
+    height: 40px;
+  }
+  .mn-loadout .mn-fact.mn-look {
+    padding: 3px 6px 2px;
+  }
+  .mn-look-line {
+    min-height: 0;
+  }
+  .mn-look-line {
+    font-size: 0.66rem;
+  }
+  .mn-loadout .mn-look-line b {
+    font-size: 0.68rem;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* the standard-only generator and the melee are one line each here, and the looks sit beside their status line, so the
+     whole loadout fits without scrolling */
+  .mn-loadout .mn-gen:not(:has(.mn-gen-pick)),
+  .mn-loadout [data-testid='fighter-skill'] {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    padding-block: 3px;
+  }
+  .mn-loadout .mn-gen:not(:has(.mn-gen-pick)) p {
+    display: none;
+  }
+  .mn-loadout .mn-gen:not(:has(.mn-gen-pick)) b,
+  .mn-loadout [data-testid='fighter-skill'] b {
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+  .mn-loadout-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .mn-loadout .mn-fact.mn-look {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 6px;
+  }
+  .mn-loadout .mn-fact.mn-look > small {
+    display: none;
+  }
+  .mn-looks {
+    gap: 4px;
+    margin: 0;
+  }
+  .mn-look-opt {
+    flex: none;
+    width: 40px;
+  }
+}

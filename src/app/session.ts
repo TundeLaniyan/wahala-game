@@ -8,7 +8,14 @@ import { createBot } from '../ai';
 import { createAudio } from '../audio';
 import type { SpokenTrace } from '../audio';
 import { InputManager, inputTrace } from '../input';
-import { GameRenderer, assets, isQualitySetting, renderCastPortraits, resolveShakeMode } from '../render';
+import {
+  GameRenderer,
+  assets,
+  isQualitySetting,
+  renderCastPortraits,
+  renderLookPreview,
+  resolveShakeMode,
+} from '../render';
 import type { QualityEvent } from '../render';
 import { registerBusts } from '../assets/portraits';
 import { browserStore } from '../campaign';
@@ -43,7 +50,7 @@ import { routeMenuNav } from './menuNav';
 import { NULL_AUDIO } from './ports';
 import type { AudioPort, MissionHost } from './ports';
 import { arsenalEnabled } from './arsenalFlag';
-import { activeLoadout, effectiveGenerator } from './loadouts';
+import { activeLoadout, effectiveGenerator, effectiveLook } from './loadouts';
 import { dataSaverActive, sanitizeSettings, saveSettings } from './settings';
 import {
   parseQuickPlanOverride,
@@ -297,6 +304,7 @@ export function mount(canvas: HTMLCanvasElement): () => void {
       quality: settings.quality,
       onQualityChange,
       cameraMode: cameraOverride,
+      localLook: equippedLook,
       onContextLost: () =>
         patch({
           fatal:
@@ -582,6 +590,15 @@ function quickSeed(): number {
 let warmingArena: () => string | null = () => null;
 
 /** Everything the UI can ask the game to do. */
+const lookPreviews = new Map<string, string>();
+
+/** The look the player wears: the loadout in use, only while the account says they own it (cosmetic). */
+const equippedLook = (): string | null => {
+  const s = useGameStore.getState();
+  const look = effectiveLook(s.loadouts.draft, s.looks.owned);
+  return look === 'default' ? null : look;
+};
+
 export const commands = {
   /**
    * Home, QUICK START: one tap, an offline City Rumble match drawn at random (decision QS1): one of the seven stages,
@@ -682,6 +699,16 @@ export const commands = {
     );
   },
   /** Starts loading an arena's 3D models now (the online room does it when the lobby names the arena). A no-op when loaded. */
+  /** A picture of one fighter wearing a look (Fighter Builder preview), rendered once and kept. */
+  lookPreview(fighter: CharacterId, look: string): string | null {
+    const key = `${fighter}:${look}`;
+    let url = lookPreviews.get(key);
+    if (url === undefined) {
+      url = renderLookPreview(fighter, look) ?? '';
+      if (url) lookPreviews.set(key, url);
+    }
+    return url || null;
+  },
   prefetchModels(arenaId: string): void {
     const ids = arenaModels(arenaId);
     if (ids) void assets.load(ids);

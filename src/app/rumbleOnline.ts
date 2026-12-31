@@ -19,12 +19,18 @@ import { browserStorage, createTokenStore } from '../online/platform/tokens';
 import { createPlatformController } from '../online/platform/controller';
 import { takeJoinLinkCode } from '../online/platform/joinLink';
 import type { PlatformController } from '../online/platform/controller';
+import { createLoadoutSync } from '../online/platform/loadoutSync';
+import type { LoadoutSync } from '../online/platform/loadoutSync';
+import { applyRemoteBook } from './loadoutActions';
+import { onLoadoutSaved } from './loadoutSyncPort';
 
 export interface RumbleOnlineApi {
   /** Shows the online flow (entry screen) over the menu. */
   open(): void;
   /** Leaves any room and hides the flow. */
   close(): void;
+  /** Reads the saved loadouts and owned looks of the signed-in player (nothing without a platform session). */
+  syncLoadouts(): void;
 }
 
 function safeStorage() {
@@ -108,6 +114,9 @@ export const useRumbleOnline = flow.useFlow;
 /** The actions of the online screens (create / join / ready / start / settings / rematch / leave / retry ...). */
 export const onlineFlow = flow.actions;
 
+/** Set with the platform (null without one): the saved loadouts' account sync. */
+let loadoutSync: LoadoutSync | null = null;
+
 /**
  * The player-platform controller (docs/PLATFORM_CLIENT.md), or null when this build / page has no platform. Created when
  * this chunk loads (the player opened Online), but it sends nothing until the Online screen opens it.
@@ -145,6 +154,17 @@ function createPlatform(): PlatformController | null {
     if (s.roomCode !== prev.roomCode || s.ticketed !== prev.ticketed)
       void c.actions.roomChanged(s.roomCode, s.ticketed);
   });
+  // the saved loadouts follow the account: read on sign-in, pushed on every later save
+  const sync = createLoadoutSync(client, {
+    book: () => useGameStore.getState().loadouts.book,
+    apply: applyRemoteBook,
+    show: (looks) => useGameStore.setState({ looks }),
+  });
+  loadoutSync = sync;
+  onLoadoutSaved(() => void sync.saved());
+  c.useStore.subscribe((s, prev) => {
+    if (s.phase === 'ready' && prev.phase !== 'ready') void sync.pull();
+  });
   return c;
 }
 
@@ -162,4 +182,5 @@ export const rumbleOnline: RumbleOnlineApi = {
     onlineFlow.close();
     platform?.actions.close();
   },
+  syncLoadouts: () => void loadoutSync?.pull(),
 };

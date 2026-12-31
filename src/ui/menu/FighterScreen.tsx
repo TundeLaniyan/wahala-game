@@ -6,9 +6,14 @@
  * characters (briefings, boss introductions), never selectable here (decision PS1). No ratings, ranks or locked slots: every fighter is playable and differs only in what
  * the game actually does (melee, recovery and effect come from the sim data and config).
  */
+import { useEffect, useState } from 'react';
+import { lookById } from '../../assets/fighterLooks';
 import { editLoadout } from '../../app/loadoutActions';
+import { effectiveLook } from '../../app/loadouts';
+import type { LookChoice } from '../../app/loadouts';
 import { commands } from '../../app/session';
 import { useGameStore } from '../../app/store';
+import { loadRumbleOnline, rumbleOnlineAvailable } from '../../online/rumbleEntry';
 import type { CharacterId } from '../../sim';
 import { fighterArt } from './art';
 import { ROSTER, fighterInfo } from './fighters';
@@ -40,6 +45,17 @@ export function FighterScreen() {
   const current = useGameStore((s) => s.settings.character);
   useGameStore((s) => s.portraitsVersion);
   const slot = useGameStore((s) => s.loadouts.book.active);
+  const draft = useGameStore((s) => s.loadouts.draft);
+  const owned = useGameStore((s) => s.looks.owned);
+  // a platform build opened with ?online: bring the account's loadouts and owned looks in (nothing elsewhere)
+  useEffect(() => {
+    if (rumbleOnlineAvailable()) void loadRumbleOnline().then((online) => online?.syncLoadouts());
+  }, []);
+  // the look being previewed belongs to this slot and fighter; otherwise the preview shows what is equipped
+  const previewKey = `${slot}:${current}`;
+  const [preview, setPreview] = useState<{ key: string; look: LookChoice } | null>(null);
+  const shownLook = preview?.key === previewKey ? preview.look : effectiveLook(draft, owned);
+  const shownUrl = shownLook === 'default' ? null : commands.lookPreview(current, shownLook);
   const pick = (id: CharacterId) => {
     commands.click();
     editLoadout({ fighter: id }); // the working copy of the selected slot; mirrored into the real settings at once
@@ -66,7 +82,17 @@ export function FighterScreen() {
       <div className="mn-fighters2">
         <article className="mn-fighter-card" data-testid="fighter-detail" aria-live="polite">
           <div className="mn-fighter-hero" key={current}>
-            <FighterImage id={current} art={fighterArt(current)} sizes="(max-width: 700px) 42vw, 420px" />
+            {shownUrl ? (
+              <img
+                className="mn-fighter-img mn-look-preview"
+                src={shownUrl}
+                alt={`${f.name} wearing ${lookById(shownLook)?.name}, in-game model`}
+                data-testid="look-preview"
+                data-look={shownLook}
+              />
+            ) : (
+              <FighterImage id={current} art={fighterArt(current)} sizes="(max-width: 700px) 42vw, 420px" />
+            )}
           </div>
           <div className="mn-fighter-info">
             <small className="mn-kicker">Selected fighter</small>
@@ -80,7 +106,10 @@ export function FighterScreen() {
           </div>
         </article>
         <div className="mn-abil-col">
-          <LoadoutPanel />
+          <LoadoutPanel
+            shownLook={shownLook}
+            onPreviewLook={(look) => setPreview({ key: previewKey, look })}
+          />
         </div>
         <div className="mn-roster" role="group" aria-label="Playable fighters" data-testid="roster">
           <small className="mn-kicker mn-roster-head" data-testid="roster-count">

@@ -15,12 +15,14 @@ import {
   defaultLoadout,
   duplicateSlot,
   loadoutsDiffer,
+  repairLook,
   resetSlot,
   saveBook,
   saveSlot,
   selectSlot,
 } from './loadouts';
 import type { FighterLoadout, LoadoutBook } from './loadouts';
+import { announceLoadoutSaved } from './loadoutSyncPort';
 
 const state = (): UiState['loadouts'] => useGameStore.getState().loadouts;
 
@@ -44,12 +46,26 @@ function commitBook(book: LoadoutBook): void {
   const draft = { ...activeLoadout(book) };
   patch({ loadouts: { book, draft } });
   setFighterOf(draft);
+  announceLoadoutSaved(book);
 }
 
-/** Edits the working copy (name, fighter, generator). The fighter is applied to the real settings at once. */
-export function editLoadout(change: Partial<Pick<FighterLoadout, 'name' | 'fighter' | 'generator'>>): void {
+/** The account's book replaces the local one (saved on this device, not announced back). Unsaved edits are kept. */
+export function applyRemoteBook(book: LoadoutBook): void {
+  const cur = state();
+  const keep = isDirty(cur) && cur.book.active === book.active;
+  saveBook(book);
+  const draft = keep ? cur.draft : { ...activeLoadout(book) };
+  patch({ loadouts: { book, draft } });
+  setFighterOf(draft);
+}
+
+/** Edits the working copy (name, fighter, generator, look). The fighter is applied to the real settings at once. */
+export function editLoadout(
+  change: Partial<Pick<FighterLoadout, 'name' | 'fighter' | 'generator' | 'look'>>,
+): void {
   const cur = state();
   const draft = { ...cur.draft, ...change };
+  draft.look = repairLook(draft.look, draft.fighter); // another fighter wears their own looks only
   patch({ loadouts: { book: cur.book, draft } });
   if (change.fighter) setFighterOf(draft);
 }

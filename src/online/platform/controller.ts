@@ -498,6 +498,7 @@ export function createPlatformController(deps: ControllerDeps) {
      */
     async quickTicket(): Promise<string | null> {
       if (get().phase !== 'ready') return null;
+      await syncFighter(); // the ticket carries this fighter and the look saved for them
       const r = await client.quickPlayTicket();
       return r.ok ? r.value.ticket : null;
     },

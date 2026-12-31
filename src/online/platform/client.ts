@@ -17,6 +17,8 @@ import type {
   FriendView,
   HistoryView,
   InviteView,
+  LoadoutBookWire,
+  LoadoutView,
   MuteView,
   MyProfile,
   PartyMode,
@@ -388,6 +390,14 @@ export class PlatformClient {
   async equipBanner(bannerId: string | null): Promise<Result<CareerView>> {
     const r = await this.call<{ career: CareerView }>('PUT', '/v1/me/career/banner', { bannerId });
     return r.ok ? ok(r.value.career) : r;
+  }
+  /** The saved loadouts on the server, and the outfit looks this player may equip. */
+  loadouts(): Promise<Result<LoadoutView>> {
+    return this.call('GET', '/v1/me/loadouts');
+  }
+  /** Saves the whole book; 409 `conflict` when `revision` is out of date. */
+  saveLoadouts(book: LoadoutBookWire): Promise<Result<LoadoutView>> {
+    return this.call('PUT', '/v1/me/loadouts', book);
   }
   /** A fresh single-use ticket for a PUBLIC (quick play) match: it lets the match server tie the seat to this player. */
   quickPlayTicket(): Promise<Result<QuickTicket>> {

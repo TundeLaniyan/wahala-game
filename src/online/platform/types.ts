@@ -219,6 +219,8 @@ export interface CareerSummary {
   levelAfter: number;
   leveledUp: boolean;
   unlocked: { id: string; name: string }[];
+  /** Outfit looks this match unlocked (absent from an older platform). */
+  unlockedLooks?: { id: string; name: string }[];
   at: string;
   progress: CareerProgress;
   nextUnlock: CareerNextUnlock | null;
@@ -249,4 +251,29 @@ export interface QuickTicket {
   ticket: string;
   expiresAt: string;
   audience: string;
+}
+
+// ------------------------------------------------------------------------------------------------ Loadouts
+// COPIED from the platform's own views (`player-platform/src/loadouts/service.ts`).
+
+export interface LoadoutSlotWire {
+  slot: number;
+  name: string;
+  fighter: string;
+  generator: string;
+  secondary: string;
+  look: string;
+}
+
+/** The body of `PUT /v1/me/loadouts`; `revision` is the one last seen (0 = none yet). */
+export interface LoadoutBookWire {
+  revision: number;
+  active: number;
+  slots: LoadoutSlotWire[];
+}
+
+/** `GET` / `PUT /v1/me/loadouts`. */
+export interface LoadoutView {
+  book: LoadoutBookWire | null;
+  ownedLooks: string[];
 }
