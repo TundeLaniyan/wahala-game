@@ -1420,15 +1420,20 @@
   white-space: nowrap;
 }
 
-/* outfit looks: three swatch buttons and one line saying what the previewed look is (LookPicker) */
+/* outfit looks: three swatch buttons (LookPicker). The block must not be taller than the single fact it replaced, so the line
+   about a previewed look floats above it instead of taking a row of the screen */
+.mn-loadout .mn-fact.mn-look {
+  position: relative;
+  padding-block: 2px;
+  align-content: center;
+}
 .mn-looks {
   display: flex;
   gap: 6px;
-  margin: 2px 0;
 }
 .mn-look-opt {
   flex: 1 1 0;
-  min-width: 40px;
+  min-width: 44px;
   max-width: 64px;
   height: 44px;
   padding: 0;
@@ -1437,7 +1442,7 @@
   color: #fff;
   font-weight: 700;
   text-shadow: 0 0 3px #000;
-  border: 1px solid var(--mn-border);
+  border: 1px solid var(--mn-line);
   cursor: pointer;
 }
 .mn-look-opt svg {
@@ -1452,20 +1457,36 @@
   outline-offset: 2px;
 }
 .mn-look-line {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 3;
+  width: max-content;
+  max-width: min(300px, 80vw);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
+  padding: 6px 10px;
   font-size: 0.74rem;
   line-height: 1.25;
-  min-height: 36px;
+  background: #111620;
+  border: 1px solid var(--mn-amber);
+}
+/* nothing to say about the look already worn: the check on its swatch says it (the text stays for screen readers) */
+.mn-look-line[data-state='equipped'] {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .mn-loadout .mn-look-line b {
   font-size: 0.8rem;
 }
 .mn-look-line .mn-chip {
   flex: none;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 12px;
   font-size: 0.8rem;
   border-color: var(--mn-amber);
@@ -1474,62 +1495,17 @@
   object-fit: contain;
   object-position: center bottom;
 }
-@media (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 700px), (max-height: 520px) {
   .mn-loadout-pair {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-  }
-  .mn-look-opt {
-    height: 40px;
-  }
-  .mn-loadout .mn-fact.mn-look {
-    padding: 3px 6px 2px;
-  }
-  .mn-look-line {
-    min-height: 0;
-  }
-  .mn-look-line {
-    font-size: 0.66rem;
-  }
-  .mn-loadout .mn-look-line b {
-    font-size: 0.68rem;
-  }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  /* the standard-only generator and the melee are one line each here, and the looks sit beside their status line, so the
-     whole loadout fits without scrolling */
-  .mn-loadout .mn-gen:not(:has(.mn-gen-pick)),
-  .mn-loadout [data-testid='fighter-skill'] {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: 8px;
-    padding-block: 3px;
-  }
-  .mn-loadout .mn-gen:not(:has(.mn-gen-pick)) p {
-    display: none;
-  }
-  .mn-loadout .mn-gen:not(:has(.mn-gen-pick)) b,
-  .mn-loadout [data-testid='fighter-skill'] b {
-    font-size: 0.82rem;
-    white-space: nowrap;
-  }
-  .mn-loadout-pair {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
-  .mn-loadout .mn-fact.mn-look {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: 6px;
   }
   .mn-loadout .mn-fact.mn-look > small {
     display: none;
   }
-  .mn-looks {
-    gap: 4px;
-    margin: 0;
-  }
+}
+/* 360 px tall phones have no room for 44: the swatches stay 40, as the other chips on this screen */
+@media (max-height: 380px) and (orientation: landscape) {
   .mn-look-opt {
-    flex: none;
-    width: 40px;
+    height: 40px;
   }
 }
