@@ -35,7 +35,7 @@ Labels: **TESTED** = complete and tested by machine. **AWAITING HUMANS** = compl
 | Career XP, levels 1-20, two banners | TESTED | only server-reported matches pay; off by default on the hosted beta (`career on`) |
 | Fighter Builder: four loadouts, saved to the account, six outfit looks | TESTED | offline looks are preview only; the experimental generators never leave the device |
 | Shop | LIMITED | catalogue and ownership exist; there is no price, charge or payment processor |
-| Test Centre (2 / 4 / 8 / 16 / 32 people) | AWAITING HUMANS | panel checks and simulated runs only; every real size is NOT TESTED until people play it |
+| Test Centre (2 / 4 / 8 / 16 / 32 people) | AWAITING HUMANS | `test:control-centre-e2e`: 87 of 87 checks, two real browsers on one machine, and SIMULATED runs at 2, 4, 8, 16 and 32 clients. Every real size is NOT TESTED until people play it |
 | Hosted beta | BLOCKED | rehearsed on the real Docker images; needs a rented machine and a domain |
 | Audio | LIMITED | originals ship on the founder's own authorisation, which is **not** a legal clearance; track `pixabay_496406` was never supplied and is skipped |
 | Tutorial and menus on short phones | TESTED | 844 x 390, 740 x 360, 667 x 375 in emulated browsers, not on real phones |
@@ -45,6 +45,7 @@ Labels: **TESTED** = complete and tested by machine. **AWAITING HUMANS** = compl
 - **The hosted page could never have started.** Its scripts were sent as `text/plain` and browsers refuse that. Every earlier check passed because none opened a browser (RC13).
 - Hold the Junction placed teams by eliminations instead of zone points (RC9).
 - Friendly fire could follow a host from Team Deathmatch into Squad Skirmish, where its switch is hidden (RC8).
+- The match server's socket library had a known denial-of-service hole (RC19).
 - Quick Match was stamped as paying XP by one branch and refused by another (RC4); private wins paid the wrong rate (RC5).
 
 ## 4. Release and rollback
@@ -59,7 +60,8 @@ Nothing here is public. The public site is built only from `claude/wahala-stitch
 
 ## 5. Known open points
 
-- `e2e/audio.spec.ts`: the second match's HUD sometimes does not appear within its time limit (FC-6). Seen on production code too, never explained.
+- `e2e/audio.spec.ts` (FC-6): on some CI runners one frame of the second match blocks the page for over two minutes. Not reproduced here (about 3 s) and never seen on a player's device, but not explained either; the next failure names the script (RC20).
+- A new arena's first frame blocks for a few seconds on slow graphics hardware while its shaders are built. The loading screen is up, but it freezes.
 - Boss fairness for a person is open: only Oshodi's boss winds up visibly before his close attack; the Ebute Metta boss's shove lands after 4 ticks (67 ms). Measured, not changed (`docs/CAMPAIGN_ACCEPTANCE_PLAN.md` section 5).
 - Story gaps left for the founder: the Landlord is not in the prologue although the story plan puts him there, and Bayo appears without an introduction.
 - Capacity is unknown: no rented server has been measured, and simulated clients on a shared container are not evidence.

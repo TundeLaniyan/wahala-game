@@ -1502,6 +1502,11 @@
   .mn-loadout .mn-fact.mn-look > small {
     display: none;
   }
+  /* the melee label sits in a narrow column: a font drawn a hair wider must not wrap it and push the card off the screen */
+  .mn-loadout .mn-loadout-pair .mn-fact > small {
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
 }
 /* 360 px tall phones have no room for 44: the swatch is drawn 40 tall and still takes a 44 px touch */
 @media (max-height: 380px) and (orientation: landscape) {

@@ -210,7 +210,40 @@ export async function inMatch(page: Page): Promise<void> {
           }),
       )
       .catch(() => 'the page did not answer');
+    // which work blocked the page: Chromium keeps its long frames with the scripts that ran in them (FC-6: one frame of ~165 s)
+    const blocks = await page
+      .evaluate(
+        () =>
+          new Promise<string>((resolve) => {
+            type Frame = PerformanceEntry & {
+              blockingDuration: number;
+              scripts: { duration: number; invoker: string; sourceFunctionName: string; sourceURL: string }[];
+            };
+            const line = (f: Frame): string =>
+              `at ${Math.round(f.startTime)} ms: ${Math.round(f.duration)} ms (blocking ${Math.round(f.blockingDuration)}) ` +
+              f.scripts
+                .map(
+                  (x) =>
+                    `${x.invoker} ${x.sourceFunctionName} ${x.sourceURL.split('/').pop()} ${Math.round(x.duration)} ms`,
+                )
+                .join(' + ');
+            new PerformanceObserver((list, o) => {
+              o.disconnect();
+              const all = list.getEntries() as Frame[];
+              resolve(
+                all
+                  .sort((x, y) => y.duration - x.duration)
+                  .slice(0, 5)
+                  .map(line)
+                  .join('\n'),
+              );
+            }).observe({ type: 'long-animation-frame', buffered: true });
+            setTimeout(() => resolve('(no long frame reported)'), 3000);
+          }),
+      )
+      .catch(() => 'unavailable');
     console.log(`[inMatch] the HUD did not appear: ${where}`);
+    console.log(`[inMatch] longest frames of the page:\n${blocks}`);
     console.log(`[inMatch] page liveness: ${alive}`);
     console.log(
       `[inMatch] last page events:\n${(pageLog.get(page) ?? []).slice(-20).join('\n') || '(none recorded)'}`,
