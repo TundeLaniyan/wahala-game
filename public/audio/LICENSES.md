@@ -1,24 +1,25 @@
 # Audio licence notes
 
-The audio files shipped are the founder's approved Pixabay music and the founder-approved Gemini text-to-speech
-voice clips, both listed below. Every sound effect, warning and ambience bed is synthesised at runtime by
-`src/audio/recipes` (pure DSP, no samples). The generated music, Kokoro TTS Pidgin voice clips and generated
+The audio files shipped are the founder's approved Pixabay music, the founder-approved WAHALA! originals (made with
+Google Gemini) and the founder-approved Gemini text-to-speech voice clips, all listed below. Every sound effect,
+warning and ambience bed is synthesised at runtime by `src/audio/recipes` (pure DSP, no samples). The generated music, Kokoro TTS Pidgin voice clips and generated
 ambience beds that the `claude/wahala-lagos-audio` branch put here were rejected and removed.
 
 ## Music: the founder's approved Pixabay playlist
 
-Licence for all of them: **Pixabay Content License** (<https://pixabay.com/service/license-summary/>): free to use,
-including in a game, attribution not required. It does **not** allow selling or distributing the music **on a
+Licence for all of them: **Pixabay Content License** (<https://pixabay.com/service/license-summary/>): free to use
+as part of a larger creative work (the terms do not name games), attribution not required. It does **not** allow selling or distributing the music **on a
 standalone basis**. These files are therefore part of WAHALA! only: they are loaded by the game's music player
 (`src/audio/music.ts`) as the in-game soundtrack, are named by game slot (`pixabay_<id>.mp3`), and are not offered as a
 download, album, pack or separate collection anywhere in this project. Do not extract them for other use, do not
 publish them on their own, and do not add a "soundtrack download". Anyone wanting the tracks should get them from
-the source pages below. The licence page could not be opened from the build environment (its egress proxy refuses
-pixabay.com), so this summary is from the licence as published by Pixabay; re-check it before any commercial release.
+the source pages below. Pixabay blocks automated reading, so this summary was checked on 2026-12-31 against a search
+engine's copy of the official terms, not the page itself (`docs/AUDIO_CLEARANCE.md`).
 
 The founder supplied nine of the ten approved tracks on 2026-10-23 (two uploads in the Claude Code session). Their
 original file names were Pixabay's download names, `<uploader>-<title>-<id>.mp3`; the uploader and the Pixabay id
-below come from those names (the files carry no ID3 tags). All nine are distinct (content hashes differ) and decode
+below come from those names (the files carry no ID3 tags); on 2026-12-31 every track was matched to a public Pixabay
+listing by uploader, title and length (`docs/audio/PUBLIC_EVIDENCE.json`). All nine are distinct (content hashes differ) and decode
 (MPEG-1 layer III, 256 kbps).
 
 ### Files present
@@ -34,16 +35,15 @@ below come from those names (the files carry no ID3 tags). All nine are distinct
 | `pixabay_406552.mp3` | Pause | audiolibraryinfinite | https://pixabay.com/music/afrobeat-pause-406552/ | Pixabay Content License | 2026-10-23 (supplied by the founder) | No (credited here anyway) | 240 s, 7.7 MB |
 | `pixabay_540950.mp3` | Afro Beat Afrobeat Instrumental | hitslab | https://pixabay.com/music/afrobeat-afro-beat-afrobeat-instrumental-540950/ | Pixabay Content License | 2026-10-23 (supplied by the founder) | No (credited here anyway) | 111 s, 3.6 MB |
 | `pixabay_504898.mp3` | Afrobeat (Afro Beat) | freemusicforvideo | https://pixabay.com/music/electronic-afrobeat-afro-beat-504898/ | Pixabay Content License | 2026-10-23 (supplied by the founder) | No (credited here anyway) | 141 s, 4.5 MB |
-| `pixabay_601035.mp3` | Afrobeat Type Beat 2026 - Reach (Afrobeat Instrumental) | dmsoundworks | Pixabay track 601035 by dmsoundworks (founder download; exact page URL not reachable from the build environment) | Pixabay Content License | 2026-10-25 (supplied by the founder, V2) | No (credited here anyway) | 172 s, 3.4 MB |
-| `pixabay_554543.mp3` | Afro Beat Groovy Instrumental | rediskasound | Pixabay track 554543 by rediskasound (founder download; exact page URL not reachable from the build environment) | Pixabay Content License | 2026-10-25 (supplied by the founder, V2) | No (credited here anyway) | 217 s, 4.3 MB |
-| `pixabay_455231.mp3` | Where the Sun Is Born | ruslansikunov | Pixabay track 455231 by ruslansikunov (founder download; exact page URL not reachable from the build environment) | Pixabay Content License | 2026-10-25 (supplied by the founder, V2) | No (credited here anyway) | 233 s, 4.7 MB |
-| `pixabay_515507.mp3` | Afrobeat (Afro Beat) | solarflex | Pixabay track 515507 by solarflex (founder download; exact page URL not reachable from the build environment) | Pixabay Content License | 2026-10-25 (supplied by the founder, V2) | No (credited here anyway) | 108 s, 2.2 MB |
-| `pixabay_623364.mp3` | Afrobeat Groove | sonican | Pixabay track 623364 by sonican (founder download; exact page URL not reachable from the build environment) | Pixabay Content License | 2026-10-25 (supplied by the founder, V2) | No (credited here anyway) | 81 s, 1.6 MB |
+| `pixabay_601035.mp3` | Afrobeat Type Beat 2026 - Reach (Afrobeat Instrumental) | dmsoundworks | Pixabay track 601035 by dmsoundworks (founder download; exact page URL not reachable from the build environment). Public listing with this uploader, title and length: https://pixabay.com/music/search/afrobeat%202026/ | Pixabay Content License | 2026-10-25 (supplied by the founder, V2) | No (credited here anyway) | 172 s, 3.4 MB |
+| `pixabay_554543.mp3` | Afro Beat Groovy Instrumental | rediskasound | Pixabay track 554543 by rediskasound (founder download; exact page URL not reachable from the build environment). Public listing with this uploader, title and length: https://pixabay.com/music/search/afrobeat%20instrumental/ | Pixabay Content License | 2026-10-25 (supplied by the founder, V2) | No (credited here anyway) | 217 s, 4.3 MB |
+| `pixabay_455231.mp3` | Where the Sun Is Born | ruslansikunov | Pixabay track 455231 by ruslansikunov (founder download; exact page URL not reachable from the build environment). Public listing with this uploader, title and length: https://pixabay.com/music/search/instrumental%20africa/ | Pixabay Content License | 2026-10-25 (supplied by the founder, V2) | No (credited here anyway) | 233 s, 4.7 MB |
+| `pixabay_515507.mp3` | Afrobeat (Afro Beat) | solarflex | Pixabay track 515507 by solarflex (founder download; exact page URL not reachable from the build environment). Public listing with this uploader, title and length: https://pixabay.com/music/search/afrobeat/ | Pixabay Content License | 2026-10-25 (supplied by the founder, V2) | No (credited here anyway) | 108 s, 2.2 MB |
+| `pixabay_623364.mp3` | Afrobeat Groove | sonican | Pixabay track 623364 by sonican (founder download; exact page URL not reachable from the build environment). Public listing with this uploader, title and length: https://pixabay.com/users/sonican-38947841/ | Pixabay Content License | 2026-10-25 (supplied by the founder, V2) | No (credited here anyway) | 81 s, 1.6 MB |
 
 The five City Rumble V2 tracks above came as `WAHALA_RUMBLE_MUSIC.zip` (2026-10-25) with Pixabay download names
 (`<uploader>-<title>-<id>.mp3`), from the same source as the rest of the soundtrack per the founder. Their Pixabay pages
-could not be opened from the build environment, so the uploader and id come from the file names only; the founder
-should keep the download receipts. They were re-encoded from 256 kbps to 160 kbps MP3 (smaller downloads; levels set
+could not be opened from the build environment, so the id comes from the file names only. They were re-encoded from 256 kbps to 160 kbps MP3 (smaller downloads; levels set
 by `gain` in the manifest, measured with ffmpeg ebur128). All five are distinct from each other and from the nine
 earlier tracks (content hashes differ).
 

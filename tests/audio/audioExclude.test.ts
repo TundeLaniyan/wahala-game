@@ -7,8 +7,13 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } fr
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AUDIO_GROUPS, excludeAudio, parseAudioExclude } from '../../scripts/vite/audioExclude';
-import type { AudioGroup } from '../../scripts/vite/audioExclude';
+import {
+  AUDIO_GROUPS,
+  CONSERVATIVE_EXCLUDE,
+  excludeAudio,
+  parseAudioExclude,
+} from '../../scripts/vite/audioExclude';
+import type { AudioExclusion } from '../../scripts/vite/audioExclude';
 import { createBuses } from '../../src/audio/buses';
 import { createMusicPlayer } from '../../src/audio/music';
 import { createRand } from '../../src/audio/rng';
@@ -28,7 +33,7 @@ const walk = (dir: string): string[] =>
     e.isDirectory() ? (e.name === 'candidates' ? [] : walk(join(dir, e.name))) : [join(dir, e.name)],
   );
 
-function pruned(groups: readonly AudioGroup[]): string {
+function pruned(groups: readonly AudioExclusion[]): string {
   const dir = mkdtempSync(join(tmpdir(), 'wahala-audio-'));
   temps.push(dir);
   cpSync(PUBLIC_AUDIO, dir, { recursive: true });
@@ -53,14 +58,24 @@ const mp3s = (dir: string): string[] =>
     .map((p) => relative(dir, p))
     .sort();
 
-const GROUP_FILE: Record<AudioGroup, RegExp> = {
+const GROUP_FILE = {
   originals: /(^|\/)(dist|lnds)_/,
   pixabay: /(^|\/)pixabay_/,
   voices: /^voices\/recorded\//,
 };
+const belongsTo = (item: AudioExclusion, file: string): boolean =>
+  item in GROUP_FILE ? GROUP_FILE[item as keyof typeof GROUP_FILE].test(file) : file.endsWith(`/${item}.mp3`);
+const CONSERVATIVE = parseAudioExclude(CONSERVATIVE_EXCLUDE);
 
 const COMBINATIONS = (
-  [['originals'], ['pixabay'], ['voices'], ['originals', 'pixabay'], [...AUDIO_GROUPS]] as AudioGroup[][]
+  [
+    ['originals'],
+    ['pixabay'],
+    ['voices'],
+    ['originals', 'pixabay'],
+    [...AUDIO_GROUPS],
+    CONSERVATIVE,
+  ] as AudioExclusion[][]
 ).map((groups) => ({ name: groups.join('+'), groups }));
 
 describe('WAHALA_AUDIO_EXCLUDE', () => {
@@ -69,6 +84,9 @@ describe('WAHALA_AUDIO_EXCLUDE', () => {
     expect(parseAudioExclude('  ')).toEqual([]);
     expect(parseAudioExclude('Voices, originals')).toEqual(['originals', 'voices']);
     expect(() => parseAudioExclude('voice')).toThrow(/unknown group/);
+    expect(() => parseAudioExclude('lnds_menu')).toThrow(/unknown group/);
+    expect(parseAudioExclude('pixabay_455231,originals')).toEqual(['originals', 'pixabay_455231']);
+    expect(() => pruned(['pixabay_999999'])).toThrow(/no track/);
     const dir = pruned([]);
     for (const p of walk(PUBLIC_AUDIO))
       expect(readFileSync(join(dir, relative(PUBLIC_AUDIO, p))).equals(readFileSync(p)), p).toBe(true);
@@ -76,7 +94,7 @@ describe('WAHALA_AUDIO_EXCLUDE', () => {
 
   it.each(COMBINATIONS)('$name: removes only that, and no manifest names a removed file', ({ groups }) => {
     const dir = pruned(groups);
-    expect(mp3s(dir)).toEqual(mp3s(PUBLIC_AUDIO).filter((f) => !groups.some((g) => GROUP_FILE[g].test(f))));
+    expect(mp3s(dir)).toEqual(mp3s(PUBLIC_AUDIO).filter((f) => !groups.some((g) => belongsTo(g, f))));
     const json = <T>(p: string): T => JSON.parse(readFileSync(join(dir, p), 'utf8')) as T;
     for (const t of json<{ tracks: { file: string; lite?: string }[] }>('music/manifest.json').tracks) {
       if (t.file === NEVER_SUPPLIED) continue;
@@ -86,6 +104,18 @@ describe('WAHALA_AUDIO_EXCLUDE', () => {
       expect(existsSync(join(dir, s.file)), s.file).toBe(true);
     for (const c of json<{ clips: { file: string }[] }>('voices/recorded.json').clips)
       expect(existsSync(join(dir, 'voices/recorded', c.file)), c.file).toBe(true);
+  });
+
+  it('release selection B drops no track an arena would still play, and no arena loses all its music', () => {
+    type M = { tracks: { id: string }[]; playlists: { default: string[]; arenas: Record<string, object> } };
+    const read = (dir: string): M => JSON.parse(readFileSync(join(dir, 'music/manifest.json'), 'utf8')) as M;
+    const [onlyOriginals, b] = [read(pruned(['originals'])), read(pruned(CONSERVATIVE))];
+    // the two single tracks change nothing that is heard: one is in no playlist, the other was never supplied
+    expect(b.playlists.arenas).toEqual(onlyOriginals.playlists.arenas);
+    expect(onlyOriginals.playlists.default.filter((id) => !b.playlists.default.includes(id))).toEqual([
+      'pixabay_496406',
+    ]);
+    expect(b.tracks).toHaveLength(13);
   });
 
   it('excluding all three groups leaves no recorded audio at all', () => {
@@ -145,6 +175,7 @@ describe('the game without a group', () => {
       await r.audio.whenVoicesLoaded();
       const missing = r.hits.filter((u) => files[u] === undefined && !u.endsWith(NEVER_SUPPLIED));
       expect(missing).toEqual([]);
+      if (groups === CONSERVATIVE) expect(r.hits.some((u) => u.endsWith(NEVER_SUPPLIED))).toBe(false);
       // the one never-supplied track is probed once when its group ships, never in a loop
       expect(r.hits.filter((u) => u.endsWith(NEVER_SUPPLIED)).length).toBeLessThanOrEqual(1);
       for (const e of r.media.els) expect(files[e.src], e.src).toBeDefined();

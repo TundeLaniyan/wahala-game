@@ -45,7 +45,7 @@ describe('public/audio documentation and manifest', () => {
     expect(parseManifest(manifest).entries).toHaveLength(2);
     expect(read('README.md')).toMatch(/No effect or ambience recordings are shipped/i);
     expect(read('LICENSES.md')).toMatch(
-      /approved Pixabay music and the founder-approved Gemini text-to-speech/i,
+      /approved Pixabay music, the founder-approved WAHALA! originals \(made with\s+Google Gemini\) and the founder-approved Gemini text-to-speech/i,
     );
     expect(read('LICENSES.md')).toMatch(/not recordings\s+of people/i);
     expect(read('LICENSES.md')).toMatch(/standalone/i);

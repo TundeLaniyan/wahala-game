@@ -3,15 +3,33 @@
   "statusDefinitions": {
     "evidence-in-repo": "The repository holds the licence terms that apply AND a per-file record tying this file to them. Not a legal opinion.",
     "founder-authorised-only": "The file ships because the founder authorised or approved it. That is not a licence and proves no commercial rights.",
+    "licence-matched": "The published licence allows use inside a larger work, and a public listing under that licence matches this file by uploader, title and length (docs/audio/PUBLIC_EVIDENCE.json). Not proved: who downloaded it and when. Not a legal opinion.",
     "unverified": "A licence is named, but the repository holds neither its terms as published nor per-file proof that it applies."
   },
   "summary": {
     "shippedFiles": 113,
     "bytes": 131530203,
+    "byKind": {
+      "result stinger": 2,
+      "edit of an original song": 18,
+      "Data Saver copy": 32,
+      "Pixabay track": 14,
+      "voice clip": 47
+    },
+    "distinctWorks": {
+      "Pixabay tracks": 14,
+      "original source songs": 8,
+      "voice clips": 47
+    },
+    "shippedButUnused": [
+      "public/audio/music/lite/pixabay_455231.mp3",
+      "public/audio/music/pixabay_455231.mp3"
+    ],
     "byStatus": {
       "evidence-in-repo": 0,
       "founder-authorised-only": 85,
-      "unverified": 28
+      "licence-matched": 28,
+      "unverified": 0
     },
     "byGroup": {
       "pixabay": 28,
@@ -21,27 +39,25 @@
   },
   "groups": {
     "pixabay": {
-      "commercialUse": "unverified",
+      "commercialUse": "licence-matched",
       "evidence": [
         {
+          "file": "docs/audio/PUBLIC_EVIDENCE.json",
+          "says": "All 14 tracks match a public Pixabay listing by uploader, title and length. The licence wording is quoted from a search engine's copy of the official pages: pixabay.com answers automated requests with a bot challenge, so no Pixabay page was opened."
+        },
+        {
           "file": "public/audio/LICENSES.md",
-          "says": "Names the Pixabay Content License and summarises it (\"free to use, including in a game, attribution not required\"; no standalone distribution). States that the licence page could not be opened from the build environment and that the summary is to be re-checked before any commercial release."
+          "says": "Names the Pixabay Content License, the uploader, the Pixabay id and the date the founder supplied each file."
         },
         {
           "file": "public/audio/music/manifest.json",
           "says": "Per track: licence name, licence URL, Pixabay id, uploader handle taken from the downloaded file name."
-        },
-        {
-          "file": "docs/AUDIO.md",
-          "says": "The founder approved the tracks and supplied the files; uploader and id come from the download file names (the files carry no ID3 tags)."
         }
       ],
       "missingEvidence": [
-        "licence text or dated snapshot of the Pixabay Content License as published",
-        "per-track download certificate or receipt (no file of this kind is in the repository)",
-        "download date and downloading account",
-        "check of the track page (uploader, title, licence, still listed) made from a machine that can reach pixabay.com",
-        "hash of the file as downloaded, tying the shipped file to the download"
+        "confirmation that the files came from Pixabay downloads made by or for the studio (the file names say so; nobody has stated it in writing)",
+        "answer to the standalone-distribution question for the raw MP3 files in the public repository (docs/AUDIO_CLEARANCE.md)",
+        "whether any track is registered with YouTube Content ID (only those tracks have a downloadable certificate)"
       ]
     },
     "originals": {
@@ -56,6 +72,10 @@
           "says": "Review of Google's official pages (2026-11-25): no explicit prohibition of commercial use found; no grant of commercial use or ownership, no warranty, no indemnity found either."
         },
         {
+          "file": "docs/audio/PUBLIC_EVIDENCE.json",
+          "says": "The governing terms re-read on 2026-12-31 (consumer Google Terms of Service and Prohibited Use Policy, not the Gemini API terms), with the policy version that takes effect on 5 January 2027."
+        },
+        {
           "file": "docs/AUDIO_PROVENANCE.md",
           "says": "Gemini-generated per the founder; source-file hashes; model version, prompts, dates and account are not in the repository; no similarity check."
         },
@@ -66,7 +86,7 @@
       ],
       "missingEvidence": [
         "any grant of commercial-use or ownership rights from Google (none found)",
-        "legal opinion or written Google confirmation (none exists)",
+        "legal opinion (none exists). A Google permission letter was not found to be required by any term read.",
         "generation records in the repository: account, date, prompt, model version (the founder keeps them privately)",
         "similarity check of melody, lyrics and titles against existing works"
       ]
@@ -79,8 +99,8 @@
           "says": "Per clip: synthetic voice generated by the founder with Google Gemini API text-to-speech, founder-approved; Gemini API Additional Terms of Service apply."
         },
         {
-          "file": "docs/AUDIO.md",
-          "says": "Terms quoted only as reported by search results (Google's pages could not be opened): Google won't claim ownership, may generate similar content, the developer is responsible. Preview models; free-tier data use; possible SynthID watermark."
+          "file": "docs/audio/PUBLIC_EVIDENCE.json",
+          "says": "The Gemini API Additional Terms in force when the clips were made (effective 23 March 2026), opened directly: the API is for professional or business purposes, Google does not claim the output, the user is responsible for it. The ban on \"Preview\" services in production was dropped in the version of 3 April 2025."
         },
         {
           "file": "tools/audio/voices/founder_manifest.json",
@@ -88,9 +108,9 @@
         }
       ],
       "missingEvidence": [
-        "dated copy of the Gemini API terms in force at generation, read from the official pages",
         "TTS model name and version, generation date and account tier (free or paid)",
-        "confirmation that preview-model output may be used commercially",
+        "confirmation that only prebuilt voices were used; the voice name of six crowd and market clips is not recorded",
+        "an express sentence in the terms that output may be distributed commercially (the general Google APIs terms restrict distributing \"content returned from the APIs\" unless the content owner permits it)",
         "a written rights decision for the voices (release-clearance.json covers only the soundtrack; the founder's approval is of the content)"
       ]
     }
@@ -122,7 +142,8 @@
   ],
   "notes": [
     "public/audio/slots.json and the \"Other recordings\" table of public/audio/LICENSES.md still say \"rights review pending\" for the two stingers; release-clearance.json (decision AU5) records them as founder-authorised. Neither is a licence.",
-    "The opening of public/audio/LICENSES.md names only Pixabay music and voice clips as the shipped audio; the WAHALA! originals are described further down.",
+    "pixabay_455231 ships but no playlist uses it (its arena was retired).",
+    "tools/audio/candidates/ holds unapproved draft songs. They are not in any build, but the public repository serves them.",
     "LICENSES.md, AUDIO.md and the manifest speak of ten approved Pixabay tracks of which nine were supplied, plus five City Rumble tracks supplied later: 14 present, 1 missing."
   ],
   "files": [
@@ -132,6 +153,8 @@
       "sha256": "abd05a841cbb13a4e16735420762a95d1b96dcd341d754ccb68254fe0e466897",
       "bytes": 42675,
       "group": "originals",
+      "kind": "result stinger",
+      "inUse": true,
       "role": "result stinger (sample slot lose_sting)",
       "source": "Lagos No Dey Sleep groove, tape-stop",
       "provenance": {
@@ -148,6 +171,8 @@
       "sha256": "26d983df53c4a837a32ef9effeaaa764586a218f293b98717ea1cc6ae1fc01d6",
       "bytes": 120834,
       "group": "originals",
+      "kind": "result stinger",
+      "inUse": true,
       "role": "result stinger (sample slot win_sting)",
       "source": "Lagos No Dey Sleep outro",
       "provenance": {
@@ -164,6 +189,8 @@
       "sha256": "58e11a928dc6e5a50fd931f4b47b5351b78cb9d005694563ff18df5a2b3d7558",
       "bytes": 3292726,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "rumbleEbuteMetta: arena track",
       "trackIds": [
         "dist_ebute_a",
@@ -175,7 +202,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "05_Ebute-Metta_Steel-and-Skin.mp3",
         "sourceSha256": "a4e16a3ff9aedad0bcba86b162741e27bcfdea9f51d4002aec53f80363f7a9d9",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -185,6 +213,8 @@
       "sha256": "040006d8b3e61e865e671f86068d05fe47f77052af50e22f6b707302b71b3fc1",
       "bytes": 879012,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "Sudden Death loop (ebute)",
       "trackIds": [
         "dist_ebute_sd"
@@ -195,7 +225,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "05_Ebute-Metta_Steel-and-Skin.mp3",
         "sourceSha256": "a4e16a3ff9aedad0bcba86b162741e27bcfdea9f51d4002aec53f80363f7a9d9",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -205,6 +236,8 @@
       "sha256": "2d83e0a945a240f1c93648725daaf65de81280349994ab0bd18a19fc298cac43",
       "bytes": 3143515,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "rumbleFadeyi: arena track",
       "trackIds": [
         "dist_fadeyi_a",
@@ -216,7 +249,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "04_Fadeyi-Somolu_We-Still-Dey-Move.mp3",
         "sourceSha256": "2225031e5500418f734645f7eba40529197aac21a6ca9dce16204031988f3edd",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -226,6 +260,8 @@
       "sha256": "e77b90ba51cd6e87d0b40a7936c2f4ba661158d7aa1ca053856329a1f21d67ec",
       "bytes": 839515,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "Sudden Death loop (fadeyi)",
       "trackIds": [
         "dist_fadeyi_sd"
@@ -236,7 +272,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "04_Fadeyi-Somolu_We-Still-Dey-Move.mp3",
         "sourceSha256": "2225031e5500418f734645f7eba40529197aac21a6ca9dce16204031988f3edd",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -246,6 +283,8 @@
       "sha256": "5700a9586c5a374137262bca2e81053c741901b995e38844af6c6e1e1a906112",
       "bytes": 3143515,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "rumbleLagosIsland: arena track",
       "trackIds": [
         "dist_lagosisland_a",
@@ -257,7 +296,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "06_Lagos-Island_Lagos-Market-Swagger.mp3",
         "sourceSha256": "5f489756d375f90608f5d2b03260180c0373217963044edf8290247b2269c366",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -267,6 +307,8 @@
       "sha256": "6eb3748ade9b7acab9ec2d29ba461bdbf63ad3bd4cd0f867f2dca483098172d9",
       "bytes": 839515,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "Sudden Death loop (lagosisland)",
       "trackIds": [
         "dist_lagosisland_sd"
@@ -277,7 +319,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "06_Lagos-Island_Lagos-Market-Swagger.mp3",
         "sourceSha256": "5f489756d375f90608f5d2b03260180c0373217963044edf8290247b2269c366",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -287,6 +330,8 @@
       "sha256": "9545a0466a6c198da8f428c75242affe04124f14ddd8ccca04801b60374cf019",
       "bytes": 3143515,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "rumbleLekki: arena track",
       "trackIds": [
         "dist_lekki_a",
@@ -298,7 +343,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "07_Lekki_Lekki-Power-Move.mp3",
         "sourceSha256": "37aa90c591d8dfea1d12889da3390573f1f431bdf36fe5d137d5e88ef53c51a3",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -308,6 +354,8 @@
       "sha256": "e7590a5455e259c3877f03e979da31f13f72913adec570d9412900d9df819896",
       "bytes": 839515,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "Sudden Death loop (lekki)",
       "trackIds": [
         "dist_lekki_sd"
@@ -318,7 +366,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "07_Lekki_Lekki-Power-Move.mp3",
         "sourceSha256": "37aa90c591d8dfea1d12889da3390573f1f431bdf36fe5d137d5e88ef53c51a3",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -328,6 +377,8 @@
       "sha256": "1475fb68050a65d4c07935dd64b9924e430a8581cbc21b64f905a21403161931",
       "bytes": 2724720,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "rumbleMushin: arena track",
       "trackIds": [
         "dist_mushin_a",
@@ -339,7 +390,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "03_Mushin_Mushin-Heat.mp3",
         "sourceSha256": "5e681205240c20f47ffd320a886e38c182ae33335f5cebaddd03287fc3e11e2c",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -349,6 +401,8 @@
       "sha256": "0588acae7dca096452ed7d984c3e53d05472f70efc7160cbf40db0bf879de243",
       "bytes": 839515,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "Sudden Death loop (mushin)",
       "trackIds": [
         "dist_mushin_sd"
@@ -359,7 +413,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "03_Mushin_Mushin-Heat.mp3",
         "sourceSha256": "5e681205240c20f47ffd320a886e38c182ae33335f5cebaddd03287fc3e11e2c",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -369,6 +424,8 @@
       "sha256": "2c8cbe822502b807060d2719239d8c2e28e8f95377c91a7c0e0ae87da0b01077",
       "bytes": 3143515,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "rumbleOjuelegba: arena track",
       "trackIds": [
         "dist_ojuelegba_a",
@@ -380,7 +437,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "01_Ojuelegba_Asphalt-Throne.mp3",
         "sourceSha256": "2a9efe2bad8d14f567c35eeac67b20652611661d6109efeedf3368872492b4e8",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -390,6 +448,8 @@
       "sha256": "fcd30bb3ace9584a75573f4899b707491dc7c8854d703c780a5a04c79cfdb926",
       "bytes": 839515,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "Sudden Death loop (ojuelegba)",
       "trackIds": [
         "dist_ojuelegba_sd"
@@ -400,7 +460,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "01_Ojuelegba_Asphalt-Throne.mp3",
         "sourceSha256": "2a9efe2bad8d14f567c35eeac67b20652611661d6109efeedf3368872492b4e8",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -410,6 +471,8 @@
       "sha256": "271bef6567e351e3816b607f470af7ef4462d3ddd6a776018930f281558d5ffe",
       "bytes": 3717791,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "rumbleOshodi: arena track",
       "trackIds": [
         "dist_oshodi_a",
@@ -421,7 +484,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "02_Oshodi_Oshodi-Transit.mp3",
         "sourceSha256": "69d7b869bcad923be1af08a377b23a7e99022dfd67f384c2253714771c5196e0",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -431,6 +495,8 @@
       "sha256": "ed1929ca96c60d106cf32d8998b49e42a1e163c33c8e61efa15c6d25b53c38a8",
       "bytes": 744847,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "Sudden Death loop (oshodi)",
       "trackIds": [
         "dist_oshodi_sd"
@@ -441,7 +507,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "02_Oshodi_Oshodi-Transit.mp3",
         "sourceSha256": "69d7b869bcad923be1af08a377b23a7e99022dfd67f384c2253714771c5196e0",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -451,6 +518,8 @@
       "sha256": "78389f03a9a1bc1ecd8efe6b78d5ffa10ac5f313c8f9b81c520d6d67b42d1419",
       "bytes": 1646386,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleEbuteMetta: arena track",
       "trackIds": [
         "dist_ebute_a",
@@ -462,7 +531,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "05_Ebute-Metta_Steel-and-Skin.mp3",
         "sourceSha256": "a4e16a3ff9aedad0bcba86b162741e27bcfdea9f51d4002aec53f80363f7a9d9",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_ebute.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -472,6 +542,8 @@
       "sha256": "54904db3ab1d34ce23e2d4928065a2ce2eae108d93aceb0c190d03c9f1a9f217",
       "bytes": 439529,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: Sudden Death loop (ebute)",
       "trackIds": [
         "dist_ebute_sd"
@@ -482,7 +554,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "05_Ebute-Metta_Steel-and-Skin.mp3",
         "sourceSha256": "a4e16a3ff9aedad0bcba86b162741e27bcfdea9f51d4002aec53f80363f7a9d9",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_ebute_sd.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -492,6 +565,8 @@
       "sha256": "a9c522384f82bcf4b8b887d848c1a39556344c4e6eaf35ee6ba3d3990ed303ad",
       "bytes": 1571780,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleFadeyi: arena track",
       "trackIds": [
         "dist_fadeyi_a",
@@ -503,7 +578,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "04_Fadeyi-Somolu_We-Still-Dey-Move.mp3",
         "sourceSha256": "2225031e5500418f734645f7eba40529197aac21a6ca9dce16204031988f3edd",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_fadeyi.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -513,6 +589,8 @@
       "sha256": "b6de98d1f4e29ddfcdaf370c33d394d8788cb0dfcc029835c1a0bcd5a5c413b5",
       "bytes": 419780,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: Sudden Death loop (fadeyi)",
       "trackIds": [
         "dist_fadeyi_sd"
@@ -523,7 +601,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "04_Fadeyi-Somolu_We-Still-Dey-Move.mp3",
         "sourceSha256": "2225031e5500418f734645f7eba40529197aac21a6ca9dce16204031988f3edd",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_fadeyi_sd.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -533,6 +612,8 @@
       "sha256": "bb6a65603b9a35456162d3783f9aba4f1370ced3bdbdb0720f4eaad5aa5222db",
       "bytes": 1571780,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleLagosIsland: arena track",
       "trackIds": [
         "dist_lagosisland_a",
@@ -544,7 +625,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "06_Lagos-Island_Lagos-Market-Swagger.mp3",
         "sourceSha256": "5f489756d375f90608f5d2b03260180c0373217963044edf8290247b2269c366",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_lagosisland.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -554,6 +636,8 @@
       "sha256": "2c6ca11c1e358218584ab212479975730f15bda44c456378a84e8ffe241cabbe",
       "bytes": 419780,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: Sudden Death loop (lagosisland)",
       "trackIds": [
         "dist_lagosisland_sd"
@@ -564,7 +648,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "06_Lagos-Island_Lagos-Market-Swagger.mp3",
         "sourceSha256": "5f489756d375f90608f5d2b03260180c0373217963044edf8290247b2269c366",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_lagosisland_sd.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -574,6 +659,8 @@
       "sha256": "1c557fb124623405ef3d6800aa0d623a4144560d4a51dd090c5f4a59df689f56",
       "bytes": 1571780,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleLekki: arena track",
       "trackIds": [
         "dist_lekki_a",
@@ -585,7 +672,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "07_Lekki_Lekki-Power-Move.mp3",
         "sourceSha256": "37aa90c591d8dfea1d12889da3390573f1f431bdf36fe5d137d5e88ef53c51a3",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_lekki.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -595,6 +683,8 @@
       "sha256": "c3255812bf10e3b4946ad26bf52c469aa3376a0b1982dea4cb49118e21c9aa2b",
       "bytes": 419780,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: Sudden Death loop (lekki)",
       "trackIds": [
         "dist_lekki_sd"
@@ -605,7 +695,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "07_Lekki_Lekki-Power-Move.mp3",
         "sourceSha256": "37aa90c591d8dfea1d12889da3390573f1f431bdf36fe5d137d5e88ef53c51a3",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_lekki_sd.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -615,6 +706,8 @@
       "sha256": "eb8b6d83f75e9c9e73cfa1f3c9ccaf4a44f8b403e89db1bdee15b37298731811",
       "bytes": 1362383,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleMushin: arena track",
       "trackIds": [
         "dist_mushin_a",
@@ -626,7 +719,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "03_Mushin_Mushin-Heat.mp3",
         "sourceSha256": "5e681205240c20f47ffd320a886e38c182ae33335f5cebaddd03287fc3e11e2c",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_mushin.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -636,6 +730,8 @@
       "sha256": "0e1ce475c5250b983e2e1610b0cbd0113724c25c6bec7aeea77cb17a88e1eb2c",
       "bytes": 419780,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: Sudden Death loop (mushin)",
       "trackIds": [
         "dist_mushin_sd"
@@ -646,7 +742,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "03_Mushin_Mushin-Heat.mp3",
         "sourceSha256": "5e681205240c20f47ffd320a886e38c182ae33335f5cebaddd03287fc3e11e2c",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_mushin_sd.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -656,6 +753,8 @@
       "sha256": "3350df60b12caa0f396b4d8fb9538a01c4c5dde67a6eb81347e5853b1aaedb1a",
       "bytes": 1571780,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleOjuelegba: arena track",
       "trackIds": [
         "dist_ojuelegba_a",
@@ -667,7 +766,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "01_Ojuelegba_Asphalt-Throne.mp3",
         "sourceSha256": "2a9efe2bad8d14f567c35eeac67b20652611661d6109efeedf3368872492b4e8",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_ojuelegba.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -677,6 +777,8 @@
       "sha256": "632ed5a0b22b1903eee93fc8999894d9c2d5b3b0c6415907b20c5ca0beb040df",
       "bytes": 419780,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: Sudden Death loop (ojuelegba)",
       "trackIds": [
         "dist_ojuelegba_sd"
@@ -687,7 +789,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "01_Ojuelegba_Asphalt-Throne.mp3",
         "sourceSha256": "2a9efe2bad8d14f567c35eeac67b20652611661d6109efeedf3368872492b4e8",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_ojuelegba_sd.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -697,6 +800,8 @@
       "sha256": "ea0b7ffbbd3f1816da259b354d1769486d2771358aba90f6b7b20e6ef265bf79",
       "bytes": 1858918,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleOshodi: arena track",
       "trackIds": [
         "dist_oshodi_a",
@@ -708,7 +813,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "02_Oshodi_Oshodi-Transit.mp3",
         "sourceSha256": "69d7b869bcad923be1af08a377b23a7e99022dfd67f384c2253714771c5196e0",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_oshodi.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -718,6 +824,8 @@
       "sha256": "5ced776667e5066b7af3ab7413183162b165d7e8a496a704a64641f5d08ed47b",
       "bytes": 372446,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: Sudden Death loop (oshodi)",
       "trackIds": [
         "dist_oshodi_sd"
@@ -728,7 +836,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "02_Oshodi_Oshodi-Transit.mp3",
         "sourceSha256": "69d7b869bcad923be1af08a377b23a7e99022dfd67f384c2253714771c5196e0",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/dist_oshodi_sd.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -738,6 +847,8 @@
       "sha256": "205d0851907c0ee418c3da44f479d1c3d812cfe06cac3c6f4f4e277203a2d229",
       "bytes": 279867,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: campaign boss music level 1",
       "trackIds": [
         "lnds_boss_1"
@@ -748,7 +859,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "lagos_no_dey_sleep201.mp3",
         "sourceSha256": "e4b6314d4c27cc2719e51f7cc9f97f4df03dec8920696e744211afc29be3bebc",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/lnds_boss_1.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -758,6 +870,8 @@
       "sha256": "1fcaab2666440393484a228ae7034be2e1f0b9f86c7f1abc0c00d9572619135e",
       "bytes": 279867,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: campaign boss music level 2",
       "trackIds": [
         "lnds_boss_2"
@@ -768,7 +882,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "lagos_no_dey_sleep201.mp3",
         "sourceSha256": "e4b6314d4c27cc2719e51f7cc9f97f4df03dec8920696e744211afc29be3bebc",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/lnds_boss_2.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -778,6 +893,8 @@
       "sha256": "5fec7d1318c456dcb337ca71b6f9a6a28e3f58611349b7aafdf3f19522edbbd5",
       "bytes": 279867,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: campaign boss music level 3",
       "trackIds": [
         "lnds_boss_3"
@@ -788,7 +905,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "lagos_no_dey_sleep201.mp3",
         "sourceSha256": "e4b6314d4c27cc2719e51f7cc9f97f4df03dec8920696e744211afc29be3bebc",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/lnds_boss_3.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -798,6 +916,8 @@
       "sha256": "727aa44747e2fa097d3867dcc031460f626b09ed7ce447d566e67626aa23e944",
       "bytes": 279867,
       "group": "originals",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: main menu",
       "trackIds": [
         "lnds_menu"
@@ -808,7 +928,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "lagos_no_dey_sleep201.mp3",
         "sourceSha256": "e4b6314d4c27cc2719e51f7cc9f97f4df03dec8920696e744211afc29be3bebc",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": "public/audio/music/lnds_menu.mp3"
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -818,6 +939,8 @@
       "sha256": "22cc54bc0d358498e668c6bbc36029bf86b75fdf2f0c1f6a3eb465cb524cc428",
       "bytes": 2878605,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); lagoonJetty: signature",
       "trackIds": [
         "pixabay_406552"
@@ -829,12 +952,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-pause-406552/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 406552,
+          "uploader": "audiolibraryinfinite",
+          "title": "PAUSE",
+          "listedLength": "3:59",
+          "shippedSeconds": 239.8,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_406552.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_439622.mp3",
@@ -842,6 +971,8 @@
       "sha256": "decf72fc4d2b07ab3826b134e62d496acc46d6ecf42bf4836168c48c886a67cb",
       "bytes": 1326647,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); yabaAfterDark: signature",
       "trackIds": [
         "pixabay_439622"
@@ -853,12 +984,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-439622/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 439622,
+          "uploader": "SigmaMusicArt",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "1:50",
+          "shippedSeconds": 110.5,
+          "foundOn": "https://pixabay.com/music/search/afrobeat/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_439622.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_455231.mp3",
@@ -866,6 +1003,8 @@
       "sha256": "ff23b8897949b33914b074119dcea44220d7642768911d99ae9e7a3423c158b1",
       "bytes": 2794624,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": false,
       "role": "Data Saver copy (96 kbps) of: listed, in no playlist",
       "trackIds": [
         "pixabay_455231"
@@ -877,12 +1016,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": null,
         "suppliedByFounderOn": "2026-10-25",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 455231,
+          "uploader": "RuslanSikunov",
+          "title": "Where the Sun Is Born",
+          "listedLength": "3:52",
+          "shippedSeconds": 232.9,
+          "foundOn": "https://pixabay.com/music/search/instrumental%20africa/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_455231.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_491432.mp3",
@@ -890,6 +1035,8 @@
       "sha256": "d3014e84f4c82667483b5b1222c1c78664405c958d2d7f249637d63ea9efb133",
       "bytes": 2090925,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); surulerePowerYard: signature",
       "trackIds": [
         "pixabay_491432"
@@ -901,12 +1048,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/beats-afrobeat-afro-beat-2-491432/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 491432,
+          "uploader": "APALONBeats",
+          "title": "Afrobeat Afro Beat 2",
+          "listedLength": "2:54",
+          "shippedSeconds": 174.2,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%20world/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_491432.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_491433.mp3",
@@ -914,6 +1067,8 @@
       "sha256": "adebbf89556ad074d011b537b114b85489e5ec70bb8b5cda527900e7bc53decd",
       "bytes": 2191437,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); lekkiRoadworks: signature",
       "trackIds": [
         "pixabay_491433"
@@ -925,12 +1080,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 491433,
+          "uploader": "APALONBeats",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "3:02",
+          "shippedSeconds": 182.6,
+          "foundOn": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
+          "idSeenInPageUrl": true
+        },
         "derivedFrom": "public/audio/music/pixabay_491433.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_504898.mp3",
@@ -938,6 +1099,8 @@
       "sha256": "59f2548fbad94d5eba29c5184031bf4306411505fcde9bd237ebce380305a8e8",
       "bytes": 1688589,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); danfoBusPark: signature",
       "trackIds": [
         "pixabay_504898"
@@ -949,12 +1112,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/electronic-afrobeat-afro-beat-504898/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 504898,
+          "uploader": "FreeMusicForVideo",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "2:20",
+          "shippedSeconds": 140.7,
+          "foundOn": "https://pixabay.com/music/search/afro-beats/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_504898.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_515507.mp3",
@@ -962,6 +1131,8 @@
       "sha256": "065e257d9fc140448e17c7c060b3988b5dbcc5349e494b6a51c73b7f49685b9e",
       "bytes": 1297181,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleOjuelegba: fallback",
       "trackIds": [
         "pixabay_515507"
@@ -973,12 +1144,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": null,
         "suppliedByFounderOn": "2026-10-25",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 515507,
+          "uploader": "SolarFLEX",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "1:48",
+          "shippedSeconds": 108.1,
+          "foundOn": "https://pixabay.com/music/search/afrobeat/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_515507.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_540950.mp3",
@@ -986,6 +1163,8 @@
       "sha256": "e5b6f98f8bd85e2e397ac490824033c180257e12fefd40bc9fc9c3f4f0a62400",
       "bytes": 1333230,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); thirdMainland: signature",
       "trackIds": [
         "pixabay_540950"
@@ -997,12 +1176,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-afro-beat-afrobeat-instrumental-540950/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 540950,
+          "uploader": "HitsLab",
+          "title": "Afro Beat - Afrobeat Instrumental",
+          "listedLength": "1:51",
+          "shippedSeconds": 111,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_540950.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_554543.mp3",
@@ -1010,6 +1195,8 @@
       "sha256": "e4fd702efeeaca17918d83f5a98ce13df59278426043251a8ddd633c75972e98",
       "bytes": 2600273,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleLagosIsland: fallback",
       "trackIds": [
         "pixabay_554543"
@@ -1021,12 +1208,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": null,
         "suppliedByFounderOn": "2026-10-25",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 554543,
+          "uploader": "rediskasound",
+          "title": "Afro Beat Groovy Instrumental",
+          "listedLength": "3:36",
+          "shippedSeconds": 216.7,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_554543.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_569473.mp3",
@@ -1034,6 +1227,8 @@
       "sha256": "4b401774f52ef87e08702d91d0819142af4e2a87d01d1f9867b7bc397d9aeb17",
       "bytes": 1739173,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); oshodiInterchange: signature",
       "trackIds": [
         "pixabay_569473"
@@ -1045,12 +1240,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 569473,
+          "uploader": "ARPMedia",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "2:24",
+          "shippedSeconds": 144.9,
+          "foundOn": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
+          "idSeenInPageUrl": true
+        },
         "derivedFrom": "public/audio/music/pixabay_569473.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_573648.mp3",
@@ -1058,6 +1259,8 @@
       "sha256": "e427e91a7b11f1aa16833d49c1e809b3e28801cad4c09d2b115e3b99cfc91b64",
       "bytes": 1714509,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); balogunMarket: signature",
       "trackIds": [
         "pixabay_573648"
@@ -1069,12 +1272,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/modern-jazz-afrobeat-instrumental-summer-groove-573648/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 573648,
+          "uploader": "alex-morgan",
+          "title": "Afrobeat Instrumental Summer Groove",
+          "listedLength": "2:22",
+          "shippedSeconds": 142.8,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_573648.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_588999.mp3",
@@ -1082,6 +1291,8 @@
       "sha256": "9554011b43187fa082f2aaca9e3fb42cab61f412fe4efa213ed1486fddcb4298",
       "bytes": 1154239,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: default match pool (boards with no playlist of their own: raids, campaign); ajegunleBackstreets: signature",
       "trackIds": [
         "pixabay_588999"
@@ -1093,12 +1304,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-588999/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 588999,
+          "uploader": "SolarFLEX",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "1:36",
+          "shippedSeconds": 96.1,
+          "foundOn": "https://pixabay.com/music/search/afrobeat/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_588999.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_601035.mp3",
@@ -1106,6 +1323,8 @@
       "sha256": "34cb959b21fd2f9482b98f065cc2b0f4f42cee07fe97029a66b8d080f1b4975c",
       "bytes": 2063927,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleOshodi: fallback",
       "trackIds": [
         "pixabay_601035"
@@ -1117,12 +1336,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": null,
         "suppliedByFounderOn": "2026-10-25",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 601035,
+          "uploader": "DMSOUNDWORKS",
+          "title": "Afrobeat Type Beat 2026 - REACH Afrobeat Instrumental",
+          "listedLength": "2:51",
+          "shippedSeconds": 172,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%202026/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_601035.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lite/pixabay_623364.mp3",
@@ -1130,6 +1355,8 @@
       "sha256": "22a60a6df67358723e03b34762381be4c64f0fae9a7919403eabd309958f98eb",
       "bytes": 966471,
       "group": "pixabay",
+      "kind": "Data Saver copy",
+      "inUse": true,
       "role": "Data Saver copy (96 kbps) of: rumbleLekki: fallback",
       "trackIds": [
         "pixabay_623364"
@@ -1141,12 +1368,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": null,
         "suppliedByFounderOn": "2026-10-25",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 623364,
+          "uploader": "Sonican",
+          "title": "Afrobeat Groove",
+          "listedLength": "1:20",
+          "shippedSeconds": 80.5,
+          "foundOn": "https://pixabay.com/users/sonican-38947841/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": "public/audio/music/pixabay_623364.mp3"
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/lnds_boss_1.mp3",
@@ -1154,6 +1387,8 @@
       "sha256": "fc140ef070685eaf0c8fa8118d99bc7fc6c9e4268b01d56adddf510fcce81ec0",
       "bytes": 559691,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "campaign boss music level 1",
       "trackIds": [
         "lnds_boss_1"
@@ -1164,7 +1399,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "lagos_no_dey_sleep201.mp3",
         "sourceSha256": "e4b6314d4c27cc2719e51f7cc9f97f4df03dec8920696e744211afc29be3bebc",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -1174,6 +1410,8 @@
       "sha256": "b07c83fff96c84eac654d3d475f9c6127d6362ac3cbabf36f1dd10784e572884",
       "bytes": 559691,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "campaign boss music level 2",
       "trackIds": [
         "lnds_boss_2"
@@ -1184,7 +1422,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "lagos_no_dey_sleep201.mp3",
         "sourceSha256": "e4b6314d4c27cc2719e51f7cc9f97f4df03dec8920696e744211afc29be3bebc",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -1194,6 +1433,8 @@
       "sha256": "afe3a6948e93b7db6f08f4a226c0da420822e978bb519f7c72d6cc372cc6b0af",
       "bytes": 559691,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "campaign boss music level 3",
       "trackIds": [
         "lnds_boss_3"
@@ -1204,7 +1445,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "lagos_no_dey_sleep201.mp3",
         "sourceSha256": "e4b6314d4c27cc2719e51f7cc9f97f4df03dec8920696e744211afc29be3bebc",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -1214,6 +1456,8 @@
       "sha256": "d6cedae32673a9a8b3b2bcf4fa43ccc5a74063c5512cc16a7381d3d122c81fb2",
       "bytes": 559691,
       "group": "originals",
+      "kind": "edit of an original song",
+      "inUse": true,
       "role": "main menu",
       "trackIds": [
         "lnds_menu"
@@ -1224,7 +1468,8 @@
         "generator": "Gemini (as stated by the founder)",
         "sourceFile": "lagos_no_dey_sleep201.mp3",
         "sourceSha256": "e4b6314d4c27cc2719e51f7cc9f97f4df03dec8920696e744211afc29be3bebc",
-        "inApprovedSha256Sums": true
+        "inApprovedSha256Sums": true,
+        "derivedFrom": null
       },
       "commercialUse": "founder-authorised-only"
     },
@@ -1234,6 +1479,8 @@
       "sha256": "b12807accd817f0588ea8f0911b94cb155f8d6603c9b0559db2b683fc40cde57",
       "bytes": 7674624,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "default match pool (boards with no playlist of their own: raids, campaign); lagoonJetty: signature",
       "trackIds": [
         "pixabay_406552"
@@ -1245,12 +1492,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-pause-406552/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 406552,
+          "uploader": "audiolibraryinfinite",
+          "title": "PAUSE",
+          "listedLength": "3:59",
+          "shippedSeconds": 239.8,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_439622.mp3",
@@ -1258,6 +1511,8 @@
       "sha256": "0355d7d2dd2cbf8ace19d3c473a5f0fa48b4341a4904e3c0974d670f59fffa40",
       "bytes": 3535934,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "default match pool (boards with no playlist of their own: raids, campaign); yabaAfterDark: signature",
       "trackIds": [
         "pixabay_439622"
@@ -1269,12 +1524,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-439622/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 439622,
+          "uploader": "SigmaMusicArt",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "1:50",
+          "shippedSeconds": 110.5,
+          "foundOn": "https://pixabay.com/music/search/afrobeat/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_455231.mp3",
@@ -1282,6 +1543,8 @@
       "sha256": "cdc21c51a3f1dfaad0581fd8a45d58c3e06f0b80103dcb718c9f9ff5ade0e801",
       "bytes": 4657677,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": false,
       "role": "listed, in no playlist",
       "trackIds": [
         "pixabay_455231"
@@ -1293,12 +1556,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": null,
         "suppliedByFounderOn": "2026-10-25",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 455231,
+          "uploader": "RuslanSikunov",
+          "title": "Where the Sun Is Born",
+          "listedLength": "3:52",
+          "shippedSeconds": 232.9,
+          "foundOn": "https://pixabay.com/music/search/instrumental%20africa/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_491432.mp3",
@@ -1306,6 +1575,8 @@
       "sha256": "2c4c1552b66aab65ee4f690a67d7da1adb19c1fcca01957aca6fc5407044ec01",
       "bytes": 5574144,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "default match pool (boards with no playlist of their own: raids, campaign); surulerePowerYard: signature",
       "trackIds": [
         "pixabay_491432"
@@ -1317,12 +1588,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/beats-afrobeat-afro-beat-2-491432/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 491432,
+          "uploader": "APALONBeats",
+          "title": "Afrobeat Afro Beat 2",
+          "listedLength": "2:54",
+          "shippedSeconds": 174.2,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%20world/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_491433.mp3",
@@ -1330,6 +1607,8 @@
       "sha256": "f945b60f58560f253f76ed95bfc6bf89d08c182a28f244ef539918b58ec192fc",
       "bytes": 5842176,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "default match pool (boards with no playlist of their own: raids, campaign); lekkiRoadworks: signature",
       "trackIds": [
         "pixabay_491433"
@@ -1341,12 +1620,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 491433,
+          "uploader": "APALONBeats",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "3:02",
+          "shippedSeconds": 182.6,
+          "foundOn": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-491433/",
+          "idSeenInPageUrl": true
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_504898.mp3",
@@ -1354,6 +1639,8 @@
       "sha256": "297ff36331011da760d8b7a830ad5d7b160a01730c9075ce825defee318e2aa1",
       "bytes": 4501248,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "default match pool (boards with no playlist of their own: raids, campaign); danfoBusPark: signature",
       "trackIds": [
         "pixabay_504898"
@@ -1365,12 +1652,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/electronic-afrobeat-afro-beat-504898/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 504898,
+          "uploader": "FreeMusicForVideo",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "2:20",
+          "shippedSeconds": 140.7,
+          "foundOn": "https://pixabay.com/music/search/afro-beats/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_515507.mp3",
@@ -1378,6 +1671,8 @@
       "sha256": "71451492198cd0ab5a85a3855937d4bcec287c5c8e385b27a51ff596d600aafa",
       "bytes": 2161938,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "rumbleOjuelegba: fallback",
       "trackIds": [
         "pixabay_515507"
@@ -1389,12 +1684,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": null,
         "suppliedByFounderOn": "2026-10-25",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 515507,
+          "uploader": "SolarFLEX",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "1:48",
+          "shippedSeconds": 108.1,
+          "foundOn": "https://pixabay.com/music/search/afrobeat/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_540950.mp3",
@@ -1402,6 +1703,8 @@
       "sha256": "2ff643ebfa84e6bb57896e8bf02ec2cdf61dc0e2407ac1bcbe476dd3e9e108b4",
       "bytes": 3553489,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "default match pool (boards with no playlist of their own: raids, campaign); thirdMainland: signature",
       "trackIds": [
         "pixabay_540950"
@@ -1413,12 +1716,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-afro-beat-afrobeat-instrumental-540950/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 540950,
+          "uploader": "HitsLab",
+          "title": "Afro Beat - Afrobeat Instrumental",
+          "listedLength": "1:51",
+          "shippedSeconds": 111,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_554543.mp3",
@@ -1426,6 +1735,8 @@
       "sha256": "da726110a8b632626159612106cacc12ba289b612427f684099026d04a5200cc",
       "bytes": 4333759,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "rumbleLagosIsland: fallback",
       "trackIds": [
         "pixabay_554543"
@@ -1437,12 +1748,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": null,
         "suppliedByFounderOn": "2026-10-25",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 554543,
+          "uploader": "rediskasound",
+          "title": "Afro Beat Groovy Instrumental",
+          "listedLength": "3:36",
+          "shippedSeconds": 216.7,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_569473.mp3",
@@ -1450,6 +1767,8 @@
       "sha256": "8cc3ae6499844eeaa75c039a36f325395eee6d3eda52ac03c2bfd2b8f1547f07",
       "bytes": 4636003,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "default match pool (boards with no playlist of their own: raids, campaign); oshodiInterchange: signature",
       "trackIds": [
         "pixabay_569473"
@@ -1461,12 +1780,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 569473,
+          "uploader": "ARPMedia",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "2:24",
+          "shippedSeconds": 144.9,
+          "foundOn": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-569473/",
+          "idSeenInPageUrl": true
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_573648.mp3",
@@ -1474,6 +1799,8 @@
       "sha256": "578d21387e1634fd73c67a8c0d1bcadb3e1adba69b27a286d553ecfb1911c55b",
       "bytes": 4570368,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "default match pool (boards with no playlist of their own: raids, campaign); balogunMarket: signature",
       "trackIds": [
         "pixabay_573648"
@@ -1485,12 +1812,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/modern-jazz-afrobeat-instrumental-summer-groove-573648/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 573648,
+          "uploader": "alex-morgan",
+          "title": "Afrobeat Instrumental Summer Groove",
+          "listedLength": "2:22",
+          "shippedSeconds": 142.8,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%20instrumental/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_588999.mp3",
@@ -1498,6 +1831,8 @@
       "sha256": "bd65412a216cf16ec5616a79e5ac41e8493d0a97552b343e6f6073c4bf12f5cf",
       "bytes": 3076179,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "default match pool (boards with no playlist of their own: raids, campaign); ajegunleBackstreets: signature",
       "trackIds": [
         "pixabay_588999"
@@ -1509,12 +1844,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": "https://pixabay.com/music/afrobeat-afrobeat-afro-beat-588999/",
         "suppliedByFounderOn": "2026-10-23",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 588999,
+          "uploader": "SolarFLEX",
+          "title": "Afrobeat Afro Beat",
+          "listedLength": "1:36",
+          "shippedSeconds": 96.1,
+          "foundOn": "https://pixabay.com/music/search/afrobeat/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_601035.mp3",
@@ -1522,6 +1863,8 @@
       "sha256": "b85f6acc6e426008ac425b5a916910740ff95076177ce7f574d2d35d478c2d3d",
       "bytes": 3439849,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "rumbleOshodi: fallback",
       "trackIds": [
         "pixabay_601035"
@@ -1533,12 +1876,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": null,
         "suppliedByFounderOn": "2026-10-25",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 601035,
+          "uploader": "DMSOUNDWORKS",
+          "title": "Afrobeat Type Beat 2026 - REACH Afrobeat Instrumental",
+          "listedLength": "2:51",
+          "shippedSeconds": 172,
+          "foundOn": "https://pixabay.com/music/search/afrobeat%202026/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/music/pixabay_623364.mp3",
@@ -1546,6 +1895,8 @@
       "sha256": "107f9afe62444592bbad214f207419803fa5000f18f92d93f8a7dd4656bc74a2",
       "bytes": 1610755,
       "group": "pixabay",
+      "kind": "Pixabay track",
+      "inUse": true,
       "role": "rumbleLekki: fallback",
       "trackIds": [
         "pixabay_623364"
@@ -1557,12 +1908,18 @@
         "uploaderFrom": "Pixabay uploader handle in the downloaded file name",
         "trackPageUrl": null,
         "suppliedByFounderOn": "2026-10-25",
-        "downloadDate": null,
-        "licenceSnapshot": null,
-        "certificate": null,
+        "publicListing": {
+          "id": 623364,
+          "uploader": "Sonican",
+          "title": "Afrobeat Groove",
+          "listedLength": "1:20",
+          "shippedSeconds": 80.5,
+          "foundOn": "https://pixabay.com/users/sonican-38947841/",
+          "idSeenInPageUrl": false
+        },
         "derivedFrom": null
       },
-      "commercialUse": "unverified"
+      "commercialUse": "licence-matched"
     },
     {
       "path": "public/audio/voices/recorded/conductor_no_change_01.mp3",
@@ -1570,6 +1927,8 @@
       "sha256": "d0be1c8afcfc728dd3cf60b083a4174a78292e9427b0a7fa72c7d115de470176",
       "bytes": 8084,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"No change o!\" on AMBIENT_SCHEDULER_PARK (ambient, zone bus_park)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1586,6 +1945,8 @@
       "sha256": "84cc40c54fdb7936da765d1c29d46ec41ae094c64558dc15e95fb9d0871b3762",
       "bytes": 13460,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Oga, shift small!\" on AMBIENT_SCHEDULER_PARK (ambient, zone bus_park)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1602,6 +1963,8 @@
       "sha256": "4d711b98396c73dd385504051a1dc485c886fca77aa68b17817621737d049f73",
       "bytes": 6932,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Ahhhh!\" on ON_HAZARD_IMPACT (crowd, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1618,6 +1981,8 @@
       "sha256": "d0e7201388c9a20e106584ef75108fc3283fcc611dfb6ea4dd3faf5f181bf28b",
       "bytes": 16340,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Speaker1: Wetin na?!\nSpeaker2: Comot jare!\" on AMBIENT_CROWD_FLAREUP (crowd, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice unknown); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1634,6 +1999,8 @@
       "sha256": "c137cd8a11716167e5f829fae62828772595899e1061df887012d12ba23bd399",
       "bytes": 14804,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Ehen! Oya na!\" on ON_POWERUP_PICKUP_OR_CLUTCH (crowd, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1650,6 +2017,8 @@
       "sha256": "e12b9b375e4d60c4beb1c53387e1e402846964cb5ed9d603538469093d3a3bda",
       "bytes": 4820,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Haa!\" on ON_NEAR_MISS_OR_TRAP_ARMED (crowd, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1666,6 +2035,8 @@
       "sha256": "602dd1e5bda4b4df6c14adef6e386dc144a8b8eaedef2603192a3445a5d47355",
       "bytes": 10004,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Ohhh... Kai!\" on ON_PLAYER_SELF_TRAP (crowd, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1682,6 +2053,8 @@
       "sha256": "7009dd7e6f8020c096ca0bb391dfead341c15290fadedfbd2c1bdc364e6c3799",
       "bytes": 14612,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Ah-ah! Haba!\" on ON_STALL_BUMP_OR_BLOCK (crowd, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1698,6 +2071,8 @@
       "sha256": "3ef1294e8ba3db4fc409a061bbebe8b97141d5896bb74a57637c3caa66e608e4",
       "bytes": 18260,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Speaker1: Ha-ha-ha! Chai!\nSpeaker2: He-he-he-he!\" on ON_PLAYER_COMEDIC_ELIMINATION (crowd, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice unknown); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1714,6 +2089,8 @@
       "sha256": "02c234a34f7aacc04f1a62076e3ff66ef27d0206a61b4f99f8bc0acb1d80e80b",
       "bytes": 7700,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Yeeepa!\" on ON_SUDDEN_EXPLOSION_NEARBY (crowd, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1730,6 +2107,8 @@
       "sha256": "2ed290f233743cf619b134ef8db11b41067bf9ef473de81eb3b714dd920f3bb2",
       "bytes": 14228,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Danfo don carry am go!\" on ON_DANFO_HAZARD_IMPACT (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1746,6 +2125,8 @@
       "sha256": "70668a20135e7e8593a670c06cd40951814c5f37034f31de1093fc77bde27bb2",
       "bytes": 13076,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Oga driver, easy!\" on ON_DANFO_HAZARD_SWEEP (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1762,6 +2143,8 @@
       "sha256": "d8bae3dcb3a0d110dd4a13751f8813f794aed497513200d93d71c92230bdec2d",
       "bytes": 25748,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Chai! See accident!\" on ON_DANFO_HAZARD_IMPACT (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1778,6 +2161,8 @@
       "sha256": "4729ff4832627b89bd3861ad0ee7ed02b0acea03f77c7e89a142d8d0d4f701ec",
       "bytes": 8468,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Chai!\" on ON_GENERATOR_DETONATE (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1794,6 +2179,8 @@
       "sha256": "7238a43a66d4555c4ecddc413df21abc1521333b01d3c378a72cc84b9785d8b8",
       "bytes": 14612,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Wahala don burst!\" on ON_GENERATOR_DETONATE (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1810,6 +2197,8 @@
       "sha256": "abb435b1da04625c66f42c255551fcfcdf19cc1e36e8780ae4c179a49cc4254f",
       "bytes": 16724,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Omo! Wetin be this?\" on ON_GENERATOR_DETONATE (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1826,6 +2215,8 @@
       "sha256": "89bbd9de2cb7a228b0afd316043ac42781efb399ad9a311e5951c98f29e76467",
       "bytes": 9236,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Oga! Run o!\" on ON_GENERATOR_CRITICAL_PROXIMITY (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1842,6 +2233,8 @@
       "sha256": "c0f56439403151fbc7fe74a58a2465c7ea357cfd6924440766717926461688e2",
       "bytes": 10580,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Ah! E wan blow!\" on ON_GENERATOR_CRITICAL_PROXIMITY (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1858,6 +2251,8 @@
       "sha256": "f0da5d30d7ebd799203495bf54b15d97231c0b8abc0bac868436f2d740ff5834",
       "bytes": 14612,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Abeg, comot for there!\" on ON_GENERATOR_CRITICAL_PROXIMITY (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1874,6 +2269,8 @@
       "sha256": "1467be17b41147cbf5b12e7fd7d47c9270d1b3497111637270a986cd784dc68d",
       "bytes": 37460,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Ah! E don finish!\" on ON_PLAYER_ELIMINATED (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1890,6 +2287,8 @@
       "sha256": "7767f7544e274037ee326ac82da322463513e0dc32a918fd6cafdb5c44e3fc60",
       "bytes": 21140,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"You don carry last!\" on ON_PLAYER_ELIMINATED (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1906,6 +2305,8 @@
       "sha256": "06a8773ab721a2428f65b9db74ea4b58c8d71fb370515aab9d1d95ea6cc6cb6f",
       "bytes": 13652,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Na so dem take catch am!\" on ON_PLAYER_ELIMINATED (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1922,6 +2323,8 @@
       "sha256": "f74a2b9fcc63d9d1a2a3c0ebab369dbfc96c059c97e08f8dc3a6b0ef05b7179d",
       "bytes": 21332,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Omo! See as e take escape!\" on ON_PLAYER_NARROW_ESCAPE (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1938,6 +2341,8 @@
       "sha256": "36cc79d333fbe45c0a26c21bde241a2417f645f00f56e6fcebc6efe753fa879e",
       "bytes": 10196,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Na small remain!\" on ON_PLAYER_NARROW_ESCAPE (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1954,6 +2359,8 @@
       "sha256": "6c33dd39a0e7b33b2c31cd6735afa33fbfcde563990e32b79fef4ca5bf25dafb",
       "bytes": 18836,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"This guy sharp o!\" on ON_PLAYER_NARROW_ESCAPE (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1970,6 +2377,8 @@
       "sha256": "036a08dd4a74f87a457e446081dd9535628ade5276eb9eb5782228a6ba55cc07",
       "bytes": 11348,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Who go survive this one?\" on ON_FINAL_COUNTDOWN_START (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -1986,6 +2395,8 @@
       "sha256": "9485c254c720b29d39f35649a0a412f6e84d7b4d8c0404393911d1b9b8af84ce",
       "bytes": 5204,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"See Keke!\" on ON_KEKE_HAZARD_SPAWN (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2002,6 +2413,8 @@
       "sha256": "ff933fad201bb1cfda4ceb2acf9896fbdbca7397ed33d9a92d27d02282aa5b49",
       "bytes": 15188,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Omo! Na who dey drive?\" on ON_KEKE_HAZARD_SPAWN (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2018,6 +2431,8 @@
       "sha256": "1dd7e36edd3c7e440f1fc95b0b0af615af582f5a9d639ab8a6369c5b1f8e93cd",
       "bytes": 16724,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Wetin this Keke dey find?\" on ON_KEKE_HAZARD_SPAWN (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2034,6 +2449,8 @@
       "sha256": "73888cdd581092c54d47c2ebcc56497407b69da7d1aa0254698a98bba8d4fc8b",
       "bytes": 38420,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Speaker1: Madam, how much be this one?\nSpeaker2: Bring two thousand, na original o!\" on AMBIENT_SCHEDULER_MARKET (ambient, zone market)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice unknown); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2050,6 +2467,8 @@
       "sha256": "396d6f8430eb5a2ebbf5aedec37d7817a99398b773218d25b9b2fa607fee6793",
       "bytes": 48596,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Speaker1: Iya, I go pay five hundred.\nSpeaker2: Ah-ah! No price am like that, oya add money!\" on AMBIENT_SCHEDULER_MARKET (ambient, zone market)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice unknown); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2066,6 +2485,8 @@
       "sha256": "c6b85e14e1f6503d6d79dde9d71d47890f8cf6f84b43da2e8ab10852a7582bbe",
       "bytes": 19796,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Aunty, come buy!\" on AMBIENT_SCHEDULER_MARKET (ambient, zone market)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2082,6 +2503,8 @@
       "sha256": "5361e8a76d7af8fee829a4eb7343e051bde77dfdfb044669ac651bff00bd89a6",
       "bytes": 12500,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Customer, come back!\" on AMBIENT_SCHEDULER_MARKET (ambient, zone market)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2098,6 +2521,8 @@
       "sha256": "cb3e00d9f4de3a5fa89fa8f6052ae3f2d42d60bd9a44afb4540c3a931ee789e3",
       "bytes": 9620,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"How much be this one?\" on AMBIENT_SCHEDULER_MARKET (ambient, zone market)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2114,6 +2539,8 @@
       "sha256": "43e4858fdc57eea44063871312762cacfae047fb842fe3692b3e9915a088e8dd",
       "bytes": 10772,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Last price na how much?\" on AMBIENT_SCHEDULER_MARKET (ambient, zone market)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2130,6 +2557,8 @@
       "sha256": "b77972fe5186467021ac8111e780ef6c074a6f8480a305619d3b949b8e455c8d",
       "bytes": 13460,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Abeg, make I pass!\" on AMBIENT_SCHEDULER_MARKET (ambient, zone market)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2146,6 +2575,8 @@
       "sha256": "a9c00792f8c8bfe7dc318174e0b77d17b1a273cd0752d37f1500c17cd94ae3f8",
       "bytes": 15956,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"No price am like that!\" on AMBIENT_SCHEDULER_MARKET (ambient, zone market)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2162,6 +2593,8 @@
       "sha256": "d9d5da653611c2fa3a94367fcfe505a74bb89625ff617487dcdd6cb9217fe715",
       "bytes": 11924,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Okada save am!\" on ON_OKADA_SHIELD_SAVE (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2178,6 +2611,8 @@
       "sha256": "c6826352bb41def3c6896d3ef8e2c23f3327ff178baac9d32102baad225255ab",
       "bytes": 13460,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"See as e dodge am!\" on ON_OKADA_SHIELD_SAVE (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2194,6 +2629,8 @@
       "sha256": "673897be80ac4cbe7f0c2f9617763cf343bdc78b52b6524b6f0cb7dd329bfca2",
       "bytes": 28244,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Omo, na lucky escape!\" on ON_OKADA_SHIELD_SAVE (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2210,6 +2647,8 @@
       "sha256": "2d469e04283794284d2fc523e6d99c521d3f14a43cf4b5015753aa91393414df",
       "bytes": 20564,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Driver, abeg move!\" on AMBIENT_SCHEDULER_PARK (ambient, zone bus_park)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2226,6 +2665,8 @@
       "sha256": "7f565a866c2d31d6a96f8d85fdf10237abad902dd26fc8081dc43ec6bfa21bc7",
       "bytes": 35156,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Speaker1: Conductor, you get change for one thousand?\nSpeaker2: Enter with your change o, I no get small money!\" on AMBIENT_SCHEDULER_PARK (ambient, zone bus_park)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice unknown); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2242,6 +2683,8 @@
       "sha256": "72ae41225a5a0cdb65b035c5bf1eea82989bbcdc5fb986f0ce0557a7f5ff214b",
       "bytes": 10772,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"You dey go Yaba?\" on AMBIENT_SCHEDULER_PARK (ambient, zone bus_park)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2258,6 +2701,8 @@
       "sha256": "525de0be6b1e480b59d7220e6cbd0f38019f90a5082ff936e3aaa6b232a1510c",
       "bytes": 44756,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Speaker1: Yaba! Ojuelegba! One chance remain!\nSpeaker2: Wait o, I dey come!\" on AMBIENT_SCHEDULER_PARK (ambient, zone bus_park)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice unknown); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2274,6 +2719,8 @@
       "sha256": "bc566ff00efd67dd1c3a79822f56266bcad1e94798cfefcddafe2b1182564308",
       "bytes": 11348,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"How much be transport?\" on AMBIENT_SCHEDULER_PARK (ambient, zone bus_park)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2290,6 +2737,8 @@
       "sha256": "70f566460878788410e3ae6d443dee2ca98b9e915733c29073b4521d664983de",
       "bytes": 18068,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Na you be oga!\" on ON_MATCH_VICTORY (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Puck); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {
@@ -2306,6 +2755,8 @@
       "sha256": "aede9c93c24b02e1684b9c2d0582cb7c4a86c5cb7ce56b6b625bb499939bc696",
       "bytes": 27284,
       "group": "voices",
+      "kind": "voice clip",
+      "inUse": true,
       "role": "voice line \"Wahala finish!\" on ON_MATCH_VICTORY (reaction, zone all)",
       "source": "Synthetic voice generated by the founder with Google Gemini API text-to-speech (prebuilt voice Kore); founder-approved for WAHALA!. Gemini API Additional Terms of Service apply; see public/audio/LICENSES.md",
       "provenance": {

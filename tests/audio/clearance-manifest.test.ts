@@ -18,10 +18,27 @@ interface Entry {
   bytes: number;
   group: 'pixabay' | 'originals' | 'voices';
   commercialUse: string;
+  kind: string;
+  provenance: {
+    derivedFrom?: string | null;
+    publicListing?: {
+      id: number;
+      listedLength: string;
+      shippedSeconds: number;
+      foundOn: string;
+      idSeenInPageUrl: boolean;
+    } | null;
+  };
 }
 const manifest = JSON.parse(readFileSync(join(root, 'docs/audio/AUDIO_CLEARANCE_MANIFEST.json'), 'utf8')) as {
   statusDefinitions: Record<string, string>;
-  summary: { shippedFiles: number; byStatus: Record<string, number> };
+  summary: {
+    shippedFiles: number;
+    byStatus: Record<string, number>;
+    byKind: Record<string, number>;
+    distinctWorks: Record<string, number>;
+    shippedButUnused: string[];
+  };
   groups: Record<string, { commercialUse: string; evidence: { file: string }[]; missingEvidence: string[] }>;
   missing: { path: string }[];
   files: Entry[];
@@ -58,6 +75,35 @@ describe('audio clearance manifest', () => {
       if (g.commercialUse !== 'evidence-in-repo') expect(g.missingEvidence.length).toBeGreaterThan(0);
     }
     for (const m of manifest.missing) expect(existsSync(join(root, m.path)), m.path).toBe(false);
+  });
+
+  it('separates distinct works from copies: 113 files are 14 Pixabay tracks, 8 songs and 47 voice clips', () => {
+    expect(manifest.summary.distinctWorks).toEqual({
+      'Pixabay tracks': 14,
+      'original source songs': 8,
+      'voice clips': 47,
+    });
+    expect(Object.values(manifest.summary.byKind).reduce((a, b) => a + b, 0)).toBe(manifest.files.length);
+    expect(manifest.summary.shippedButUnused).toEqual([
+      'public/audio/music/lite/pixabay_455231.mp3',
+      'public/audio/music/pixabay_455231.mp3',
+    ]);
+    for (const f of manifest.files)
+      if (f.kind === 'Data Saver copy')
+        expect(existsSync(join(root, f.provenance.derivedFrom ?? '?'))).toBe(true);
+  });
+
+  it('every Pixabay file has a public listing of the same length, and says what the listing does not show', () => {
+    for (const f of manifest.files.filter((x) => x.group === 'pixabay')) {
+      const listing = f.provenance.publicListing;
+      if (!listing) throw new Error(`no public listing for ${f.path}`);
+      const [m, s] = listing.listedLength.split(':').map(Number) as [number, number];
+      expect(Math.abs(m * 60 + s - listing.shippedSeconds), f.path).toBeLessThanOrEqual(1.1);
+      expect(listing.foundOn).toMatch(/^https:\/\/pixabay\.com\//);
+      // an id is "seen" only when the listing address itself carries it
+      expect(listing.idSeenInPageUrl).toBe(listing.foundOn.includes(String(listing.id)));
+    }
+    expect(manifest.statusDefinitions['licence-matched']).toMatch(/Not proved/);
   });
 
   it('never counts a founder authorisation as a licence', () => {

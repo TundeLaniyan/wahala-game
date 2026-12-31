@@ -364,16 +364,15 @@ rotation. A genuinely new trigger name needs one entry in `VOICE_TRIGGERS` and i
 
 ### Licensing and publication (open items for the founder)
 
-- Gemini API Additional Terms of Service (as quoted by search results; the build container could not open Google's
-  pages): "Google won't claim ownership" of generated content; Google "may generate the same or similar content for
-  others"; the developer is responsible for their use of it and must follow the Generative AI Prohibited Use Policy.
-  On unpaid (free-tier) use, prompts and outputs may be used to improve Google's products and read by reviewers.
-- Third-party sources state that Gemini TTS output carries an inaudible **SynthID** watermark; not confirmed from
-  Google's own documentation here. Some jurisdictions (e.g. the EU AI Act's transparency rules) expect AI-generated
-  audio to be marked or disclosed: the game says in its audio settings that the voices are synthetic text-to-speech,
-  and this file and `LICENSES.md` say so. Do not market them as recorded Lagos voices.
-- The TTS models were "preview" models when generated: re-read the current terms (and whether preview output may be
-  used commercially) before a public commercial release, and keep the generation account/tier on record.
+- Gemini API Additional Terms of Service in force when the clips were made (23 March 2026), read directly on 2026-12-31:
+  the API is for professional or business use; "Google won't claim ownership" of generated content and may generate the
+  same or similar content for others; the developer is responsible for its use and must follow the Generative AI
+  Prohibited Use Policy. On the unpaid tier, prompts and outputs may be used to improve Google's products and read by
+  reviewers. Quotes: `docs/audio/PUBLIC_EVIDENCE.json`; assessment: `docs/AUDIO_CLEARANCE.md`, section 4.
+- The model name is not recorded. The ban on "Preview" services in production is not in the terms from April 2025 on.
+- The game says in its audio settings that the voices are synthetic text-to-speech, and this file and `LICENSES.md` say
+  so. Do not market them as recorded Lagos voices. Regional AI-disclosure rules (e.g. the EU AI Act) are not assessed. A
+  SynthID watermark in the speech output is not confirmed from the pages read.
 - No API key or credential is in the repository (the clips were generated outside it; the importer makes no
   network request).
 - The clips are publicly downloadable from the public repository and the Pages build, like the music.

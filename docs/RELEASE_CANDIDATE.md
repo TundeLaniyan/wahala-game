@@ -37,7 +37,7 @@ Labels: **TESTED** = complete and tested by machine. **AWAITING HUMANS** = compl
 | Shop | LIMITED | catalogue and ownership exist; there is no price, charge or payment processor |
 | Test Centre (2 / 4 / 8 / 16 / 32 people) | AWAITING HUMANS | `test:control-centre-e2e`: 87 of 87 checks, two real browsers on one machine, and SIMULATED runs at 2, 4, 8, 16 and 32 clients. Every real size is NOT TESTED until people play it |
 | Hosted beta | BLOCKED | rehearsed on the real Docker images; needs a rented machine and a domain |
-| Audio | LIMITED | rights are not proven for any of the 113 files (`docs/AUDIO_CLEARANCE.md`); any group can be excluded from a build; `pixabay_496406` was never supplied and is skipped |
+| Audio | LIMITED | not legally cleared (`docs/AUDIO_CLEARANCE.md`): the Pixabay tracks match public listings, the originals and voices ship on the founder's authorisation; a conservative selection B is documented and tested, not switched on; `pixabay_496406` was never supplied and is skipped |
 | Tutorial and menus on short phones | TESTED | 844 x 390, 740 x 360, 667 x 375 in emulated browsers, not on real phones |
 
 ## 3. Found and fixed during integration
@@ -65,6 +65,6 @@ Nothing here is public. The public site is built only from `claude/wahala-stitch
 - A new arena's first frame blocks for a few seconds on slow graphics hardware while its shaders are built. The loading screen is up, but it freezes.
 - Ebute Metta on Hard still beats the human-like script in about half its attempts, mostly with the script's own generators. The unreadable punch and the missing timer are fixed (RC24, RC25); whether the rest is fun needs a person.
 - Three story lines (the Landlord and Bayo, RC23) are provisional and await the founder's reading.
-- **Audio rights:** no shipped audio file has licence evidence in the repository. The Pixabay tracks need a dated licence copy and a per-track certificate; the originals rest on the founder's authorisation (AU5, not a legal clearance); the voice clips have no written rights decision; `pixabay_496406` was never supplied. Any group can be left out of a build (`docs/AUDIO_CLEARANCE.md`).
+- **Audio rights:** all 14 Pixabay tracks match public listings and need no per-track certificate, but the raw files in the public repository are an open standalone-distribution question. The originals rest on the founder's authorisation (AU5, not a legal clearance; no express commercial grant found). The voice clips have a clearer basis in the Gemini API terms, with the model name still unrecorded. Two release selections and three founder confirmations: `docs/AUDIO_CLEARANCE.md`.
 - Capacity is unknown: no rented server has been measured, and simulated clients on a shared container are not evidence.
 - No person has played this build. No physical phone has run it.

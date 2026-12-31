@@ -58,6 +58,12 @@ Also in the Terms: a "consumer" is "An individual who uses Google services for p
 - The music help page's "last updated" date (script-rendered).
 - Country-specific terms. Absence in the pages read is not proof that no licence or statement exists elsewhere (for example in a paid plan's own terms).
 
+**Update 2026-12-31** (`docs/AUDIO_CLEARANCE.md`, sources in `docs/audio/PUBLIC_EVIDENCE.json`): the Gemini API terms and
+music guide were read. They govern the API, not the Gemini app that made these songs, so section 1 stands. The guide does
+show Google's advice for Lyria songs: describe a style, not an artist, and tell users when content is AI-generated. An
+updated Prohibited Use Policy takes effect on 5 January 2027 and bars "Misrepresenting the provenance of generated
+content", without the earlier words "in order to deceive".
+
 ## 5. Options (the founder decided: E)
 
 | Option | What it needs | Effect |
