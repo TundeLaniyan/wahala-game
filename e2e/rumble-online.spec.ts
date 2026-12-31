@@ -174,9 +174,19 @@ test('two real browsers: room by invite code, a 32-fighter match with bots, touc
     // blast can down it before the page ever shows a frame ("DOWN, back in 2", no pad). That is the game, not a connection
     // fault: wait for the respawn instead of reading a bounding box that is null (decision FU2S-10; this was the
     // "stick-zone bounding box is null" failure).
-    await expect(guest.getByTestId('stick-zone')).toBeVisible({ timeout: 90_000 });
+    // The box is read in the same step as the check: a rival can down the fighter again between two separate reads.
+    let zone = { x: 0, y: 0, width: 0, height: 0 };
+    await expect
+      .poll(
+        async () => {
+          const box = await guest.getByTestId('stick-zone').boundingBox();
+          if (box) zone = box;
+          return box !== null;
+        },
+        { timeout: 90_000, message: 'the touch pad is on screen' },
+      )
+      .toBe(true);
     const before = (await W(guest).state()).me!;
-    const zone = (await guest.getByTestId('stick-zone').boundingBox())!;
     const cx = zone.x + zone.width * 0.4;
     const cy = zone.y + zone.height * 0.6;
     await guest.mouse.move(cx, cy);
