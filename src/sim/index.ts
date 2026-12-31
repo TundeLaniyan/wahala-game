@@ -153,6 +153,7 @@ export {
   JUNCTION_RULES,
   LOCKOUT_KINDS,
   TEAM_FORMATS,
+  TEAM_MODE_PROFILE,
   junctionZone,
   parseCombatProfile,
   setCombatProfile,

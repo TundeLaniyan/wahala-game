@@ -199,6 +199,13 @@ export const TEAM_FORMATS: Readonly<Record<TeamFormat, TeamFormatDef>> = {
   },
 };
 
+/**
+ * The same-target lockout the two team modes play by default (decision RC3): B, "balanced", with its shared control-free window.
+ * Squad Skirmish and Hold the Junction ONLY: the 16 v 16 Team Deathmatch, Free-for-All, Survival and the campaign stay on the
+ * shipped lockout. Online the server decides and can roll back to the baseline without a client change (`RUMBLE_TEAM_LOCKOUT=baseline`).
+ */
+export const TEAM_MODE_PROFILE: CombatProfile = 'lockout20';
+
 /** The numbers of Hold the Junction (one object, so a tuning pass is one edit and one decision). */
 export const JUNCTION_RULES = {
   /** Points that win at once (1 point per full second a team holds the zone ALONE). */

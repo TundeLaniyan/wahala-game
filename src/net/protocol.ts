@@ -441,6 +441,13 @@ export interface RoomSettings {
    * offline game (decisions WD2, TB1-TB4). Optional: older servers omit it, which means off.
    */
   friendlyFire?: boolean;
+  /**
+   * Team Rumble only (ignored in the other modes): how the teams are made (decision RC2). `rumble` = the 16 v 16 Team Deathmatch,
+   * `squad` = SQUAD SKIRMISH (four squads of four, 16 fighters), `junction` = HOLD THE JUNCTION (4 v 4 for one zone, 8 fighters).
+   * Optional: absent means `rumble`. The host of a private room picks it; the combat profile (same-target lockout) is never here:
+   * only the server chooses it.
+   */
+  teamFormat?: 'rumble' | 'squad' | 'junction';
 }
 
 export interface LobbyMemberView {
@@ -534,7 +541,14 @@ export function validateEmptyMsg(raw: unknown): boolean {
 /** Client -> server (host only): change some of the room settings. Values are checked against the allowed sets by the room. */
 export type SettingsMsg = Partial<RoomSettings>;
 
-const SETTINGS_KEYS = ['arenaId', 'game', 'durationSec', 'botDifficulty', 'friendlyFire'] as const;
+const SETTINGS_KEYS = [
+  'arenaId',
+  'game',
+  'durationSec',
+  'botDifficulty',
+  'friendlyFire',
+  'teamFormat',
+] as const;
 
 export function validateSettingsMsg(raw: unknown): SettingsMsg | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
@@ -566,6 +580,10 @@ export function validateSettingsMsg(raw: unknown): SettingsMsg | null {
   if ('friendlyFire' in o) {
     if (typeof o.friendlyFire !== 'boolean') return null;
     out.friendlyFire = o.friendlyFire;
+  }
+  if ('teamFormat' in o) {
+    if (o.teamFormat !== 'rumble' && o.teamFormat !== 'squad' && o.teamFormat !== 'junction') return null;
+    out.teamFormat = o.teamFormat;
   }
   return out;
 }
