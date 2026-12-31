@@ -74,8 +74,8 @@
      "result": "won",
      "seconds": 164,
      "livesUsed": 2,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 2,
+     "eliminations": 2,
      "stars": 1,
      "raids": []
     }
@@ -153,8 +153,8 @@
      "result": "won",
      "seconds": 400,
      "livesUsed": 1,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 1,
+     "eliminations": 1,
      "stars": 2,
      "raids": []
     }
@@ -232,8 +232,8 @@
      "result": "won",
      "seconds": 99,
      "livesUsed": 1,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 3,
+     "eliminations": 3,
      "stars": 3,
      "raids": []
     }
@@ -321,8 +321,8 @@
      "result": "lost",
      "seconds": 138,
      "livesUsed": 3,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 2,
+     "eliminations": 2,
      "stars": 0,
      "raids": []
     },
@@ -332,8 +332,8 @@
      "result": "lost",
      "seconds": 155,
      "livesUsed": 3,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 5,
+     "eliminations": 5,
      "stars": 0,
      "raids": []
     },
@@ -343,8 +343,8 @@
      "result": "won",
      "seconds": 192,
      "livesUsed": 1,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 3,
+     "eliminations": 3,
      "stars": 3,
      "raids": []
     }
@@ -422,8 +422,8 @@
      "result": "won",
      "seconds": 250,
      "livesUsed": 1,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 5,
+     "eliminations": 5,
      "stars": 3,
      "raids": []
     }
@@ -519,8 +519,8 @@
      "result": "lost",
      "seconds": 139,
      "livesUsed": 3,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 1,
+     "eliminations": 1,
      "stars": 0,
      "raids": []
     },
@@ -530,8 +530,8 @@
      "result": "won",
      "seconds": 159,
      "livesUsed": 2,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 4,
+     "eliminations": 4,
      "stars": 1,
      "raids": []
     }
@@ -599,8 +599,8 @@
      "result": "won",
      "seconds": 101,
      "livesUsed": 2,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 3,
+     "eliminations": 3,
      "stars": 1,
      "raids": []
     }

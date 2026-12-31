@@ -74,8 +74,8 @@
      "result": "won",
      "seconds": 78,
      "livesUsed": 0,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 1,
+     "eliminations": 1,
      "stars": 3,
      "raids": []
     }
@@ -153,8 +153,8 @@
      "result": "won",
      "seconds": 399,
      "livesUsed": 0,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 2,
+     "eliminations": 2,
      "stars": 2,
      "raids": []
     }
@@ -232,8 +232,8 @@
      "result": "won",
      "seconds": 177,
      "livesUsed": 0,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 5,
+     "eliminations": 5,
      "stars": 3,
      "raids": []
     }
@@ -321,8 +321,8 @@
      "result": "won",
      "seconds": 185,
      "livesUsed": 0,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 3,
+     "eliminations": 3,
      "stars": 3,
      "raids": []
     }
@@ -400,8 +400,8 @@
      "result": "won",
      "seconds": 303,
      "livesUsed": 0,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 5,
+     "eliminations": 5,
      "stars": 3,
      "raids": []
     }
@@ -479,8 +479,8 @@
      "result": "won",
      "seconds": 123,
      "livesUsed": 0,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 6,
+     "eliminations": 6,
      "stars": 3,
      "raids": []
     }
@@ -548,8 +548,8 @@
      "result": "won",
      "seconds": 67,
      "livesUsed": 0,
-     "blastEliminations": 0,
-     "eliminations": 0,
+     "blastEliminations": 3,
+     "eliminations": 3,
      "stars": 3,
      "raids": []
     }
