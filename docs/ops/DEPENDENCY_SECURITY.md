@@ -2,6 +2,8 @@
 
 Triggered by `npm ci` reporting **12 vulnerabilities (10 moderate, 2 critical)** in the root project. Method: `npm audit --json` in each of the three lockfiles (`/`, `server/`, `player-platform/`), then for each advisory: is the package in a **shipped artifact** (the static game page, the match-server container, the platform container) or only in development/test tooling; is it a **direct** or **transitive** dependency; is the vulnerable code path **reachable** in how this project uses it. `npm audit fix --force` was **not** used (it would have downgraded `@colyseus/ws-transport` to 0.17, a breaking change to the match server's network layer); no major-version upgrade was made.
 
+> **Update, 31 December 2026 (release candidate).** New advisories: `ws` 8.0.0 - 8.23.3 (**high**: memory exhaustion and a crash from hostile WebSocket frames). Unlike everything below, this one **is** in the match server's container and reachable from the internet, so it was a real exposure for a hosted beta. Updated in range to 8.23.4 in `server/` and `/`; `minimatch` (dev tooling) updated too. After: root 0, `player-platform/` 0, `server/` 7 (4 low, 3 moderate), all in Colyseus's unused authentication tree described below.
+
 ## Result
 
 | Lockfile | Before | After | Shipped to players/servers? |
