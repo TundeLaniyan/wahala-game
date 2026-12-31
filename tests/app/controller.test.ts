@@ -100,6 +100,33 @@ describe('MatchController', () => {
     expect(p.y).toBe(y - 1);
   });
 
+  // FC-6 (decision RC20): `advance(60)` drew 60 frames in one script call, and the queue froze the next match on slow runners
+  it('the debug advance can route every tick and draw only the last: same match, same events, one frame', () => {
+    const run = (drawLastOnly: boolean) => {
+      const { controller, renderer } = make();
+      controller.start(settings, 7);
+      controller.debugAdvance(220, drawLastOnly);
+      const drawn = renderer.frames;
+      controller.debugAdvance(1); // and the flag never sticks: the next tick is drawn
+      expect(renderer.frames).toBe(drawn + 1);
+      return { drawn, events: renderer.events, state: JSON.stringify(controller.state) };
+    };
+    const all = run(false);
+    const last = run(true);
+    expect(all.drawn).toBe(220);
+    expect(last.drawn).toBe(1);
+    expect(last.events.length).toBeGreaterThan(0);
+    expect(last.events).toEqual(all.events);
+    expect(last.state).toBe(all.state);
+  });
+
+  it('real play draws once per animation frame however late it is, so frames never queue up', () => {
+    const { controller, renderer } = make();
+    controller.start(settings, 1);
+    for (let i = 0; i < 20; i++) controller.frame(i * 2400); // a very slow device: 2.4 s between frames
+    expect(renderer.frames).toBe(20);
+  });
+
   it('pauses without advancing, and resumes', () => {
     const { controller } = make();
     controller.start(settings, 1);

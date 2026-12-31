@@ -1113,7 +1113,10 @@ function exposeDebugHandle(): void {
     stepTicks: (n: number) => {
       for (let i = 0; i < n; i++) controller?.stepOnce();
     },
-    /** Like stepTicks, but every tick's events reach the renderer, audio and HUD as in real play. */
-    advance: (n: number) => controller?.debugAdvance(n),
+    /**
+     * Like stepTicks, but every tick's events reach the renderer, audio and HUD as in real play. Draws every tick, or only
+     * the last one with `drawLastOnly` (needed for long runs, see `debugAdvance`).
+     */
+    advance: (n: number, drawLastOnly?: boolean) => controller?.debugAdvance(n, drawLastOnly),
   };
 }

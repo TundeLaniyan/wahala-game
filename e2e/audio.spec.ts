@@ -363,14 +363,14 @@ test.describe('the approved soundtrack in a real browser', () => {
             controller(): { frozen: boolean };
             getState(): { config: { match: { durationTicks: number } }; match: { playTicks: number } };
             stepTicks(n: number): void;
-            advance(n: number): void;
+            advance(n: number, drawLastOnly?: boolean): void;
           };
         }
       ).__WAHALA__;
       w.controller().frozen = true;
       const s = w.getState();
       w.stepTicks(s.config.match.durationTicks - 16 * 60 - s.match.playTicks);
-      w.advance(60);
+      w.advance(60, true); // the music hears every tick; drawing all 60 at once buried slow runners (FC-6)
     });
     const late = await musicState(page);
     expect(late.urgency).toBeGreaterThan(0.4);

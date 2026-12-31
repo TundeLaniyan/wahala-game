@@ -193,6 +193,8 @@ export class MatchController implements MissionHost {
   /** City Rumble: fast-forwarding to the result in slices (the page stays responsive). */
   private skipping = false;
   private skipFrames = 0;
+  /** `debugAdvance(n, true)`: this tick is routed everywhere but not drawn. */
+  private undrawn = false;
   private closingAnnounced = false;
   /** The last field-mission picture seen (checkpoint / leg notices, docs/CHECKPOINT_CLARITY.md). */
   private fieldMemory: FieldNoticeMemory | null = null;
@@ -843,11 +845,17 @@ export class MatchController implements MissionHost {
   /**
    * Debug / art review: advances `n` ticks and routes each tick's events exactly like real play
    * (renderer effects, audio, toasts), unlike `stepOnce`, which only runs the simulation.
+   *
+   * It draws a frame per tick inside ONE script call, where nothing waits for the graphics card (real play draws once per
+   * animation frame, so at most a frame is ever queued). On software WebGL 60 of them left up to minutes of queued work
+   * that froze whatever came next (FC-6, decision RC20): for more than a few ticks pass `drawLastOnly`.
    */
-  debugAdvance(n: number): void {
+  debugAdvance(n: number, drawLastOnly = false): void {
     for (let i = 0; i < n && this.state && this.state.match.phase !== 'ended'; i++) {
+      this.undrawn = drawLastOnly && i < n - 1;
       this.afterFrame(this.stepOnce(), performance.now(), 1 / 60);
     }
+    this.undrawn = false;
   }
 
   /** Advances exactly one simulation tick, with human and bot intents. */
@@ -1008,7 +1016,7 @@ export class MatchController implements MissionHost {
     const alpha = this.remote ? this.remoteAlpha : this.paused ? 0 : Math.min(1, this.accumulator / STEP_MS);
     this.entry.sync(state);
     // fast-forwarding: draw only now and then, so the frame's time goes into simulating
-    if (!this.skipping || this.skipFrames++ % SKIP_RENDER_EVERY === 0)
+    if (!this.undrawn && (!this.skipping || this.skipFrames++ % SKIP_RENDER_EVERY === 0))
       this.timers.time('render', () =>
         this.deps.renderer.render(state, alpha, dt, {
           localPlayerId: this.localId,

@@ -46,6 +46,7 @@ Labels: **TESTED** = complete and tested by machine. **AWAITING HUMANS** = compl
 - Hold the Junction placed teams by eliminations instead of zone points (RC9).
 - Friendly fire could follow a host from Team Deathmatch into Squad Skirmish, where its switch is hidden (RC8).
 - The match server's socket library had a known denial-of-service hole (RC19).
+- The intermittent "second match freezes" CI failure (FC-6) came from the test's own debug call, not the game (RC20).
 - Quick Match was stamped as paying XP by one branch and refused by another (RC4); private wins paid the wrong rate (RC5).
 
 ## 4. Release and rollback
@@ -60,7 +61,6 @@ Nothing here is public. The public site is built only from `claude/wahala-stitch
 
 ## 5. Known open points
 
-- `e2e/audio.spec.ts` (FC-6): on some CI runners one frame of the second match blocks the page for over two minutes. Not reproduced here (about 3 s) and never seen on a player's device, but not explained either; the next failure names the script (RC20).
 - A new arena's first frame blocks for a few seconds on slow graphics hardware while its shaders are built. The loading screen is up, but it freezes.
 - Boss fairness for a person is open: only Oshodi's boss winds up visibly before his close attack; the Ebute Metta boss's shove lands after 4 ticks (67 ms). Measured, not changed (`docs/CAMPAIGN_ACCEPTANCE_PLAN.md` section 5).
 - Story gaps left for the founder: the Landlord is not in the prologue although the story plan puts him there, and Bayo appears without an introduction.
