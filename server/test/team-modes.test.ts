@@ -72,6 +72,20 @@ describe('the team format of a room', () => {
     expect(l.botsToFill).toBe(30);
   });
 
+  it('brings the mode’s own clock, which the host may change and which leaves with the mode', () => {
+    const { l, add } = lobby();
+    add(1);
+    l.updateSettings('s0', { game: 'team', teamFormat: 'squad' });
+    expect(l.settings.durationSec).toBe(180);
+    l.updateSettings('s0', { teamFormat: 'junction' });
+    expect(l.settings.durationSec).toBe(240);
+    l.updateSettings('s0', { durationSec: 300 });
+    l.updateSettings('s0', { arenaId: 'rumbleOshodi' });
+    expect(l.settings.durationSec).toBe(300);
+    l.updateSettings('s0', { game: 'deathmatch' });
+    expect(l.settings.durationSec).toBe(300);
+  });
+
   it('never drops a person: a format too small for the room is refused, and a full one takes nobody else', () => {
     const { l, add } = lobby();
     add(9);

@@ -9,8 +9,8 @@ import { MATCH_END_BUDGET_MS, TestContext, create, joinById, matchOf, playRandom
 import type { TestPlayer } from './helpers';
 
 const cases = [
-  { teamFormat: 'squad' as const, fighters: 16, teams: 4 },
-  { teamFormat: 'junction' as const, fighters: 8, teams: 2 },
+  { teamFormat: 'squad' as const, fighters: 16, teams: 4, clock: 180 },
+  { teamFormat: 'junction' as const, fighters: 8, teams: 2, clock: 240 },
 ];
 
 // 20 s: long enough for a kill, so a match does not end 0-0 and go through the whole of Sudden Death
@@ -28,8 +28,13 @@ describe.each(['balanced', 'baseline'] as const)(
       guest.room.send(MSG.settings, { game: 'team', teamFormat: c.teamFormat });
       await until('a guest is refused', () => guest.notices.some((n) => n.code === 'not_host'));
       host.room.send(MSG.settings, { game: 'team', teamFormat: c.teamFormat });
+      // the mode brings its own clock; the host shortens it here so the test can play two whole matches
+      await until('the mode clock', () => host.lobby?.settings.durationSec === c.clock);
+      host.room.send(MSG.settings, { durationSec: 20 });
       await until('everybody sees the mode', () =>
-        all.every((p) => p.lobby?.settings.teamFormat === c.teamFormat),
+        all.every(
+          (p) => p.lobby?.settings.teamFormat === c.teamFormat && p.lobby.settings.durationSec === 20,
+        ),
       );
       expect(guest.lobby!.botsToFill).toBe(c.fighters - 2);
 

@@ -623,6 +623,10 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* the chip has the top right corner: the minimap column starts under it */
+:root:has(.ro-chip) .rumble-right {
+  top: calc(max(6px, env(safe-area-inset-top)) + 32px);
+}
 .ro-chip i {
   width: 8px;
   height: 8px;

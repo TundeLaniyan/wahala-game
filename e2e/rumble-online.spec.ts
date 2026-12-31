@@ -255,6 +255,51 @@ test('two real browsers: room by invite code, a 32-fighter match with bots, touc
   }
 });
 
+test('Squad Skirmish online: the host picks it, both phones play 16 fighters in four squads and see the same results', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(900_000);
+  const code = await createRoom(page, 'Host Ada');
+  const ctxB = await newPhone(browser);
+  const guest = await ctxB.newPage();
+  try {
+    await joinRoom(guest, code, 'Guest Tunde');
+    await expect(page.getByTestId('ro-member')).toHaveCount(2, { timeout: 30_000 });
+    await page.getByTestId('ro-mode-squad').click();
+    await expect(page.getByTestId('ro-mode-fighters')).toContainText('16');
+    await expect(guest.getByTestId('ro-set-mode')).toHaveText('Squad Skirmish', { timeout: 15_000 });
+    await shot(guest, '8-squad-room-guest-832x384');
+    await page.getByTestId('ro-ready').click();
+    await guest.getByTestId('ro-ready').click();
+    await expect(page.getByTestId('ro-start')).toBeEnabled({ timeout: 30_000 });
+    await page.getByTestId('ro-start').click();
+    await Promise.all([inMatch(page), inMatch(guest)]);
+    for (const p of [page, guest]) {
+      const s = await p.evaluate(() => {
+        const g = (window as any).__WAHALA__.getState();
+        return [g.settings.teamFormat, g.settings.combatProfile, g.players.length];
+      });
+      expect(s).toEqual(['squad', 'lockout20', 16]);
+      await expect(p.getByTestId('team-scores')).toHaveAttribute('data-teams', '4');
+    }
+    await shot(guest, '9-squad-match-guest-832x384');
+    await Promise.all(
+      [page, guest].map((p) => expect(p.getByTestId('ro-results')).toBeVisible({ timeout: 420_000 })),
+    );
+    await shot(guest, '10-squad-results-guest-832x384');
+    const rowsOf = async (p: Page) =>
+      (await p.getByTestId('ro-result-row').allInnerTexts()).map((t) =>
+        t.replace(/\s+/g, ' ').replace(/ YOU\b/, ''),
+      );
+    const [ra, rb] = await Promise.all([rowsOf(page), rowsOf(guest)]);
+    expect(ra).toHaveLength(16);
+    expect(ra).toEqual(rb);
+  } finally {
+    await ctxB.close();
+  }
+});
+
 test('the server is unreachable: a plain message, no endless spinner, the offline game still works', async ({
   page,
 }) => {

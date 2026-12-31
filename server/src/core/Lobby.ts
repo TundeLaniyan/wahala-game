@@ -17,7 +17,7 @@ import type {
   LobbyPhase,
   RoomSettings,
 } from '../../../src/net/protocol';
-import { normalizeSettings } from './options';
+import { DEFAULT_DURATION_SEC, normalizeSettings } from './options';
 import type { SeatSpec } from './RumbleMatch';
 
 export interface LobbyConfig {
@@ -129,6 +129,10 @@ export interface LobbyTick {
 /** Fighters a match with these settings has: the format's own number, else the full room. */
 const seatsOf = (s: RoomSettings, full: number): number =>
   (s.game === 'team' && s.teamFormat ? TEAM_FORMATS[s.teamFormat].fighters : 0) || full;
+
+/** The match length a team mode is designed for, or null for every other match. */
+const formatClock = (s: RoomSettings): number | null =>
+  s.game === 'team' && s.teamFormat ? TEAM_FORMATS[s.teamFormat].durationSec : null;
 
 export class Lobby {
   phase: LobbyPhase = 'lobby';
@@ -324,6 +328,10 @@ export class Lobby {
       );
     if (this.phase !== 'lobby') return no('bad_phase', 'settings can only change in the lobby');
     const next = normalizeSettings({ ...this.settings, ...patch });
+    // a team mode brings its own clock (and leaving it takes that clock away); the host may still pick a length afterwards
+    const clock = formatClock(next);
+    if (patch.durationSec === undefined && clock !== formatClock(this.settings))
+      next.durationSec = clock ?? DEFAULT_DURATION_SEC;
     const seats = seatsOf(next, this.cfg.seats);
     // nobody is ever dropped by a settings change: the host picks a mode the people in the room fit into
     if (this.list.length > seats)
