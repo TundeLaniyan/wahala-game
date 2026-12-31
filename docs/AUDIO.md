@@ -164,7 +164,8 @@ not touched). From 30 s remaining an urgency value eases from 0 to 1 (smoothstep
 
 ## Adding the founder's audio later
 
-**Music**: see "Music" above. Manifest entries (`version: 2`) look like
+**Music**: see "Music" above. The tracks and each arena's playlist are in `public/audio/music/manifest.json`, which
+`npm run audio:release-wiring` writes; never edit it by hand. Its entries (`version: 2`) look like
 
 ```json
 { "id": "dist_lekki_a", "title": "...", "artist": "...", "source": "...", "licence": "...",
@@ -173,8 +174,8 @@ not touched). From 30 s remaining an urgency value eases from 0 to 1 (smoothstep
 
 Ids and file names must match `[A-Za-z0-9_-]+` (`.mp3`, `.ogg` or `.m4a`); entries without a licence are ignored. An
 optional `gain` (0..2) trims a track's loudness. The old fixed slots (`menu_loop`, `match_loop`, `match_tension`,
-music-file stings) are gone; the short result stingers are the synthesised `win_sting` / `lose_sting` / `draw_sting`
-effects.
+music-file stings) are gone; the win and loss stingers are the songs' own (`lnds_victory`, `lnds_defeat`), with the
+synthesised `win_sting` / `lose_sting` as their fallback; `draw_sting` is always synthesised.
 
 **Voices**: see "Voice lines" below (adding a batch is one command, no code change).
 
