@@ -114,6 +114,11 @@ export interface MatchDescriptor {
   settings: Partial<MatchSettings> & { game: GameKind };
   /** One entry per seat, in seat order. Bots are labelled (`isBot`) and named as bots. */
   players: PlayerSetup[];
+  /**
+   * Seat -> outfit look id, only for players whose signed ticket says they own it. Purely cosmetic: never in the simulation or the
+   * hash. Optional: absent when nobody wears one, and on older servers.
+   */
+  looks?: Record<number, string>;
   /** Server ticks per frames message. */
   sendEvery: number;
   /** A canonical hash of the public state is attached every this many ticks. */

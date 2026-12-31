@@ -100,6 +100,8 @@ export interface Verified {
   name: string;
   restricted: boolean;
   party: string | null;
+  /** The outfit look the player owns and wears, and the only fighter it belongs to. */
+  look?: { id: string; fighter: string };
 }
 
 export type TicketRefusal = 'invalid' | 'wrong_room' | 'replayed' | 'unavailable';
@@ -183,7 +185,13 @@ export class PlatformLink {
     this.stats.ticketsAccepted++;
     return {
       ok: true,
-      who: { sub: claims.sub, name: claims.name, restricted: claims.restricted, party: claims.party },
+      who: {
+        sub: claims.sub,
+        name: claims.name,
+        restricted: claims.restricted,
+        party: claims.party,
+        ...(claims.look && { look: { id: claims.look, fighter: claims.char } }),
+      },
     };
   }
 

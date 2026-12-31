@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { defaultBook } from '../src/app/loadouts';
+import { toWire } from '../src/online/platform/loadoutSync';
 import { createGame } from '../src/sim';
 
 vi.mock('../src/app/session', () => ({
@@ -30,7 +32,7 @@ const walk = (dir: string): string[] => {
 };
 
 describe('experimental generators never reach online play', () => {
-  it('no online, network or server source mentions the arsenal or the loadout book', () => {
+  it('no online, network or server source mentions the arsenal, and only the account sync reads the loadout book', () => {
     const files = [
       ...walk(join(ROOT, 'src/net')),
       ...walk(join(ROOT, 'src/online')),
@@ -38,10 +40,26 @@ describe('experimental generators never reach online play', () => {
       join(ROOT, 'src/app/remoteMatch.ts'),
     ];
     expect(files.length).toBeGreaterThan(5);
-    const hits = files.filter((f) =>
-      /arsenal|setSeatArsenal|wahala\.loadouts|loadoutActions|app\/loadouts/i.test(readFileSync(f, 'utf8')),
-    );
-    expect(hits).toEqual([]);
+    const mentions = (rule: RegExp) =>
+      files.filter((f) => rule.test(readFileSync(f, 'utf8'))).map((f) => f.replace(`${ROOT}/`, ''));
+    expect(mentions(/arsenal|setSeatArsenal/i)).toEqual([]);
+    // the account copy of the loadouts is the one reader of the local book (next test: no generator choice leaves the device)
+    expect(mentions(/wahala\.loadouts|loadoutActions|app\/loadouts/i)).toEqual([
+      'src/online/platform/loadoutSync.ts',
+    ]);
+  });
+
+  it('a loadout saved to the account never carries an experimental generator', () => {
+    const book = defaultBook();
+    book.slots.forEach((slot, i) => (slot.generator = i % 2 ? 'quickFuse' : 'wideArea'));
+    const wire = toWire(book, [], 0);
+    expect(wire.slots.map((slot) => slot.generator)).toEqual([
+      'standard',
+      'standard',
+      'standard',
+      'standard',
+    ]);
+    expect(JSON.stringify(wire)).not.toMatch(/quickFuse|wideArea/);
   });
 
   it('the only writer of Player.arsenal is setSeatArsenal, and it is called only by the app, the AI test harness and tests', () => {

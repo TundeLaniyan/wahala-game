@@ -94,6 +94,10 @@ export class NetMatchDriver implements RemoteMatchDriver {
     return this.replica?.state ?? null;
   }
 
+  looks(): Readonly<Record<number, string>> {
+    return this.replica?.descriptor.looks ?? {};
+  }
+
   /**
    * The overlay protocol (decision ON4): (a) revert the local player to its saved authoritative values, (b) play the
    * server's frames (patches and hash checks see only authoritative data), (c) save the new authoritative values and draw

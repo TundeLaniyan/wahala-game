@@ -42,6 +42,8 @@ export interface AudioPort {
 
 export interface RendererPort {
   loadGame(state: GameState): void;
+  /** Online only: the outfit look the server vouches for on each seat. Optional so test ports need not implement it. */
+  setSeatLooks?(looks: Readonly<Record<number, string>>): void;
   handleEvents(events: readonly SimEvent[], state: GameState): void;
   render(state: GameState, alpha: number, dt: number, info: FrameInfo): void;
   pickEntry(clientX: number, clientY: number): EntryPick | null;

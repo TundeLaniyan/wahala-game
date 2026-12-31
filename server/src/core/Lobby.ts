@@ -49,6 +49,8 @@ export interface LobbyMember {
    * name above is then the platform nickname, not anything the client typed.
    */
   accountId: string | null;
+  /** The outfit look the ticket says this player owns and wears with this fighter, or null. */
+  look: string | null;
   /** From the ticket: a minor / unspecified age band (no unrestricted text or voice; presets only anyway). */
   restricted: boolean;
 }
@@ -208,7 +210,13 @@ export class Lobby {
 
   join(
     sessionId: string,
-    who: { name: string; characterId: CharacterId; accountId?: string | null; restricted?: boolean },
+    who: {
+      name: string;
+      characterId: CharacterId;
+      accountId?: string | null;
+      look?: string | null;
+      restricted?: boolean;
+    },
   ): LobbyResult {
     if (this.find(sessionId)) return no('already_joined', 'already in this room');
     // one seat per platform player: a second ticket for the same account (another tab) cannot take a second seat
@@ -230,6 +238,7 @@ export class Lobby {
       botControlled: false,
       seat: null,
       accountId: who.accountId ?? null,
+      look: who.look ?? null,
       restricted: who.restricted ?? false,
     });
     if (this.phase === 'lobby') {
@@ -398,7 +407,7 @@ export class Lobby {
     this.countdownEndsAt = null;
     const seats: SeatSpec[] = this.list.map((m, seat) => {
       m.seat = seat;
-      return { name: m.name, characterId: m.characterId, kind: 'human' };
+      return { name: m.name, characterId: m.characterId, kind: 'human', ...(m.look && { look: m.look }) };
     });
     const difficulty = this.settings.botDifficulty as Difficulty;
     for (let b = 0; seats.length < this.seatCount; b++) {

@@ -49,6 +49,8 @@ export interface SeatSpec {
   name: string;
   characterId: CharacterId;
   kind: 'human' | 'bot';
+  /** The outfit look from the player's verified ticket (cosmetic, passed on to the clients' renderers only). */
+  look?: string;
   /** Bot level (bots only). */
   difficulty?: Difficulty;
   team?: number;
@@ -253,6 +255,7 @@ export class RumbleMatch {
     }));
     this.statSnap = new Int32Array(opts.seats.length * 3);
     this.mirror = canonicalClone(publicState(this.state));
+    const looks = opts.seats.flatMap((s, seat) => (s.look ? [[seat, s.look] as const] : []));
     this.descriptor = {
       protocol: NET_PROTOCOL,
       matchId: opts.matchId,
@@ -260,6 +263,7 @@ export class RumbleMatch {
       // what createGame actually used (it may normalise the mode), so a client rebuilds the identical config
       settings: { ...this.state.settings, game: opts.game },
       players: players.map((p, i) => ({ ...p, team: this.state.players[i]!.team })),
+      ...(looks.length > 0 && { looks: Object.fromEntries(looks) }),
       sendEvery: this.sendEvery,
       hashEvery: this.hashEvery,
     };

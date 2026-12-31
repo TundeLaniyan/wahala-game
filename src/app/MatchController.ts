@@ -346,6 +346,7 @@ export class MatchController implements MissionHost {
     this.entry.sync(state);
     this.deps.input.clear();
     this.blocked.reset();
+    this.deps.renderer.setSeatLooks?.(driver.looks?.() ?? {});
     this.deps.renderer.loadGame(state);
     this.deps.input.setCardinalOnly?.(false);
     this.audio.startMusic(state.arenaId);
@@ -371,6 +372,7 @@ export class MatchController implements MissionHost {
     const exit = this.remoteExit;
     this.remoteExit = null;
     driver.dispose();
+    this.deps.renderer.setSeatLooks?.({}); // offline seats wear no one else's outfit
     patch({ online: false });
     if (callExit) exit?.();
     this.localId = LOCAL_ID;

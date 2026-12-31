@@ -170,6 +170,29 @@ describe('signed tickets', () => {
     await host.leave();
   });
 
+  it('everybody sees an owned outfit on its own fighter only; a typed one, or one for another fighter, is not worn', async () => {
+    const look = 'skin_baller_night_court';
+    const host = await create(server, 'x', {
+      private: true,
+      game: 'deathmatch',
+      durationSec: 5,
+      characterId: 'streetBaller',
+      ticket: await ticket(A, 'Ada', '*', { look }),
+    });
+    const code = host.room.roomId;
+    const other = await joinById(server, code, 'x', {
+      characterId: 'lekkiBoy',
+      ticket: await ticket(B, 'Bayo', code, { look }),
+    });
+    const guest = await joinById(server, code, 'Gus', { characterId: 'streetBaller', look });
+    await until('three', () => host.lobby?.members.length === 3);
+    host.room.send(MSG.start);
+    await until('match', () => host.replica !== null && other.replica !== null && guest.replica !== null);
+    for (const p of [host, other, guest]) expect(p.replica!.descriptor.looks).toEqual({ [host.seat!]: look });
+    expect(JSON.stringify(host.replica!.descriptor.players)).not.toContain(look); // never in the simulation
+    await Promise.all([host, other, guest].map((p) => p.leave()));
+  });
+
   it('refuses forged, expired, wrong-room, wrong-audience, replayed and wrongly scoped tickets', async () => {
     const host = await create(server, 'Ada', { private: true, durationSec: 10 });
     const code = host.room.roomId;

@@ -407,6 +407,7 @@ export class RumbleRoom extends Room {
       name,
       characterId: parsed.value.characterId,
       accountId: acct?.sub ?? null,
+      look: acct?.look?.fighter === parsed.value.characterId ? acct.look.id : null,
       restricted: acct?.restricted ?? false,
     });
     if (!joined.ok) {
