@@ -10,6 +10,8 @@ export const VERDICTS = ['PASS', 'WARNING', 'FAIL', 'INCOMPLETE'];
 /** The capacity ladder, in the order the founder climbs it. */
 export const LADDER = ['connectivity', 'gameplay', 'stability', 'performance', 'capacity'];
 export const REPORT_SCHEMA = 1;
+/** The founder's words for "did this capacity pass with real people?". The verdict keeps its own four codes. */
+export const CAPACITY_RESULTS = ['PASS', 'FAIL', 'INCONCLUSIVE', 'NOT TESTED'];
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -62,6 +64,8 @@ export function summariseServer(window, th) {
     samples: playing.length,
     cpuPercent: stat(playing.map((s) => s.cpu)),
     rssMb: stat(playing.map((s) => s.rssMb)),
+    stepP50Ms: stat(playing.map((s) => s.stepP50)),
+    stepP95Ms: stat(playing.map((s) => s.stepP95)),
     stepP99Ms: stat(playing.map((s) => s.stepP99)),
     latenessP99Ms: stat(playing.map((s) => s.latenessP99)),
     loopP99Ms: stat(playing.map((s) => s.loopP99)),
@@ -135,6 +139,64 @@ export function summariseTraffic(window) {
   };
 }
 
+/**
+ * PASS only for a clean PASS with real people. Simulated clients test no human capacity; fewer real humans than the target, an
+ * unfinished match or warnings are INCONCLUSIVE; FAIL is a broken limit with all the intended people there.
+ */
+export function capacityResultOf({ evidence, verdict, targetHumans, humansAtStart, peakHumans }) {
+  if (evidence !== 'real') return 'NOT TESTED';
+  if (!(humansAtStart >= targetHumans && peakHumans >= targetHumans)) return 'INCONCLUSIVE';
+  return verdict === 'PASS' ? 'PASS' : verdict === 'FAIL' ? 'FAIL' : 'INCONCLUSIVE';
+}
+
+const REDACTED = '[removed]';
+
+/**
+ * A player's comment is free text: it must not carry a way in or an address into a saved report. `secrets` are the exact values the
+ * Control Centre knows (room code, invite codes, private-link tokens, addresses); the patterns catch the rest of the same kinds.
+ */
+export function redactText(text, secrets = []) {
+  let out = String(text);
+  for (const secret of secrets) {
+    if (typeof secret !== 'string' || secret.length < 4) continue;
+    out = out.replace(new RegExp(secret.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), REDACTED);
+  }
+  return out
+    .replace(/\b(?:https?|wss?):\/\/\S+|\S*(?:__enter|#join=|[?&]k=)\S*/gi, REDACTED)
+    .replace(/[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+/g, REDACTED)
+    .replace(/\bwb-[A-Za-z0-9_-]{6,}/gi, REDACTED)
+    .replace(/\b(?=[A-Za-z0-9_-]*[0-9])[A-Za-z0-9_-]{20,}\b/g, REDACTED);
+}
+
+/**
+ * The players' optional feedback as the report keeps it: `P<n>` (the member's number in this session, never a name or account) and
+ * the answers, comments redacted. It is not an input of the verdict.
+ */
+export function summariseFeedback(entries, secrets = []) {
+  const list = (Array.isArray(entries) ? entries : [])
+    .map((f) => ({
+      player: `P${String(f.member).replace(/\D/g, '') || '?'}`,
+      rating: f.rating,
+      smooth: f.smooth,
+      controlsOk: f.controlsOk === true,
+      comment: redactText(f.comment ?? '', secrets),
+    }))
+    .sort((a, b) => Number(a.player.slice(1)) - Number(b.player.slice(1)));
+  const count = (fn) => list.filter(fn).length;
+  const avg = mean(list.map((f) => f.rating));
+  return {
+    count: list.length,
+    averageRating: avg === null ? null : r1(avg),
+    smooth: {
+      yes: count((f) => f.smooth === 'yes'),
+      someLag: count((f) => f.smooth === 'some_lag'),
+      lotOfLag: count((f) => f.smooth === 'lot_of_lag'),
+    },
+    controlsOk: { yes: count((f) => f.controlsOk), no: count((f) => !f.controlsOk) },
+    entries: list,
+  };
+}
+
 /** Client telemetry of the members (already summarised by the match server). Opt-in: absence is "not measured", never zero. */
 export function summariseClients(members, humansAtStart, evidence = 'real') {
   const rep = members.filter((m) => m.telemetry);
@@ -167,6 +229,10 @@ export function summariseClients(members, humansAtStart, evidence = 'real') {
       worst: frames ? max(t.map((x) => x.loadMs)) : null,
     },
     errors: t.reduce((s, x) => s + (x.errors ?? 0), 0),
+    stalls: {
+      count: frames ? t.reduce((s, x) => s + (x.stalls ?? 0), 0) : null,
+      worstMs: frames ? max(t.map((x) => x.stallMaxMs)) : null,
+    },
     devices: count('device'),
     browsers: count('browser'),
   };
@@ -477,6 +543,13 @@ export function buildReport(input, thresholds) {
   );
   const docker = summariseDocker(input.docker ?? []);
   const rec = recommend({ verdict: j.verdict, preset: session.preset, evidence, history: input.history });
+  const capacityResult = capacityResultOf({
+    evidence,
+    verdict: j.verdict,
+    targetHumans: match.targetHumans,
+    humansAtStart: match.humansAtStart,
+    peakHumans: match.peakConnectedHumans,
+  });
   return {
     schema: REPORT_SCHEMA,
     id,
@@ -485,6 +558,7 @@ export function buildReport(input, thresholds) {
     evidence,
     realHumanAcceptance: evidence === 'real' && j.verdict === 'PASS',
     verdict: j.verdict,
+    capacityResult,
     measured: j.measured,
     reasons: j.reasons,
     build: input.build ?? { commit: null, version: null },
@@ -516,6 +590,8 @@ export function buildReport(input, thresholds) {
       arenaWasRandom: match.arenaWasRandom,
       configuredDurationSec: match.durationSec,
       difficulty: match.difficulty,
+      friendlyFire: match.friendlyFire === true,
+      outcome: match.outcome ?? null,
       completed: match.completed,
       resultRows: match.resultRows,
       returnedToLobby: match.returnedToLobby,
@@ -540,6 +616,7 @@ export function buildReport(input, thresholds) {
       edgeServerErrors: input.edge?.serverErrors ?? null,
       edgeRefused: input.edge?.refused ?? null,
     },
+    feedback: summariseFeedback(match.feedback, input.secrets),
     harness: harness ?? null,
     unavailable,
     knownLimitations: limitations,
@@ -565,6 +642,40 @@ function summariseDocker(rows) {
 
 const n = (v, unit = '') => (isNum(v) ? `${v}${unit}` : 'not available');
 
+/** Untrusted text as a Markdown code span: nothing inside it is read as Markdown or HTML. */
+const mdText = (text) => {
+  const t = String(text).replace(/[\r\n]+/g, ' ');
+  const longest = Math.max(0, ...(t.match(/`+/g) ?? []).map((x) => x.length));
+  const fence = '`'.repeat(longest + 1);
+  const pad = longest ? ' ' : '';
+  return `${fence}${pad}${t}${pad}${fence}`;
+};
+
+export function outcomeText(o) {
+  if (!o) return 'not available';
+  if (o.draw) return 'draw';
+  if (o.winnerKind === 'team') return `team ${o.winnerTeam + 1} won`;
+  return o.winnerKind === 'human' ? 'a human player won' : o.winnerKind === 'bot' ? 'a bot won' : 'no winner';
+}
+
+export function renderFeedbackMarkdown(f) {
+  const L = ['## Player feedback (optional; it does not change the verdict)'];
+  if (!f || !f.count) {
+    L.push('- No player sent feedback.');
+    return L;
+  }
+  L.push(
+    `- ${f.count} response(s); average overall ${n(f.averageRating)} of 5`,
+    `- Felt smooth: yes ${f.smooth.yes}, some lag ${f.smooth.someLag}, a lot of lag ${f.smooth.lotOfLag}`,
+    `- Controls OK: yes ${f.controlsOk.yes}, no ${f.controlsOk.no}`,
+  );
+  for (const e of f.entries)
+    L.push(
+      `- ${e.player}: ${e.rating}/5, ${e.smooth.replace(/_/g, ' ')}, controls ${e.controlsOk ? 'ok' : 'not ok'}${e.comment ? `: ${mdText(e.comment)}` : ''}`,
+    );
+  return L;
+}
+
 export function renderMarkdown(r) {
   const L = [];
   L.push(`# ${r.capacity.label}: ${r.verdict}${r.evidence === 'simulated' ? ' (SIMULATED)' : ''}`);
@@ -574,6 +685,9 @@ export function renderMarkdown(r) {
       `> The measurements alone say **${r.measured}** (see the reasons), but fewer humans than the target took part, so this capacity was not tested.`,
     );
   L.push('');
+  L.push(
+    `- Human capacity result: **${r.capacityResult}** (PASS only for a clean run with all ${r.capacity.targetHumans} real people)`,
+  );
   L.push(`- Test id: \`${r.id}\`${r.final ? '' : ' (provisional: not final)'}`);
   L.push(`- Date: ${r.match.startedAt} · match ${r.match.n} · ${r.match.wallSeconds ?? '?'} s of play`);
   L.push(
@@ -597,6 +711,8 @@ export function renderMarkdown(r) {
     `- Mode ${r.match.mode}, stage ${r.match.arena}${r.match.arenaWasRandom ? ' (drawn at random)' : ''}, ${r.match.configuredDurationSec} s, bots ${r.match.difficulty}`,
   );
   L.push('');
+  L.push(`- Outcome: ${outcomeText(r.match.outcome)}; friendly fire ${r.match.friendlyFire ? 'on' : 'off'}`);
+  L.push('');
   L.push('## Why this verdict');
   if (!r.reasons.length)
     L.push(
@@ -612,6 +728,9 @@ export function renderMarkdown(r) {
   L.push(`- Memory: mean ${n(s.rssMb.mean, ' MB')}, max ${n(s.rssMb.max, ' MB')}`);
   L.push(
     `- Tick rate (target 60 Hz): mean ${n(s.tick.meanHz, ' Hz')}, lowest ${n(s.tick.minHz, ' Hz')}; dropped ticks ${n(s.tick.droppedTicks)}; longest stretch below ${r.thresholds.server.tickHzWarn} Hz: ${s.tick.longestBelowWarnSec} s`,
+  );
+  L.push(
+    `- Simulation step (tick) time: p50 mean ${n(s.stepP50Ms?.mean, ' ms')}, p95 max ${n(s.stepP95Ms?.max, ' ms')}, p99 max ${n(s.stepP99Ms.max, ' ms')}`,
   );
   L.push(
     `- Simulation step p99: max ${n(s.stepP99Ms.max, ' ms')} (budget 16.7 ms) · timer lateness p99 max ${n(s.latenessP99Ms.max, ' ms')} · event-loop p99 max ${n(s.loopP99Ms.max, ' ms')}`,
@@ -641,6 +760,9 @@ export function renderMarkdown(r) {
     L.push(
       `- Devices (${r.clients.reporting} of ${r.clients.of} reporting): average frame rate ${n(r.clients.fps.mean, ' fps')}, lowest device ${n(r.clients.fps.worstMean, ' fps')}; page errors ${r.clients.errors}; load time worst ${n(r.clients.loadMs.worst, ' ms')}; ${JSON.stringify(r.clients.devices)} ${JSON.stringify(r.clients.browsers)}`,
     );
+    L.push(
+      `- Main-thread stalls (frames of 100 ms or more): ${n(r.clients.stalls?.count)}, longest ${n(r.clients.stalls?.worstMs, ' ms')}`,
+    );
   } else L.push('- Round trip, jitter, frame rate: not available (no player shared performance details).');
   L.push('');
   L.push('## Completion');
@@ -654,6 +776,8 @@ export function renderMarkdown(r) {
     L.push(
       `- Harness: ${r.harness.clients ?? '?'} simulated clients, joined ${r.harness.joined ?? '?'}, results identical ${r.harness.resultsIdentical}`,
     );
+  L.push('');
+  L.push(...renderFeedbackMarkdown(r.feedback));
   L.push('');
   L.push('## Known limitations');
   for (const x of r.knownLimitations) L.push(`- ${x}`);
@@ -672,6 +796,7 @@ export const CSV_COLUMNS = [
   'date',
   'evidence',
   'verdict',
+  'capacityResult',
   'final',
   'preset',
   'targetHumans',
@@ -697,12 +822,18 @@ export const CSV_COLUMNS = [
   'completed',
   'returnedToLobby',
   'commit',
+  'version',
+  'winner',
+  'feedbackCount',
+  'feedbackAvgRating',
+  'feedbackComments',
 ];
 
 const csvCell = (v) => {
   if (v === null || v === undefined) return '';
-  const s = String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  // a spreadsheet runs text that starts like a formula (players write the comments): a leading apostrophe keeps it text
+  const s = typeof v === 'string' && /^\s*[=+\-@|]|^[\t\r]/.test(v) ? `'${v}` : String(v);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 /** The one row a report contributes to the comparison table (also the summary the panel lists). */
@@ -712,6 +843,15 @@ export function summaryRow(r) {
     date: r.match.startedAt,
     evidence: r.evidence,
     verdict: r.verdict,
+    capacityResult:
+      r.capacityResult ??
+      capacityResultOf({
+        evidence: r.evidence,
+        verdict: r.verdict,
+        targetHumans: r.capacity.targetHumans,
+        humansAtStart: r.actual.humansAtStart,
+        peakHumans: r.actual.peakSimultaneousHumans,
+      }),
     final: r.final,
     preset: r.capacity.preset,
     label: r.capacity.label,
@@ -738,6 +878,14 @@ export function summaryRow(r) {
     completed: r.match.completed,
     returnedToLobby: r.match.returnedToLobby,
     commit: r.build.commit,
+    version: r.build.version,
+    winner: r.match.outcome ? outcomeText(r.match.outcome) : null,
+    feedbackCount: r.feedback?.count ?? 0,
+    feedbackAvgRating: r.feedback?.averageRating ?? null,
+    feedbackComments: (r.feedback?.entries ?? [])
+      .filter((e) => e.comment)
+      .map((e) => `${e.player}: ${e.comment}`)
+      .join(' | '),
   };
 }
 
@@ -762,3 +910,39 @@ export function testId(startedAtIso, preset, n) {
 }
 export const isTestId = (s) =>
   typeof s === 'string' && /^[0-9]{8}-[0-9]{6}-[a-z0-9]{1,24}-m[0-9]{1,4}$/.test(s);
+
+/** Per preset of the ladder, the capacity result of its latest test with real people; NOT TESTED when there is none. */
+export function capacityByPreset(rows) {
+  const out = Object.fromEntries(LADDER.map((p) => [p, 'NOT TESTED']));
+  const real = rows
+    .filter((h) => h.evidence === 'real' && LADDER.includes(h.preset))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  for (const h of real) out[h.preset] = h.capacityResult ?? 'NOT TESTED';
+  return out;
+}
+
+export const RETENTION_DEFAULT = { days: 90, keepNewest: 20 };
+
+/** `{ days, keepNewest }` from the founder's file: whole numbers only; never fewer than the newest 20 reports are kept. */
+export function retentionSettings(raw) {
+  const int = (v, lo, d) => (Number.isInteger(v) && v >= lo ? v : d);
+  return {
+    days: int(raw?.days, 1, RETENTION_DEFAULT.days),
+    keepNewest: Math.max(RETENTION_DEFAULT.keepNewest, int(raw?.keepNewest, 0, RETENTION_DEFAULT.keepNewest)),
+  };
+}
+
+/** The start time written into a test id, epoch ms. */
+const idTime = (id) =>
+  Date.parse(id.replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d).*$/, '$1-$2-$3T$4:$5:$6Z'));
+
+/** Which of these folder names are old enough to delete. Anything that is not a test id is never touched. */
+export function prunableTests(names, now, settings = RETENTION_DEFAULT) {
+  const limit = now - settings.days * 86_400_000;
+  return names
+    .filter(isTestId)
+    .sort()
+    .reverse()
+    .slice(settings.keepNewest)
+    .filter((id) => idTime(id) < limit);
+}
