@@ -11,7 +11,7 @@ Repository: `TundeLaniyan/wahala-game` (public).
 | Verified code commit | `bea586fc3ed6c7d509fa9c8740e577268a91865d`. Later commits change only documentation (`docs/`, `CLAUDE.md`) |
 | Pull request | [#4](https://github.com/TundeLaniyan/wahala-game/pull/4): draft, open, **not merged** |
 | Publishing branch | `claude/wahala-stitch-uiux-v1` at `10d0b263` (an ancestor of the candidate, so the merge adds no other change) |
-| Live site | https://tundelaniyan.github.io/wahala-game/ = `gh-pages` `c3d5e3e3`, built from `d164e456`. It still has the old soundtrack |
+| Live site | https://tundelaniyan.github.io/wahala-game/ = `gh-pages` `2bf40289`, built from `3a8eb468`: **the release candidate, published 31 December 2026** by hand. The previous site is `c3d5e3e3` |
 | Hosted multiplayer | code complete and rehearsed; **not deployed anywhere** |
 
 Check that the code is still the verified code (this must print nothing):
@@ -22,7 +22,8 @@ git diff --stat bea586fc origin/claude/modest-gates-2s0rqu -- . ':!docs' ':!CLAU
 
 If it prints anything, the evidence in section 6 does not cover it: verify again before deploying.
 
-**Two approvals belong to the founder and have not been given:** releasing to the public site, and spending money on hosting.
+**Approvals:** the public offline release was approved and published on 31 December 2026 without merging PR #4, so do not push to the
+publishing branch without `[skip ci]`: its CI would put the older game back. Spending money on hosting is **not** approved yet.
 
 ## 1. GitHub Actions: policy and triggers
 
@@ -140,15 +141,19 @@ git -C ../pages push origin HEAD:gh-pages
 
 ### Rollback
 
+Published 31 December 2026 (founder approval): `gh-pages` `2bf40289`, built from `3a8eb468`, without merging PR #4. The
+previous site is its parent commit, `c3d5e3e372b78903c541902b9cbe150e57022b3d`. The tag `pages-before-rc` is **not on
+GitHub** (the cloud session's proxy refused the tag push with a 403), so the commands use the commit itself.
+
 ```bash
-git fetch origin --tags gh-pages
+git fetch origin gh-pages
 test -d ../pages || git worktree add --detach ../pages origin/gh-pages
 git -C ../pages checkout --detach origin/gh-pages
-git -C ../pages rm -rqf . && git -C ../pages checkout pages-before-rc -- .
+git -C ../pages rm -rqf . && git -C ../pages checkout c3d5e3e372b78903c541902b9cbe150e57022b3d -- .
 git -C ../pages commit -qm "Roll back to the previous site" && git -C ../pages push origin HEAD:gh-pages
 ```
 
-Then, so the branch matches the site again, revert the merge on the publishing branch
+If PR #4 has been merged by then, also revert the merge on the publishing branch
 (`git revert -m 1 <merge commit>`), add `[skip ci]` to the revert message and push. Rolling back also brings back the old
 soundtrack. To remove one song or all the originals after a rights complaint, rebuild with
 `WAHALA_AUDIO_EXCLUDE` (`docs/AUDIO_CLEARANCE.md`, section 7) and publish again.
@@ -166,7 +171,7 @@ the beta page is a separate build served by the same machine.
 
 | From the founder | Why |
 | --- | --- |
-| A server: 2 vCPU, 4 GB, 40 GB, public IPv4 (about $20-25 a month if left on; `docs/ops/HOSTING_COSTS.md`, `HOSTED_PROVIDERS.md`; prices there are unverified) | runs everything |
+| A server: 2 vCPU, 4 GB, 40 GB, public IPv4 (recommended: DigitalOcean London, Basic Regular, 2 vCPU / 4 GB / 80 GB, $24 a month plus tax, read on its own price page on 31 December 2026; other prices in `docs/ops/HOSTED_PROVIDERS.md` are unverified) | runs everything |
 | A domain or hostname with an **A record** to the server | certificate and address |
 | SSH access to the server | set-up and the Control Centre |
 | An email address for Let's Encrypt | certificate notices |
