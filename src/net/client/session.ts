@@ -99,6 +99,7 @@ export function createRumbleSession(
     settings: (patch: SettingsMsg) => conn.send(MSG.settings, patch),
     sendSignal: (id: string) => conn.send(MSG.signal, { id }),
     telemetry: (msg) => conn.send(MSG.telemetry, msg),
+    feedback: (msg) => conn.send(MSG.feedback, msg),
     async leave(): Promise<void> {
       driver?.dispose();
       driver = null;

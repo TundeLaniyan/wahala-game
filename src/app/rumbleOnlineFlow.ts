@@ -24,6 +24,7 @@ import type {
   SettingsMsg,
   SignalInMsg,
   TelemetryMsg,
+  FeedbackMsg,
 } from '../net/protocol';
 import { signalAllowed, signalLabel, signalPlace } from '../online/platform/signals';
 import type { RemoteMatchDriver, RemoteStatus } from './remoteMatch';
@@ -463,6 +464,13 @@ export function createRumbleOnlineFlow(deps: FlowDeps) {
       if (!session || !s.shareTelemetry || !s.lobby?.controlled?.telemetry || s.status !== 'connected')
         return false;
       session.telemetry(msg);
+      return true;
+    },
+    /** The results-screen form (controlled test sessions only): sent once, when the player presses Send. */
+    sendFeedback(answers: Omit<FeedbackMsg, 'matchId'>): boolean {
+      const s = get();
+      if (!session || !s.results || !s.lobby?.controlled || s.status !== 'connected') return false;
+      session.feedback({ matchId: s.results.matchId, ...answers });
       return true;
     },
     quickPlay(): void {

@@ -27,6 +27,7 @@ const { ConnectingScreen, ErrorScreen, LoadingScreen } =
 const { NetStatusChip, ReconnectBanner } = await import('../../src/ui/online/rumble/NetStatus');
 const { ResultsPanel } = await import('../../src/ui/online/rumble/ResultsPanel');
 const { resultsModel } = await import('../../src/ui/online/rumble/models');
+const { FeedbackForm, FEEDBACK_DISCLOSURE } = await import('../../src/ui/online/rumble/FeedbackForm');
 const { useRumbleOnline } = await import('../../src/app/rumbleOnline');
 const { default: RumbleOnlineScreen } = await import('../../src/ui/online/rumble/RumbleOnlineScreen');
 
@@ -578,5 +579,24 @@ describe('connected menu screen', () => {
     setFlagsForTests(flagsWith({ rumbleOnline: true, onlineEndpoint: null }));
     setStep({ step: 'entry', lobby: null });
     expect(html(createElement(RumbleOnlineScreen))).toContain('data-testid="ro-not-configured"');
+  });
+});
+
+describe('optional match feedback (controlled test session)', () => {
+  const send = () => true;
+  it('starts closed: one optional button, no form', () => {
+    const out = html(createElement(FeedbackForm, { onSend: send }));
+    expect(out).toContain('Rate this match (optional)');
+    expect(out).not.toContain('<form');
+  });
+  it('open: says who sees it, asks the three questions and a bounded comment, can be skipped, Send waits for answers', () => {
+    const out = html(createElement(FeedbackForm, { onSend: send, initialOpen: true }));
+    expect(out).toContain(FEEDBACK_DISCLOSURE);
+    for (const id of ['rating-1', 'rating-5', 'smooth-yes', 'smooth-some_lag', 'smooth-lot_of_lag'])
+      expect(out).toContain(`data-testid="ro-fb-${id}"`);
+    expect(out).toContain('data-testid="ro-fb-controls-false"');
+    expect(out).toContain('maxLength="280"');
+    expect(out).toContain('data-testid="ro-fb-skip"');
+    expect(out).toMatch(/data-testid="ro-fb-send" disabled=""/);
   });
 });

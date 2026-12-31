@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { Lobby } from '../src/core/Lobby';
-import { TEST_PRESETS, TestSession, evaluateStart, parseTestConfig } from '../src/core/testSession';
+import {
+  TEST_PRESETS,
+  TestSession,
+  evaluateStart,
+  outcomeOf,
+  parseTestConfig,
+} from '../src/core/testSession';
 import type { TestSessionConfig } from '../src/core/testSession';
 import { defaultSettings } from '../src/core/options';
-import { validateTelemetry } from '../../src/net/protocol';
+import {
+  FEEDBACK_COMMENT_MAX,
+  cleanComment,
+  validateFeedback,
+  validateTelemetry,
+} from '../../src/net/protocol';
 
 const cfg = (raw: unknown): TestSessionConfig => {
   const r = parseTestConfig(raw);
@@ -258,6 +269,8 @@ describe('the session record', () => {
       rttSamples: 10,
       loadMs: 3200,
       errors: 0,
+      stalls: 0,
+      stallMaxMs: 0,
       device: 'phone',
       browser: 'safari',
     };
@@ -277,5 +290,64 @@ describe('the session record', () => {
       device: 'phone',
     });
     expect(s.telemetryRejected).toBe(1);
+  });
+});
+
+describe('optional match feedback', () => {
+  const ok = { matchId: 'ABC234-1', rating: 4, smooth: 'yes', controlsOk: true, comment: 'good' };
+
+  it('accepts only the exact bounded shape and cleans the comment to one plain line', () => {
+    expect(validateFeedback(ok)).toEqual(ok);
+    for (const bad of [
+      null,
+      [],
+      { ...ok, extra: 1 },
+      { ...ok, rating: 0 },
+      { ...ok, rating: 6 },
+      { ...ok, rating: 2.5 },
+      { ...ok, smooth: 'no' },
+      { ...ok, controlsOk: 'yes' },
+      { ...ok, matchId: '' },
+      { ...ok, matchId: 'x'.repeat(65) },
+      { ...ok, comment: 'x'.repeat(FEEDBACK_COMMENT_MAX + 1) },
+    ])
+      expect(validateFeedback(bad)).toBeNull();
+    expect(cleanComment('  a\r\n\tb\u0000\u001b[31m\u202ec  ')).toBe('a b[31mc');
+  });
+
+  it('one per player per finished match, latest wins, too fast is dropped, unknown matches are refused', () => {
+    const s = new TestSession('ts-f', cfg({ preset: 'connectivity' }));
+    const msg = validateFeedback(ok)!;
+    s.startMatch({
+      humans: 2,
+      bots: 30,
+      arena: 'rumbleOshodi',
+      arenaWasRandom: false,
+      override: { allowFewer: false, allowUnready: false },
+      connected: 2,
+    });
+    expect(s.addFeedback('a', msg, 0)).toBe(false); // not finished yet
+    s.finishMatch({ endTick: 600, resultRows: 32, connectedAtEnd: 2, matchId: 'ABC234-1' });
+    expect(s.addFeedback('a', msg, 10_000)).toBe(true);
+    expect(s.addFeedback('a', { ...msg, rating: 1 }, 10_500)).toBe(false); // too soon
+    expect(s.addFeedback('a', { ...msg, rating: 2 }, 20_000)).toBe(true);
+    expect(s.addFeedback('b', { ...msg, matchId: 'ABC234-9' }, 20_000)).toBe(false);
+    expect(s.matches[0]!.feedback.map((f) => [f.member, f.rating])).toEqual([['m1', 2]]);
+    expect(JSON.stringify(s.matches)).not.toContain('ABC234');
+    expect(s.feedbackRejected).toBe(3);
+  });
+
+  it('the outcome names no player', () => {
+    const players = [
+      { seat: 0, isBot: false },
+      { seat: 1, isBot: true },
+    ] as never;
+    expect(outcomeOf({ draw: false, winnerSeat: 1, winnerTeam: null, players })).toEqual({
+      draw: false,
+      winnerKind: 'bot',
+      winnerTeam: null,
+    });
+    expect(outcomeOf({ draw: false, winnerSeat: null, winnerTeam: 1, players }).winnerKind).toBe('team');
+    expect(outcomeOf({ draw: true, winnerSeat: null, winnerTeam: null, players }).winnerKind).toBeNull();
   });
 });

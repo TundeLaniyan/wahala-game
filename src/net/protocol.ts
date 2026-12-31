@@ -30,6 +30,8 @@ export const MSG = {
   signal: 'sig',
   /** Opt-in beta telemetry (`TelemetryMsg`): only a founder-controlled test session reads it; every other room ignores it. */
   telemetry: 'tele',
+  /** Optional match feedback (`FeedbackMsg`): like telemetry, only a founder-controlled test session reads it. */
+  feedback: 'fdbk',
   // server -> client
   welcome: 'welcome',
   lobby: 'lobby',
@@ -659,6 +661,8 @@ export const TELEMETRY_DEVICES = ['phone', 'tablet', 'desktop', 'other'] as cons
 export const TELEMETRY_BROWSERS = ['safari', 'chrome', 'firefox', 'edge', 'other'] as const;
 /** At most one report every this many ms is read; the client sends one about every 10 s. */
 export const TELEMETRY_MIN_INTERVAL_MS = 4000;
+/** A frame at least this long counts as a main-thread stall. */
+export const STALL_FRAME_MS = 100;
 
 /**
  * Client -> server, only after the player ticked "share performance details with the test host" and only into a controlled test session.
@@ -677,6 +681,9 @@ export interface TelemetryMsg {
   loadMs: number;
   /** Errors the page caught since the last report (counted, never sent). */
   errors: number;
+  /** Frames that took `STALL_FRAME_MS` or longer in the window (the page's main thread stalled), and the longest of them in ms. */
+  stalls: number;
+  stallMaxMs: number;
   device: (typeof TELEMETRY_DEVICES)[number];
   browser: (typeof TELEMETRY_BROWSERS)[number];
 }
@@ -696,6 +703,8 @@ export function validateTelemetry(raw: unknown): TelemetryMsg | null {
     'rttSamples',
     'loadMs',
     'errors',
+    'stalls',
+    'stallMaxMs',
     'device',
     'browser',
   ];
@@ -708,7 +717,9 @@ export function validateTelemetry(raw: unknown): TelemetryMsg | null {
     !finite(o.jitterMs, 0, 60_000) ||
     !finite(o.rttSamples, 0, 100_000) ||
     !finite(o.loadMs, 0, 600_000) ||
-    !finite(o.errors, 0, 100_000)
+    !finite(o.errors, 0, 100_000) ||
+    !finite(o.stalls, 0, 100_000) ||
+    !finite(o.stallMaxMs, 0, 60_000)
   )
     return null;
   if (!(TELEMETRY_DEVICES as readonly unknown[]).includes(o.device)) return null;
@@ -722,7 +733,58 @@ export function validateTelemetry(raw: unknown): TelemetryMsg | null {
     rttSamples: Math.round(o.rttSamples),
     loadMs: o.loadMs,
     errors: Math.round(o.errors),
+    stalls: Math.round(o.stalls),
+    stallMaxMs: o.stallMaxMs,
     device: o.device as TelemetryMsg['device'],
     browser: o.browser as TelemetryMsg['browser'],
+  };
+}
+
+// ---------------------------------------------------------------- optional match feedback (controlled test sessions only)
+
+export const FEEDBACK_SMOOTH = ['yes', 'some_lag', 'lot_of_lag'] as const;
+export const FEEDBACK_COMMENT_MAX = 280;
+export const FEEDBACK_MATCH_ID_MAX = 64;
+/** A second feedback from the same player within this time is dropped; otherwise the latest one wins. */
+export const FEEDBACK_MIN_INTERVAL_MS = 2000;
+
+/** Client -> server, only from the results screen of a controlled test session, only when the player presses Send. */
+export interface FeedbackMsg {
+  /** The match it is about (`ResultsMsg.matchId`). The server links it to the match record and never stores the id in a report. */
+  matchId: string;
+  /** Overall, 1 (bad) to 5 (great). */
+  rating: number;
+  smooth: (typeof FEEDBACK_SMOOTH)[number];
+  controlsOk: boolean;
+  /** Plain text, may be empty. Untrusted: whoever renders it must escape it. */
+  comment: string;
+}
+
+/** Plain one-line text: line breaks and tabs become spaces; control characters and bidirectional overrides are removed. */
+export function cleanComment(text: string): string {
+  return text
+    .replace(/[\t\n\v\f\r\u0085\u2028\u2029]+/g, ' ')
+    .replace(/[\p{Cc}\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/gu, '')
+    .trim();
+}
+
+export function validateFeedback(raw: unknown): FeedbackMsg | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const keys = ['matchId', 'rating', 'smooth', 'controlsOk', 'comment'];
+  if (Object.keys(o).length !== keys.length || !keys.every((k) => k in o)) return null;
+  const { matchId, rating, smooth, controlsOk, comment } = o;
+  if (typeof matchId !== 'string' || matchId.length < 1 || matchId.length > FEEDBACK_MATCH_ID_MAX)
+    return null;
+  if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) return null;
+  if (!(FEEDBACK_SMOOTH as readonly unknown[]).includes(smooth)) return null;
+  if (typeof controlsOk !== 'boolean') return null;
+  if (typeof comment !== 'string' || comment.length > FEEDBACK_COMMENT_MAX) return null;
+  return {
+    matchId,
+    rating,
+    smooth: smooth as FeedbackMsg['smooth'],
+    controlsOk,
+    comment: cleanComment(comment),
   };
 }

@@ -10,8 +10,8 @@
  */
 import { DIFFICULTIES, RUMBLE_ARENA_IDS } from '../../../src/sim';
 import type { Difficulty } from '../../../src/sim';
-import { MATCH_SEATS, TELEMETRY_MIN_INTERVAL_MS } from '../../../src/net/protocol';
-import type { LobbyPhase, TelemetryMsg } from '../../../src/net/protocol';
+import { FEEDBACK_MIN_INTERVAL_MS, MATCH_SEATS, TELEMETRY_MIN_INTERVAL_MS } from '../../../src/net/protocol';
+import type { FeedbackMsg, LobbyPhase, ResultsMsg, TelemetryMsg } from '../../../src/net/protocol';
 import { ALLOWED_DURATIONS, DEFAULT_DIFFICULTY } from './options';
 import type { Parsed } from './options';
 
@@ -285,8 +285,31 @@ export interface MemberTelemetrySummary {
   jitterMs: number | null;
   loadMs: number | null;
   errors: number;
+  stalls: number;
+  stallMaxMs: number;
   device: TelemetryMsg['device'] | null;
   browser: TelemetryMsg['browser'] | null;
+}
+
+/** Who won, without a name: a person's seat, a bot's seat, a team or nobody. */
+export interface MatchOutcome {
+  draw: boolean;
+  winnerKind: 'human' | 'bot' | 'team' | null;
+  winnerTeam: number | null;
+}
+
+export function outcomeOf(
+  r: Pick<ResultsMsg, 'draw' | 'winnerSeat' | 'winnerTeam' | 'players'>,
+): MatchOutcome {
+  if (r.draw) return { draw: true, winnerKind: null, winnerTeam: null };
+  if (r.winnerTeam !== null) return { draw: false, winnerKind: 'team', winnerTeam: r.winnerTeam };
+  const w = r.players.find((p) => p.seat === r.winnerSeat);
+  return { draw: false, winnerKind: w ? (w.isBot ? 'bot' : 'human') : null, winnerTeam: null };
+}
+
+/** One player's optional feedback on one match: the opaque member id and the answers, nothing else. */
+export interface FeedbackEntry extends Omit<FeedbackMsg, 'matchId'> {
+  member: string;
 }
 
 export interface MatchRecord {
@@ -321,6 +344,11 @@ export interface MatchRecord {
   /** Everybody was sent back to the lobby afterwards, and the room stayed usable. */
   returnedToLobby: boolean;
   failure: string | null;
+  friendlyFire: boolean;
+  /** Set when the match finished with a results table. */
+  outcome: MatchOutcome | null;
+  /** Latest feedback of each player who sent one. It never changes a verdict. */
+  feedback: FeedbackEntry[];
 }
 
 export interface SessionMemberView {
@@ -354,6 +382,8 @@ interface Acc {
   last: TelemetryMsg | null;
   firstLoadMs: number | null;
   errors: number;
+  stalls: number;
+  stallMaxMs: number;
   rttP50: number[];
   rttP95: number[];
   at: number;
@@ -372,6 +402,10 @@ export class TestSession {
   private readonly tele = new Map<string, Acc>();
   private current: MatchRecord | null = null;
   telemetryRejected = 0;
+  feedbackRejected = 0;
+  /** The room's match id (it contains the room code) -> match number. Kept out of every record. */
+  private readonly matchIds = new Map<string, number>();
+  private readonly feedbackAt = new Map<string, number>();
 
   constructor(
     id: string,
@@ -496,6 +530,9 @@ export class TestSession {
       resultRows: null,
       returnedToLobby: false,
       failure: null,
+      friendlyFire: c.friendlyFire,
+      outcome: null,
+      feedback: [],
     };
     this.matches.push(rec);
     this.current = rec;
@@ -509,7 +546,13 @@ export class TestSession {
     return rec;
   }
 
-  finishMatch(args: { endTick: number; resultRows: number; connectedAtEnd: number }): void {
+  finishMatch(args: {
+    endTick: number;
+    resultRows: number;
+    connectedAtEnd: number;
+    matchId?: string;
+    outcome?: MatchOutcome;
+  }): void {
     const m = this.current;
     if (!m) return;
     m.endedAt = this.clock().toISOString();
@@ -517,6 +560,8 @@ export class TestSession {
     m.endTick = args.endTick;
     m.resultRows = args.resultRows;
     m.connectedAtEnd = args.connectedAtEnd;
+    m.outcome = args.outcome ?? null;
+    if (args.matchId !== undefined) this.matchIds.set(args.matchId, m.n);
     this.current = null;
     this.record('match_finished', undefined, { match: m.n, endTick: args.endTick, rows: args.resultRows });
   }
@@ -538,6 +583,33 @@ export class TestSession {
     this.record('returned_to_lobby');
   }
 
+  // ---------------------------------------------------------------- feedback
+
+  /**
+   * Stores one player's feedback on a finished match of this session (latest wins). False, and counted, when the match is unknown or
+   * it came too soon after the previous one.
+   */
+  addFeedback(sessionId: string, f: FeedbackMsg, nowMs: number): boolean {
+    const id = this.memberId(sessionId);
+    const match = this.matches[(this.matchIds.get(f.matchId) ?? 0) - 1];
+    if (!match || nowMs - (this.feedbackAt.get(id) ?? -Infinity) < FEEDBACK_MIN_INTERVAL_MS) {
+      this.feedbackRejected++;
+      return false;
+    }
+    this.feedbackAt.set(id, nowMs);
+    const entry: FeedbackEntry = {
+      member: id,
+      rating: f.rating,
+      smooth: f.smooth,
+      controlsOk: f.controlsOk,
+      comment: f.comment,
+    };
+    const i = match.feedback.findIndex((x) => x.member === id);
+    if (i < 0) match.feedback.push(entry);
+    else match.feedback[i] = entry;
+    return true;
+  }
+
   // ---------------------------------------------------------------- telemetry
 
   /** Stores one opt-in report; false when it came too soon after the previous one from the same member (dropped). */
@@ -556,6 +628,8 @@ export class TestSession {
         last: null,
         firstLoadMs: null,
         errors: 0,
+        stalls: 0,
+        stallMaxMs: 0,
         rttP50: [],
         rttP95: [],
         at: -Infinity,
@@ -569,6 +643,8 @@ export class TestSession {
     a.last = t;
     if (a.firstLoadMs === null && t.loadMs > 0) a.firstLoadMs = t.loadMs;
     a.errors += t.errors;
+    a.stalls += t.stalls;
+    a.stallMaxMs = Math.max(a.stallMaxMs, t.stallMaxMs);
     if (t.rttSamples > 0) {
       a.rttP50.push(t.rttP50Ms);
       a.rttP95.push(t.rttP95Ms);
@@ -599,6 +675,8 @@ export class TestSession {
       jitterMs: round1(a.last.jitterMs),
       loadMs: a.firstLoadMs,
       errors: a.errors,
+      stalls: a.stalls,
+      stallMaxMs: a.stallMaxMs,
       device: a.last.device,
       browser: a.last.browser,
     };

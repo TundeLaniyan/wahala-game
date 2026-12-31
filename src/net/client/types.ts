@@ -11,6 +11,7 @@ import type {
   ResultsMsg,
   SettingsMsg,
   TelemetryMsg,
+  FeedbackMsg,
   SignalInMsg,
   WelcomeMsg,
 } from '../protocol';
@@ -84,6 +85,8 @@ export interface RumbleSession {
   sendSignal(id: string): void;
   /** Opt-in beta telemetry (docs/ops/CONTROL_CENTRE.md): only a founder-controlled test session reads it; other rooms ignore it. */
   telemetry(msg: TelemetryMsg): void;
+  /** Optional match feedback from the results screen; the same rule as telemetry. */
+  feedback(msg: FeedbackMsg): void;
   /** Leaves the room and closes the connection. Idempotent. */
   leave(): Promise<void>;
   /** The match driver once `matchReady` fired, null before and after the match. */

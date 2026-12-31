@@ -27,6 +27,7 @@ import {
 import type { NoticeMsg, PongMsg, ResultsMsg, SignalInMsg, WelcomeMsg } from '../../../src/net/protocol';
 import {
   validateTelemetry,
+  validateFeedback,
   validatePlayerName,
   validateSignalMsg,
   validateEmptyMsg,
@@ -59,7 +60,7 @@ import { TickLoop } from '../core/TickLoop';
 import { matchSourceOf } from '../core/matchSource';
 import type { MatchSource } from '../core/matchSource';
 import type { TestRegistry } from '../core/testRegistry';
-import { drawArena, evaluateStart } from '../core/testSession';
+import { drawArena, evaluateStart, outcomeOf } from '../core/testSession';
 import type { QuickMatchConfig, QuickRoomView } from '../core/quickMatch';
 import { DEFAULT_DIFFICULTY } from '../core/options';
 import type {
@@ -624,6 +625,23 @@ export class RumbleRoom extends Room {
       session.addTelemetry(client.sessionId, t, performance.now());
     });
 
+    // optional match feedback: the same rule, only a founder-controlled test session reads it
+    this.onMessage(MSG.feedback, (client, raw) => {
+      const peer = this.count(client);
+      if (!peer) return;
+      const session = this.session;
+      if (!session) {
+        this.metrics.unknownMessages++;
+        return this.invalid(peer);
+      }
+      const f = validateFeedback(raw);
+      if (!f) {
+        session.feedbackRejected++;
+        return this.invalid(peer);
+      }
+      session.addFeedback(client.sessionId, f, performance.now());
+    });
+
     this.onMessage(MSG.signal, (client, raw) => {
       const peer = this.count(client);
       if (!peer) return;
@@ -1013,6 +1031,8 @@ export class RumbleRoom extends Room {
       endTick: results.tick,
       resultRows: results.players.length,
       connectedAtEnd: this.lobby.members.filter((m) => m.connected).length,
+      matchId: results.matchId,
+      outcome: outcomeOf(results),
     });
     this.broadcastLobby();
     if (!this.session)
@@ -1312,7 +1332,7 @@ export class RumbleRoom extends Room {
         dropped: loop?.ticksDropped ?? 0,
         stepMs: m.stepMs.snapshot(),
         broadcastMs: m.broadcastMs.snapshot(),
-        timerLatenessMs: loop?.lateness.snapshot() ?? { count: 0, mean: 0, p99: 0, max: 0 },
+        timerLatenessMs: loop?.lateness.snapshot() ?? { count: 0, mean: 0, p50: 0, p95: 0, p99: 0, max: 0 },
       },
       net: {
         framesMessages: m.framesMessages,

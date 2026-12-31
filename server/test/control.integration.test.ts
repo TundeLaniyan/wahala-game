@@ -142,6 +142,20 @@ describe('a controlled test session', () => {
     });
     expect(s1.matches[0].peakConnectedHumans).toBe(2);
     expect(s1.matches[0].arenaWasRandom).toBe(true);
+    expect(s1.matches[0].outcome).toMatchObject({ draw: expect.any(Boolean) });
+    expect(s1.matches[0].feedback).toEqual([]);
+
+    // optional feedback from the results screen: validated, linked to this match, stored without the match id (it holds the room code)
+    const answers = { rating: 4, smooth: 'some_lag', controlsOk: true };
+    a.room.send(MSG.feedback, { matchId: a.results[0]!.matchId, ...answers, comment: 'ok\u0000\nfine' });
+    b.room.send(MSG.feedback, { matchId: 'not-a-match', ...answers, comment: '' });
+    let fed = s1;
+    for (let i = 0; i < 100 && !(fed.matches[0].feedback.length && fed.matches[0]); i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      fed = (await api('/control/v1/state')).json.session;
+    }
+    expect(fed.matches[0].feedback).toEqual([{ member: 'm1', ...answers, comment: 'ok fine' }]);
+    expect(JSON.stringify(fed.matches)).not.toContain(code);
     // the next capacity without restarting anything: back to the lobby, change the preset, same room code
     expect((await api('/control/v1/session/start', {})).status).toBe(409); // still showing results
     expect((await api('/control/v1/session/lobby', {})).status).toBe(200);
@@ -212,6 +226,8 @@ describe('a controlled test session', () => {
       rttSamples: 9,
       loadMs: 2800,
       errors: 0,
+      stalls: 0,
+      stallMaxMs: 0,
       device: 'phone',
       browser: 'safari',
     });

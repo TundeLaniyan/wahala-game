@@ -11,6 +11,7 @@ import { TelemetryCollector, browserFamily, deviceClass } from '../../../net/cli
 import { NetStatusChip, ReconnectBanner } from './NetStatus';
 import { resultsModel } from './models';
 import { ResultsPanel } from './ResultsPanel';
+import { FeedbackForm } from './FeedbackForm';
 import { ErrorBody } from './StatusScreens';
 import { platformEnabled } from '../../../online/platform/enabled';
 import { PlatformMatchSignals, PlatformResultsExtra } from '../platform/connected';
@@ -18,6 +19,12 @@ import './rumble.css';
 
 /** How often a performance report goes to the test host while the player has opted in (the server reads at most one per 4 s). */
 const TELEMETRY_EVERY_MS = 10_000;
+
+/** How long the game page took to load (first request to the load event), in ms; 0 when the browser cannot say. */
+function pageLoadMs(): number {
+  const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+  return nav && nav.loadEventEnd > 0 ? nav.loadEventEnd : 0;
+}
 
 /**
  * The opt-in performance report (docs/ops/CONTROL_CENTRE.md): runs only while an online match is on screen, the player ticked "share
@@ -31,6 +38,7 @@ function useTelemetrySender(active: boolean): void {
     const collector = new TelemetryCollector(
       deviceClass(ua, navigator.maxTouchPoints ?? 0, Math.min(window.screen.width, window.screen.height)),
       browserFamily(ua),
+      pageLoadMs(),
     );
     let raf = 0;
     let last = 0;
@@ -39,6 +47,11 @@ function useTelemetrySender(active: boolean): void {
       last = t;
       raf = requestAnimationFrame(frame);
     };
+    // the gap while the tab was hidden is not a stall
+    const onVisibility = () => {
+      last = 0;
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     raf = requestAnimationFrame(frame);
     const ping = setInterval(() => collector.rtt(onlineFlow.driverStatus()?.rttMs ?? null), 1000);
     const send = setInterval(() => {
@@ -52,6 +65,7 @@ function useTelemetrySender(active: boolean): void {
       clearInterval(ping);
       clearInterval(send);
       window.removeEventListener('error', onError);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [active]);
 }
@@ -77,7 +91,13 @@ export default function RumbleOnlineOverlay() {
         canRematch={s.status === 'connected' && s.lobby?.phase === 'results'}
         onRematch={onlineFlow.rematch}
         onMenu={onlineFlow.backToMenu}
-        extra={platformEnabled() ? <PlatformResultsExtra /> : undefined}
+        extra={
+          <>
+            {platformEnabled() && <PlatformResultsExtra />}
+            {/* a controlled test session only: a new form for every match */}
+            {s.lobby?.controlled && <FeedbackForm key={s.results.matchId} onSend={onlineFlow.sendFeedback} />}
+          </>
+        }
       />
     );
   }
