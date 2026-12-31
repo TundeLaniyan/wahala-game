@@ -12,19 +12,31 @@
 import { CHARACTER_IDS } from '../sim';
 import type { ArsenalKind, CharacterId } from '../sim';
 import { ARSENAL_KINDS } from '../sim';
+import { lookById } from '../assets/fighterLooks';
+import type { LookId } from '../assets/fighterLooks';
+import { LOADOUT_NAME_MAX, cleanLoadoutName, defaultLoadoutName } from './loadoutName';
 
 export const LOADOUT_SLOT_COUNT = 4;
 export const LOADOUT_VERSION = 1;
 export const LOADOUTS_KEY = 'wahala.loadouts.v1';
-export const LOADOUT_NAME_MAX = 16;
 
 /** The secondary ability: today it is the fighter's own melee (B next to a rival); there is no other choice yet. */
 export type SecondaryChoice = 'fighterMelee';
+/** The appearance: the fighter's own look, or one of their outfit looks (assets/fighterLooks.ts). Cosmetic only. */
+export type LookChoice = 'default' | LookId;
+
+/** `raw` when it names a look of `fighter`, else the default look (unknown ids and another fighter's look are repaired). */
+export const repairLook = (raw: unknown, fighter: CharacterId): LookChoice => {
+  const look = lookById(raw);
+  return look?.fighter === fighter ? look.id : 'default';
+};
+
 /**
- * The appearance: only the default look exists in the game today (cosmetic ids in src/cosmetics are catalogue data and are not
- * rendered yet), so this is a reserved field that lets looks be separated from combat archetypes later without a migration.
+ * The look a match or preview really shows: a look is worn only while the platform says this player owns it. Offline or
+ * signed out nothing is owned, so a stored look is kept but the fighter wears the default.
  */
-export type LookChoice = 'default';
+export const effectiveLook = (l: FighterLoadout, owned: readonly string[]): LookChoice =>
+  l.look !== 'default' && owned.includes(l.look) ? repairLook(l.look, l.fighter) : 'default';
 
 export interface FighterLoadout {
   /** 0 .. 3 (the slot number is the position, never edited). */
@@ -45,7 +57,7 @@ export interface LoadoutBook {
   active: number;
 }
 
-export const defaultLoadoutName = (slot: number): string => `Loadout ${slot + 1}`;
+export { LOADOUT_NAME_MAX, cleanLoadoutName, defaultLoadoutName };
 
 /** The default fighter of each slot: the three archetypes in order, then the first again. */
 const defaultFighter = (slot: number, first: CharacterId): CharacterId =>
@@ -71,34 +83,23 @@ export function defaultBook(firstFighter: CharacterId = CHARACTER_IDS[0]!): Load
   };
 }
 
-/** A display name: control characters removed, spaces collapsed and trimmed, at most 16 characters; empty = the default. */
-export function cleanLoadoutName(raw: unknown, slot: number): string {
-  const text = typeof raw === 'string' ? raw : '';
-  const cleaned = text
-    .replace(/\s+/g, ' ')
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f<>]/g, '')
-    .trim();
-  const cut = Array.from(cleaned).slice(0, LOADOUT_NAME_MAX).join('').trim();
-  return cut === '' ? defaultLoadoutName(slot) : cut;
-}
-
 /** Repairs one slot from anything a record could hold. */
 export function repairLoadout(raw: unknown, slot: number, firstFighter: CharacterId): FighterLoadout {
   const base = defaultLoadout(slot, firstFighter);
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Record<string, unknown>;
+  const fighter = (CHARACTER_IDS as readonly unknown[]).includes(r.fighter)
+    ? (r.fighter as CharacterId)
+    : base.fighter;
   return {
     slot,
     name: cleanLoadoutName(r.name, slot),
-    fighter: (CHARACTER_IDS as readonly unknown[]).includes(r.fighter)
-      ? (r.fighter as CharacterId)
-      : base.fighter,
+    fighter,
     generator: (ARSENAL_KINDS as readonly unknown[]).includes(r.generator)
       ? (r.generator as ArsenalKind)
       : 'standard',
     secondary: 'fighterMelee',
-    look: 'default',
+    look: repairLook(r.look, fighter),
   };
 }
 

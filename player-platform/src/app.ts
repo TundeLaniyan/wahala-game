@@ -35,6 +35,8 @@ import { ReportService } from './comms/reports';
 import { CommsService } from './comms/service';
 import { NullVoiceGateway, VoiceService } from './comms/voice';
 import { CareerService } from './career/service';
+import { LoadoutService } from './loadouts/service';
+import { loadoutRoutes } from './routes/loadouts';
 import type { CareerRules } from './career/rules';
 import { MatchService } from './matches/service';
 import { QuickPlayService } from './matches/quickplay';
@@ -134,11 +136,20 @@ export async function createPlatform(
 
   const startedAt = clock();
   const presence = createPresenceStore(clock);
-  const signer = await createHandoffSigner({
+  const baseSigner = await createHandoffSigner({
     privateKeyPem: config.handoffPrivateKeyPem || undefined,
     audience: config.handoffAudience,
     clock,
   });
+  // every ticket (party, quick play, quick match, test session) carries the outfit look of the player's loadout in use:
+  // added here, once, so no ticket service needs to know about looks. A failed lookup only costs the cosmetic.
+  const signer: HandoffSigner = {
+    ...baseSigner,
+    async sign(c) {
+      const look = await loadouts.activeLook(c.sub, c.char).catch(() => null);
+      return baseSigner.sign(look ? { ...c, look } : c);
+    },
+  };
   const social = new SocialService({ db, clock, presence });
   const parties = new PartyService({
     db,
@@ -203,6 +214,8 @@ export async function createPlatform(
   if (!o.skipMigrations || (await schema()).ok) await catalog.syncFromGame();
   const commerce = new CommerceService({ db, clock, identity, catalog, providers: paymentProviders });
   identity.registerErasure((q, id) => commerce.erase(q, id));
+  const loadouts = new LoadoutService({ db, clock, career, commerce });
+  identity.registerErasure((q, id) => loadouts.erase(q, id));
 
   const router = new Router();
   router.addAll(
@@ -223,6 +236,7 @@ export async function createPlatform(
   router.addAll(socialRoutes(social, parties, matches, presence, signer, config.ticketScope));
   router.addAll(internalRoutes(matches));
   router.addAll(careerRoutes(career, quickPlay));
+  router.addAll(loadoutRoutes(loadouts));
   router.addAll(testSessionRoutes(testSessions));
   router.addAll(quickMatchRoutes(quickMatch));
   router.addAll(commsRoutes(comms, reports, voice, chat));

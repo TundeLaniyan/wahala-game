@@ -43,6 +43,7 @@ export function CareerResult(p: CareerResultProps): ReactElement {
   const s = p.state.summary;
   const next = nextMilestone(s.nextUnlock);
   const justUnlocked = s.unlocked[0] ?? null;
+  const newLooks = s.unlockedLooks ?? [];
   return (
     <section
       className="cr-result"
@@ -99,6 +100,12 @@ export function CareerResult(p: CareerResultProps): ReactElement {
           >
             {p.equippedBanner === justUnlocked.id ? 'Equipped' : 'Equip now'}
           </button>
+        </div>
+      )}
+      {newLooks.length > 0 && (
+        <div className="cr-toast" data-testid="cr-unlocked-look" role="status">
+          <b>NEW LOOK UNLOCKED</b>
+          <span>{newLooks.map((l) => l.name).join(', ')} · equip it in Fighter &amp; Loadout</span>
         </div>
       )}
       {next && (

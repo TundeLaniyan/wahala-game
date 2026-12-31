@@ -117,6 +117,11 @@ export interface UiState {
   /** 3D asset preload progress; null once finished or when not applicable. */
   loading: { done: number; total: number } | null;
   /** Bumped when the rendered 3D portraits become available so the UI re-reads them. */
+  /**
+   * Which outfit looks the player owns, as the account said it in this page visit (never stored). Offline and signed out:
+   * nothing is owned. `note` is the quiet line about syncing.
+   */
+  looks: { signedIn: boolean; owned: string[]; note: string | null };
   portraitsVersion: number;
   /** The compact line describing the Quick Start match on its loading screen (decision QS1); null for every other start. */
   quickSummary: string | null;
@@ -183,6 +188,7 @@ export const useGameStore = create<UiState>(() => ({
   audioReady: false,
   fatal: null,
   loading: { done: 0, total: 1 },
+  looks: { signedIn: false, owned: [], note: null },
   portraitsVersion: 0,
   quickSummary: null,
   loadNote: null,

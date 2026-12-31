@@ -1,8 +1,9 @@
 /**
- * The cosmetic catalogue: FICTIONAL placeholder entries that exercise every kind, rarity and unlock rule. Nothing
- * here is rendered by the game yet (the renderer never reads this module); it is the data model a later
- * presentation pass and the online profile would use.
+ * The cosmetic catalogue: the hero outfit looks the game renders (from `assets/fighterLooks.ts`) plus FICTIONAL
+ * placeholder entries that exercise every kind, rarity and unlock rule. No placeholder is rendered or offered to a
+ * player by the game; the offline game never reads this module (the platform does).
  */
+import { FIGHTER_LOOKS, LOOK_UNLOCK_LEVEL } from '../assets/fighterLooks';
 import type { CosmeticDef, Loadout, ProgressView, UnlockRule } from './types';
 import { EMPTY_LOADOUT } from './types';
 
@@ -233,6 +234,17 @@ export const COSMETICS: readonly CosmeticDef[] = [
     source: 'level',
     unlock: { kind: 'level', level: 10 },
   }),
+  // the hero outfit looks the game really renders (src/assets/fighterLooks.ts); the entries above are placeholders
+  ...FIGHTER_LOOKS.map((l): CosmeticDef => ({
+    id: l.id,
+    kind: 'fighterSkin',
+    name: l.name,
+    description: l.description,
+    rarity: LOOK_UNLOCK_LEVEL[l.id] >= 8 ? 'epic' : 'rare',
+    source: 'level',
+    unlock: { kind: 'level', level: LOOK_UNLOCK_LEVEL[l.id] },
+    appliesTo: l.fighter,
+  })),
 ];
 
 const BY_ID = new Map(COSMETICS.map((c) => [c.id, c]));

@@ -105,7 +105,7 @@ describe('controlled career reset', () => {
       level: 3,
       matchesAwarded: 3,
       equippedBanner: 'banner_danfo_stripe',
-      unlocks: ['banner_danfo_stripe'],
+      unlocks: ['banner_danfo_stripe', 'skin_baller_night_court'], // the Level 2 look comes before the banner
       ledgerRows: 5, // 3 x participation + 2 x win
       ledgerSum: 250,
       consistent: true,
@@ -194,7 +194,7 @@ describe('controlled career reset', () => {
     const v = (await api.get('/v1/me/career', a.access)).body.career;
     expect(v.xp).toBe(250);
     expect(v.banners.find((x: { id: string }) => x.id === 'banner_danfo_stripe').owned).toBe(true);
-    expect((await counts(a.id)).unlocks).toBe(1);
+    expect((await counts(a.id)).unlocks).toBe(2); // the banner and the Level 2 look
   });
 
   it('a profile whose XP no longer matches its ledger is reported as inconsistent, and a reset restores consistency', async () => {

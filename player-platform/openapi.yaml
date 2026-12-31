@@ -445,6 +445,62 @@ paths:
           '403': { $ref: '#/components/responses/Err' },
           '404': { $ref: '#/components/responses/Err' },
         }
+  /v1/me/loadouts:
+    get:
+      security: [{ player: [] }]
+      summary: 'Your four saved loadouts and the outfit looks you may equip'
+      description: '{ book: { revision, active, slots } | null, ownedLooks: [lookId] }. Looks are cosmetic only, unlocked by Career level (or an operator grant).'
+      responses: { '200': { description: '{ book, ownedLooks }' }, '401': { $ref: '#/components/responses/Err' } }
+    put:
+      security: [{ player: [] }]
+      summary: 'Save the whole loadout book (409 with the current book when your revision is out of date)'
+      description: 'Exactly four slots. revision is the one you last saw (0 = none yet); a 409 carries the current { book, ownedLooks } in error.details. generator must be "standard" (experimental generators are refused online); a look you do not own is 403.'
+      requestBody:
+        {
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      required: [revision, active, slots],
+                      properties:
+                        {
+                          revision: { type: integer, minimum: 0 },
+                          active: { type: integer, minimum: 0, maximum: 3 },
+                          slots:
+                            {
+                              type: array,
+                              minItems: 4,
+                              maxItems: 4,
+                              items:
+                                {
+                                  type: object,
+                                  required: [name, fighter, generator, secondary, look],
+                                  properties:
+                                    {
+                                      slot: { type: integer, minimum: 0, maximum: 3 },
+                                      name: { type: string, maxLength: 64 },
+                                      fighter: { type: string, enum: [streetBaller, campusQueen, lekkiBoy] },
+                                      generator: { type: string, enum: [standard] },
+                                      secondary: { type: string, enum: [fighterMelee] },
+                                      look: { type: string },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        }
+      responses:
+        {
+          '200': { description: '{ book, ownedLooks }' },
+          '400': { $ref: '#/components/responses/Err' },
+          '403': { $ref: '#/components/responses/Err' },
+          '409': { $ref: '#/components/responses/Err' },
+        }
   /v1/quick-play/ticket:
     post:
       security: [{ player: [] }]

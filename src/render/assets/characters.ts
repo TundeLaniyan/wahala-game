@@ -148,8 +148,9 @@ export function createRiggedPlayerModel(
   id: CharacterId | string,
   phase = 0,
   identity?: FighterIdentity,
+  look?: string | null,
 ): PlayerModel | null {
-  const rigged = RiggedCharacter.create(id, phase, identity);
+  const rigged = RiggedCharacter.create(id, phase, identity, look);
   if (!rigged) return null;
   const root = new Group();
   root.add(rigged.holder);

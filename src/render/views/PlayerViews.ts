@@ -12,6 +12,7 @@ import {
 import type { Player, SimEvent } from '../../sim';
 import { fighterIdentity } from '../../assets/fighterIdentity';
 import { dedicatedModelOf, enemyLookOf } from '../../assets/enemyLooks';
+import { lookById } from '../../assets/fighterLooks';
 import { mindOf } from './enemyAwareness';
 import type { EnemyLook } from '../../assets/enemyLooks';
 import { applyEnemyKit, applyEnemyKitFallback } from '../assets/enemyKit';
@@ -132,6 +133,8 @@ interface Visual {
   look: EnemyLook['variant'] | null;
   /** The dedicated model drawn (`char_<id>.glb`), or null for the temporary look; a seat whose model arrives is rebuilt. */
   dedicated: string | null;
+  /** The outfit look drawn, or null; a changed look dresses the seat again. */
+  skin: string | null;
   /** Silhouette scale of the look (1 = the cast's size). */
   scale: number;
   /** Lieutenants and bosses: the gold leader ring (null for everyone else). */
@@ -141,6 +144,12 @@ interface Visual {
 const flat = new PlaneGeometry(1, 1);
 let voucherTex: CanvasTexture | null = null;
 let okadaTex: CanvasTexture | null = null;
+
+/** Which outfit looks to draw (assets/fighterLooks.ts). */
+export interface Wardrobe {
+  local(): string | null;
+  seats: ReadonlyMap<number, string>;
+}
 
 export class PlayerViews implements View {
   readonly group = new Group();
@@ -173,9 +182,11 @@ export class PlayerViews implements View {
   }
 
   /** Debug / tests: the clip a seat is playing and the slip kind drawn now (null when none). */
-  debugRig(id: number): { clip: ClipName | null; slip: SlipKind | null } | null {
+  debugRig(id: number): { clip: ClipName | null; slip: SlipKind | null; skin: string | null } | null {
     const v = this.visuals.get(id);
-    return v ? { clip: v.model.rigged?.current ?? null, slip: v.slip?.kind ?? v.slipPending } : null;
+    return v
+      ? { clip: v.model.rigged?.current ?? null, slip: v.slip?.kind ?? v.slipPending, skin: v.skin }
+      : null;
   }
 
   /** The sim's pothole daze in seconds (the stumble clip is stretched to it); stamped every frame. */
@@ -257,7 +268,8 @@ export class PlayerViews implements View {
       // an on-demand character model this seat wants is requested once; the seat is dressed again when it arrives
       const want = this.wantedModel(p);
       // a seat given a different enemy variant (or none) after it was drawn, or whose dedicated model has just loaded: dress it again
-      if (v && (v.look !== (enemyLookOf(p)?.variant ?? null) || v.dedicated !== want)) {
+      const skin = this.skinOf(p, ctx.info.localPlayerId);
+      if (v && (v.look !== (enemyLookOf(p)?.variant ?? null) || v.dedicated !== want || v.skin !== skin)) {
         this.destroy(v);
         v = undefined;
       }
@@ -268,6 +280,20 @@ export class PlayerViews implements View {
       if (this.cull(ctx, p, v)) continue;
       this.pose(ctx, p, v);
     }
+  }
+
+  /** The outfit look the player asked for: the local fighter's (a getter), and other seats' when a server provides them. */
+  private wardrobe: Wardrobe = { local: () => null, seats: new Map() };
+
+  setWardrobe(wardrobe: Wardrobe): void {
+    this.wardrobe = wardrobe;
+  }
+
+  /** The look this seat is drawn in: a hero's own look only, never on an enemy or boss (cosmetic, render only). */
+  private skinOf(p: Player, localId: number): string | null {
+    const id = p.id === localId && !p.isBot ? this.wardrobe.local() : (this.wardrobe.seats.get(p.id) ?? null);
+    if (id === null || enemyLookOf(p) || dedicatedModelOf(p)) return null;
+    return lookById(id)?.fighter === p.characterId ? id : null;
   }
 
   private readonly requested = new Set<string>();
@@ -378,8 +404,10 @@ export class PlayerViews implements View {
       p.team >= 0 ? { ...base, hueShift: 0, hueIndex: 0, headwearColor: teamColor(p.team) } : base;
     const identity =
       look || dedicated ? { ...base, hueShift: 0, hueIndex: 0, headwear: 'none' as const } : teamKit;
+    const skin = this.skinOf(p, ctx.info.localPlayerId);
     const model =
-      createRiggedPlayerModel(modelId, p.id * 0.37, identity) ?? createPlayerModel(p.characterId, identity);
+      createRiggedPlayerModel(modelId, p.id * 0.37, identity, modelId === p.characterId ? skin : null) ??
+      createPlayerModel(p.characterId, identity);
     if (look && model.rigged && !dedicated) applyEnemyKit(model.rigged.body, modelId, look);
     else if (look && !model.rigged) applyEnemyKitFallback(model.head, look);
     // Team Rumble: the team colour replaces the slot colour on the ring, the silhouette, the marker and
@@ -563,6 +591,7 @@ export class PlayerViews implements View {
       jolt: null,
       look: look?.variant ?? null,
       dedicated,
+      skin,
       scale: dedicated ? 1 : (look?.scale ?? 1),
       leader,
     };

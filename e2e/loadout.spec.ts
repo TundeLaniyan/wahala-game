@@ -188,6 +188,67 @@ test.describe('experimental generator is local-only and opt-in', () => {
   });
 });
 
+test.describe('outfit looks', () => {
+  type Looks = {
+    __WAHALA__: {
+      store: { setState(s: { looks: { signedIn: boolean; owned: string[]; note: null } }): void };
+      renderer(): { debugRig(id: number): { skin: string | null } | null };
+    };
+  };
+  const worn = (page: Page) =>
+    page.evaluate(() => (window as never as Looks).__WAHALA__.renderer().debugRig(0)?.skin ?? null);
+
+  test('offline a look can be previewed with its requirement, never equipped or worn', async ({
+    page,
+  }, info) => {
+    const tap = info.project.name === 'mobile';
+    await open(page, '&nobots&noattract');
+    await toFighter(page);
+    await expect(page.getByTestId('look-status')).toHaveAttribute('data-state', 'equipped');
+    await tapOrClick(page, 'look-skin_baller_night_court', tap);
+    await expect(page.getByTestId('look-preview')).toHaveAttribute('data-look', 'skin_baller_night_court');
+    await expect(page.getByTestId('look-status')).toContainText('Locked: Career level 2, online');
+    await expect(page.getByTestId('look-equip')).toHaveCount(0);
+    // a hand-edited save does not wear it either
+    await page.evaluate(() => {
+      const slots = [0, 1, 2, 3].map(() => ({
+        name: 'Edited',
+        fighter: 'streetBaller',
+        look: 'skin_baller_night_court',
+      }));
+      localStorage.setItem('wahala.loadouts.v1', JSON.stringify({ version: 1, active: 0, slots }));
+    });
+    await page.reload();
+    await expect(page.getByTestId('title-screen')).toBeVisible();
+    await toFighter(page);
+    await expect(page.getByTestId('look-default')).toHaveAttribute('data-state', 'equipped');
+    await launch(page);
+    await inMatch(page);
+    await stepTicks(page, 30);
+    expect(await worn(page)).toBeNull();
+  });
+
+  test('an owned look is previewed, equipped, kept and worn in the match', async ({ page }, info) => {
+    const tap = info.project.name === 'mobile';
+    await open(page, '&nobots&noattract');
+    await toFighter(page);
+    // what the account would answer (the offline build has no account; only this page's memory is set)
+    await page.evaluate(() =>
+      (window as never as Looks).__WAHALA__.store.setState({
+        looks: { signedIn: true, owned: ['skin_baller_night_court'], note: null },
+      }),
+    );
+    await tapOrClick(page, 'look-skin_baller_night_court', tap);
+    await expect(page.getByTestId('look-status')).toHaveAttribute('data-state', 'owned');
+    await tapOrClick(page, 'look-equip', tap);
+    await expect(page.getByTestId('look-status')).toHaveAttribute('data-state', 'equipped');
+    await launch(page);
+    await inMatch(page);
+    await stepTicks(page, 30);
+    expect(await worn(page)).toBe('skin_baller_night_court');
+  });
+});
+
 // the landscape phones in common use: iPhone SE, iPhone mini, iPhone 12-15, iPhone Pro, iPhone Pro Max, Pixel, Galaxy
 const PHONES = [
   { width: 667, height: 375 },
@@ -214,6 +275,8 @@ test.describe('fits a phone in landscape', () => {
         'loadout-save',
         'loadout-generator',
         'fighter-skill',
+        'look-default',
+        'look-status',
         'menu-continue',
       ])
         await expect(page.getByTestId(t), t).toBeInViewport({ ratio: 1 });

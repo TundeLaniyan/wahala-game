@@ -2,7 +2,7 @@ import { AnimationMixer, Euler, Group, LoopOnce, LoopRepeat, MathUtils, Quaterni
 import type { AnimationAction, AnimationClip, Object3D } from 'three';
 import type { CharacterId } from '../../sim';
 import { assets } from './library';
-import { applyOutfit } from './outfit';
+import { applyLook, applyOutfit } from './outfit';
 import type { FighterIdentity } from '../../assets/fighterIdentity';
 import { addRim } from './rim';
 
@@ -92,10 +92,17 @@ export class RiggedCharacter {
     this.setLoop('Idle', 0);
   }
 
-  static create(id: CharacterId | string, phase = 0, identity?: FighterIdentity): RiggedCharacter | null {
+  static create(
+    id: CharacterId | string,
+    phase = 0,
+    identity?: FighterIdentity,
+    look?: string | null,
+  ): RiggedCharacter | null {
     const body = assets.instance(`char_${id}`);
     if (!body) return null;
-    if (identity) applyOutfit(body, id, identity);
+    // a look replaces the seat's jersey hue (the headwear that tells seats apart stays)
+    if (look) applyLook(body, look);
+    if (identity) applyOutfit(body, id, look ? { ...identity, hueShift: 0 } : identity);
     addRim(body);
     const rc = new RiggedCharacter(body, assets.clips(`char_${id}`));
     rc.mixer.setTime(phase);

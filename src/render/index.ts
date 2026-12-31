@@ -6,6 +6,6 @@ export type { EntryOverlayModel, EntryPick, FrameInfo } from './types';
 export type { QualityLevel, QualityPreset, QualitySetting } from './quality';
 export { QUALITY_LABEL, QUALITY_PRESETS, QUALITY_SETTINGS, isQualitySetting } from './quality';
 export { assets } from './assets/library';
-export { renderCastPortraits } from './portraits';
+export { renderCastPortraits, renderLookPreview } from './portraits';
 export { resolveShakeMode } from './shake';
 export type { ShakeMode, ShakeSetting } from './shake';

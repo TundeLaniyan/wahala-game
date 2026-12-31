@@ -124,7 +124,8 @@ export class CatalogService {
     const owned = new Set<string>();
     if (playerId) {
       const e = await this.d.db.query<{ item_id: string }>(
-        'SELECT item_id FROM entitlements WHERE player_id = $1 AND revoked_at IS NULL',
+        `SELECT item_id FROM entitlements WHERE player_id = $1 AND revoked_at IS NULL
+         UNION SELECT item_id FROM career_unlocks WHERE player_id = $1`,
         [playerId],
       );
       for (const r of e.rows) owned.add(r.item_id);

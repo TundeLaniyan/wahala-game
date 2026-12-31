@@ -5,7 +5,7 @@
  *
  * Honesty rules (decision CA4): nothing is shown as playable that the game cannot play. Only the standard generator is
  * offered in the public game; the experimental ones appear only when the page enables the arsenal (`?arsenal`, Test Lab). The
- * only secondary is the fighter's melee and the only look is the default look: both are shown as fixed facts, not choices.
+ * only secondary is the fighter's melee (a fixed fact). Looks are cosmetic; a locked one can be previewed, never equipped.
  */
 import { useEffect, useState } from 'react';
 import { arsenalEnabled } from '../../app/arsenalFlag';
@@ -21,6 +21,8 @@ import {
   saveLoadout,
 } from '../../app/loadoutActions';
 import { LOADOUT_NAME_MAX, effectiveGenerator } from '../../app/loadouts';
+import type { LookChoice } from '../../app/loadouts';
+import { LookPicker } from './LookPicker';
 import { useGameStore } from '../../app/store';
 import { commands } from '../../app/session';
 import { ARSENAL_KINDS } from '../../sim';
@@ -117,8 +119,15 @@ function GeneratorChoice() {
 }
 
 /** Name, Save / Duplicate / Reset / Revert, the generator, the melee and the look of the selected slot. */
-export function LoadoutPanel() {
+export function LoadoutPanel({
+  shownLook,
+  onPreviewLook,
+}: {
+  shownLook: LookChoice;
+  onPreviewLook(look: LookChoice): void;
+}) {
   const { book, draft } = useGameStore((s) => s.loadouts);
+  const syncNote = useGameStore((s) => s.looks.note);
   const [flash, setFlash] = useState<string | null>(null);
   const dirty = isDirty({ book, draft });
   const f = fighterInfo(draft.fighter);
@@ -200,7 +209,7 @@ export function LoadoutPanel() {
           Undo changes
         </button>
         <span className="mn-loadout-flash" role="status" data-testid="loadout-flash">
-          {flash ?? (dirty ? 'Unsaved changes' : '')}
+          {flash ?? (dirty ? 'Unsaved changes' : (syncNote ?? ''))}
         </span>
       </div>
       <GeneratorChoice />
@@ -210,11 +219,7 @@ export function LoadoutPanel() {
           <b>{f.skillName}</b>
           <p>{f.skillText}</p>
         </div>
-        <div className="mn-fact mn-look" data-testid="loadout-look">
-          <small>Appearance</small>
-          <b>Standard look</b>
-          <p>Other looks are not available yet.</p>
-        </div>
+        <LookPicker shown={shownLook} onPreview={onPreviewLook} />
       </div>
       <span hidden data-testid="loadout-played-generator">
         {playedGenerator}
