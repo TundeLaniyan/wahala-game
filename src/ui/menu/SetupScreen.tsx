@@ -61,22 +61,6 @@ function BotDifficulty({ s, set }: { s: GameSettings; set: Set }) {
   };
   return (
     <Field label="Bot difficulty" testId="bot-difficulty">
-      <div className="mn-opts mn-seg" role="group" aria-label="How bot difficulty is set">
-        <Option
-          value={false}
-          current={mixed}
-          label="Same for all bots"
-          onPick={pickSame}
-          testId="bots-same"
-        />
-        <Option
-          value={true}
-          current={mixed}
-          label={rumble ? 'Mixed roster' : 'Set each bot'}
-          onPick={pickMixed}
-          testId="mixed-roster"
-        />
-      </div>
       {rumble || !mixed ? (
         <DifficultySlider
           value={rumble ? s.difficulty : (sharedLevel(s) ?? s.difficulty)}
@@ -103,6 +87,26 @@ function BotDifficulty({ s, set }: { s: GameSettings; set: Set }) {
       <p className="mn-diff-explain" data-testid="level-hint" aria-live="polite">
         {difficultyExplain(s)}
       </p>
+      {/* UR5: how the difficulty is spread is the advanced part; the slider and what it means come first */}
+      <div className="mn-adv" data-testid="bot-mix">
+        <small className="mn-adv-label">Advanced: how difficulty is set</small>
+        <div className="mn-opts mn-seg" role="group" aria-label="How bot difficulty is set">
+          <Option
+            value={false}
+            current={mixed}
+            label="Same for all bots"
+            onPick={pickSame}
+            testId="bots-same"
+          />
+          <Option
+            value={true}
+            current={mixed}
+            label={rumble ? 'Mixed roster' : 'Set each bot'}
+            onPick={pickMixed}
+            testId="mixed-roster"
+          />
+        </div>
+      </div>
     </Field>
   );
 }
@@ -313,7 +317,7 @@ export function SetupScreen() {
         ) : (
           <>
             <SecondaryButton testId="menu-continue" onClick={() => commands.menuContinue()}>
-              Review
+              Review match
             </SecondaryButton>
             <PrimaryButton testId="setup-start" onClick={() => commands.start()}>
               Start match

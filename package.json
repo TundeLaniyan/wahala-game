@@ -10,7 +10,7 @@
     "dev:private": "node scripts/dev-online.mjs --platform",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "phone": "node scripts/phone-preview.mjs",
+    "phone": "node scripts/phone-preview.mjs --port 4173",
     "preview:phone": "node scripts/phone-preview.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

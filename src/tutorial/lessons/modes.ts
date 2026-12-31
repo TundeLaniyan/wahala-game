@@ -36,6 +36,7 @@ const CRUSH_TIP = tip(
 export const CRUSH: Lesson = {
   id: 'crush',
   course: 'modes',
+  rules: 'junction',
   title: 'Wahala Crush',
   summary: 'Every Junction Blast match: the walls close in.',
   objective:
@@ -94,6 +95,7 @@ export const CRUSH: Lesson = {
 export const SURVIVAL: Lesson = {
   id: 'survival',
   course: 'modes',
+  rules: 'rumble',
   title: 'Last Player Standing: elimination rewards',
   summary: 'City Rumble: one life, every elimination powers you up.',
   objective:
@@ -149,11 +151,12 @@ export const SURVIVAL: Lesson = {
       },
       {
         id: 'use',
-        label: 'Use it: two generators at once',
-        instruction: 'Your reward lets you have two generators down at once. Place two, then get clear.',
+        label: 'Use it: three generators at once',
+        instruction:
+          'You start with two generators; the Extra Socket gave you a third. Place three at once, then get clear.',
         controls: ['place'],
         checkpoint: true,
-        done: when((ctx) => ctx.state.generators.filter((g) => g.ownerId === ctx.localId).length >= 2),
+        done: when((ctx) => ctx.state.generators.filter((g) => g.ownerId === ctx.localId).length >= 3),
         mistakes: [placeRefused('Wait until your first generators have gone off.')],
         praise: 'Well done! That is how a Last Player Standing fighter grows.',
       },
@@ -164,6 +167,7 @@ export const SURVIVAL: Lesson = {
 export const DEATHMATCH: Lesson = {
   id: 'deathmatch',
   course: 'modes',
+  rules: 'rumble',
   title: 'Free-for-All: respawns',
   summary: 'Caught? You come back. Most eliminations wins.',
   objective: 'See a respawn for yourself, then score an elimination: in Free-for-All the highest kills wins.',
@@ -232,6 +236,7 @@ export const DEATHMATCH: Lesson = {
 export const TEAM: Lesson = {
   id: 'team',
   course: 'modes',
+  rules: 'rumble',
   title: 'Team Deathmatch: friend or enemy',
   summary: 'Your fire spares teammates; B never hits them.',
   objective:

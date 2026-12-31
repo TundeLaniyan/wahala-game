@@ -16,6 +16,7 @@ import {
   hasPreview,
   moodGradient,
   selectedArenaId,
+  shortLighting,
   stagePreviewUrl,
 } from './arenaInfo';
 
@@ -94,7 +95,7 @@ export function ArenaPicker() {
                     <Picture arena={it} />
                     <span className="mn-arena-name">
                       <b>{it.name}</b>
-                      <small>{it.info.lighting}</small>
+                      <small>{shortLighting(it.info.lighting)}</small>
                     </span>
                     {on && <i className="mn-arena-check">Selected</i>}
                     {!on && it.info.ruleWarning && <i className="mn-arena-flag">Special rule</i>}

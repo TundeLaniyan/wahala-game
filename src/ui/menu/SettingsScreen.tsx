@@ -307,7 +307,7 @@ function AccessTab({ s, set }: { s: GameSettings; set: Set }) {
           ))}
         </div>
       </Field>
-      <Field label="Academy narration" hint="Spoken guidance in the Training Academy">
+      <Field label="Lesson narration" hint="Spoken guidance in Learn to Play">
         <Toggle
           on={s.narration}
           label={s.narration ? 'On' : 'Off'}

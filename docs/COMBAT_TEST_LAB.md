@@ -5,6 +5,7 @@ between them from the pause menu without restarting. It is not a final balance, 
 
 ## Using it (phone or desktop)
 
+0. **Open the game with `?combatlab` added to the address** (decision UR7: the picker is hidden from the normal Pause menu; `?testlab=1` also shows it).
 1. Home -> City Rumble -> any mode -> Start (bots are fine).
 2. Pause: the pause button on the HUD (phone), or P / Esc / Start.
 3. Under **Combat test lab**, tap **Off**, **1 Junction+**, **2 Balanced**, **3 Arcade** or **4 Maximum Punch**.

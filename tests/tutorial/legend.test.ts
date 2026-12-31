@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { ACTION_BUTTONS, ACTION_KEYS } from '../../src/input';
 import { LESSONS, TOUCH_WORDS, resolveHint } from '../../src/tutorial';
 import type { HintRows } from '../../src/tutorial';
-import { LEGEND_ORDER, keyName, keysFor, legendRows, navKeysFor, padFor } from '../../src/ui/howToPlayControls';
+import {
+  LEGEND_ORDER,
+  keyName,
+  keysFor,
+  legendRows,
+  navKeysFor,
+  padFor,
+} from '../../src/ui/howToPlayControls';
 
 const rows = legendRows();
 const bound = (name: string) =>
@@ -81,8 +88,9 @@ describe('task instructions per device', () => {
       'Press the A button to place a generator on the marker.',
     );
     expect(all.find((i) => i.id === 'melee/hit')!.text).toBe('Tap the B button to hit the dummy.');
+    // decision OJ2: holding A is the primary remote detonator, holding B works too
     expect(all.find((i) => i.id === 'remote/hold')!.text).toBe(
-      `Now press and HOLD ${TOUCH_WORDS.holdB} to set it off.`,
+      `Now press and HOLD ${TOUCH_WORDS.holdA} to set it off. (Holding ${TOUCH_WORDS.holdB} works too.)`,
     );
     expect(all.find((i) => i.id === 'move/marker-1')!.text).toMatch(
       /thumb down anywhere in the lower-left area/,
@@ -101,9 +109,9 @@ describe('task instructions per device', () => {
       'Press Space (button A) to place a generator on the marker.',
     );
     expect(all.find((i) => i.id === 'melee/hit')!.text).toBe('Tap K (button B) to hit the dummy.');
-    // B hold falls back to the B key when no separate detonate key exists
+    // decision OJ2: HOLDING the A key (the generator key) sets off remote generators, and holding B works too
     expect(all.find((i) => i.id === 'remote/hold')!.text).toBe(
-      'Now press and HOLD K (hold button B) to set it off.',
+      'Now press and HOLD Space (hold button A) to set it off. (Holding K (hold button B) works too.)',
     );
     expect(all.find((i) => i.id === 'move/marker-1')!.text).toBe(
       'Walk to the glowing marker. Use ←↑↓→ or WASD.',

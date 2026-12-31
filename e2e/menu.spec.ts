@@ -500,8 +500,8 @@ test.describe('Stitch main menu', () => {
     test.skip(info.project.name !== 'desktop', 'structure is the same on every device');
     await open(page, '&nobots&noattract');
     await page.getByTestId('home-play').click();
-    await expect(page.getByRole('heading', { name: 'Choose how to play', level: 2 })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Choose how to play' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose your mode', level: 2 })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Choose your mode' })).toBeVisible();
     await page.getByTestId('home-rumble').click();
     await expect(page.getByRole('heading', { name: 'Match setup', level: 2 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'City Rumble mode', level: 3 })).toBeVisible();

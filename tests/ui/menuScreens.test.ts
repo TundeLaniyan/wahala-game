@@ -29,7 +29,8 @@ const { useGameStore } = await import('../../src/app/store');
 const { ArenaPicker } = await import('../../src/ui/menu/ArenaPicker');
 const { FighterScreen } = await import('../../src/ui/menu/FighterScreen');
 const { SetupScreen } = await import('../../src/ui/menu/SetupScreen');
-const { PlayScreen, PLAY_CHOICES } = await import('../../src/ui/menu/PlayScreen');
+const { PlayScreen, PLAY_CHOICES, blastTiles } = await import('../../src/ui/menu/PlayScreen');
+const { shortLighting } = await import('../../src/ui/menu/arenaInfo');
 const { ReadyScreen, matchRulesText, botLevelText } = await import('../../src/ui/menu/ReadyScreen');
 const { HomeScreen } = await import('../../src/ui/menu/HomeScreen');
 const { SettingsPanel } = await import('../../src/ui/menu/SettingsScreen');
@@ -57,7 +58,7 @@ describe('Select Arena (on the setup screen)', () => {
     for (const id of RUMBLE_ARENA_IDS) {
       const a = ARENAS[id]!;
       expect(html).toContain(a.name);
-      expect(html).toContain(a.info.lighting);
+      expect(html).toContain(shortLighting(a.info.lighting)); // UR5: the card carries the short line; the selected stage's detail has the full text
       expect(html).toContain(`previews/${id}.jpg`);
     }
     // the chosen stage is described in full: board size and its stage hazards
@@ -317,5 +318,39 @@ describe('settings and academy', () => {
     expect(lessonStatus(p, 'b', 'c')).toBe('skipped');
     expect(lessonStatus(p, 'c', 'c')).toBe('next');
     expect(lessonStatus(p, 'd', 'c')).toBe('new');
+  });
+});
+
+describe('UR5 / UR10: arena card lines and blast shapes', () => {
+  it('shortLighting keeps a short real phrase and never empties a line', () => {
+    expect(shortLighting('Late afternoon, deep bridge shadow')).toBe('Late afternoon');
+    expect(shortLighting('Hot, hazy mainland afternoon under tarpaulins and corrugated roofs')).toBe(
+      'Hot, hazy mainland afternoon',
+    );
+    expect(shortLighting('Warm hazy afternoon over rail steel and old brick')).toBe('Warm hazy afternoon');
+    expect(shortLighting('Clear coastal afternoon, the Link Bridge on the horizon')).toBe(
+      'Clear coastal afternoon',
+    );
+    expect(shortLighting('Hard, clear midday sun')).toBe('Hard, clear midday sun');
+    expect(shortLighting('Misty sunrise')).toBe('Misty sunrise');
+  });
+
+  it('the blast illustrations match the two rules: radial is round (21 tiles at range 2), cross is a plus (9)', () => {
+    const radial = blastTiles('radial');
+    const cross = blastTiles('cross');
+    expect(cross).toHaveLength(9);
+    expect(radial.length).toBeGreaterThan(cross.length);
+    expect(radial).toContainEqual({ x: 1, y: 1 }); // a diagonal tile: radial reaches it, the cross does not
+    expect(cross).not.toContainEqual({ x: 1, y: 1 });
+    expect(radial).not.toContainEqual({ x: 2, y: 2 }); // the corner stays dark: a round shape
+  });
+
+  it('Choose Mode shows each game with its blast shape and marks the selected one', () => {
+    const html = render(PlayScreen);
+    expect(html).toContain('data-testid="blast-rumble"');
+    expect(html).toContain('data-testid="blast-classic"');
+    expect(html).toContain('Radial blast');
+    expect(html).toContain('Cross blast');
+    expect(html.match(/data-selected="true"/g) ?? []).toHaveLength(1);
   });
 });

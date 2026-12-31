@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { previewBlast } from '../../src/sim';
 import { LESSONS } from '../../src/tutorial';
 import { of, playDemo } from './harness';
 import type { DemoRun } from './harness';
@@ -93,6 +94,31 @@ describe('each demo shows its mechanic for real', () => {
     const v = demo('vehicle');
     expect(of(v.events, 'specialUsed').map((e) => e.action)).toEqual(['vehicle']);
     expect(of(v.events, 'vehicleLaunched')).toHaveLength(1);
+  });
+
+  it('rumble-blast: the round blast catches the dummy on the diagonal that a plus could never reach', () => {
+    const run = playDemo('rumble-blast');
+    expect(run.state.config.generator.blastMode).toBe('radial');
+    const caught = of(run.events, 'playerEliminated').filter((e) => e.playerId === 1);
+    expect(caught.length).toBe(1);
+    expect(run.state.players[0]!.alive).toBe(true);
+    // the same geometry under the Junction Blast plus misses it: the lesson's point is real, not asserted
+    const start = LESSONS.find((l) => l.id === 'rumble-blast')!.demo.build();
+    const gen = {
+      id: -1,
+      ownerId: 0,
+      x: 3,
+      y: 8,
+      range: 2,
+      mode: 'timer',
+      timer: 99,
+      kind: 'normal',
+      pierce: false,
+    };
+    const round = previewBlast(start, gen as never);
+    expect(round.has(7 * start.width + 4)).toBe(true);
+    start.config.generator.blastMode = 'plus';
+    expect(previewBlast(start, gen as never).has(7 * start.width + 4)).toBe(false);
   });
 
   it('crush: concrete really lands', () => {

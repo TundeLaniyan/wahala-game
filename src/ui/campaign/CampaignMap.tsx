@@ -367,7 +367,7 @@ export function CampaignMap() {
       id="campaign"
       kicker="One player · offline"
       title="Story campaign"
-      className="cp-screen"
+      className="cp-screen cp-map-screen"
       status={
         <span className="cp-progress" data-testid="campaign-progress-text">
           <b>{progressText(save)}</b> · {stars.got} / {stars.max} stars

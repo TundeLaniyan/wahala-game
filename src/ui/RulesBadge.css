@@ -1,0 +1,26 @@
+/* the rules badge of a lesson: shape-free text chip, colour repeats the meaning (never colour alone: it names the mode) */
+.rules-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border: 1px solid currentColor;
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.rules-badge.all {
+  color: #9fb0cc;
+}
+.rules-badge.junction {
+  color: #ffb800;
+}
+.rules-badge.rumble {
+  color: #4fe3a0;
+}
+.rules-badge.pilot {
+  color: #ff8a5c;
+}

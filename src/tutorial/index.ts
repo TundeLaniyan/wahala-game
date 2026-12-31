@@ -3,12 +3,17 @@ import { CROSS, ESCAPE, MOVE, PLACE, SAFETY } from './lessons/beginner';
 import { MELEE, VEHICLE } from './lessons/combat';
 import { CRUSH, DEATHMATCH, SURVIVAL, TEAM } from './lessons/modes';
 import { MULTIPLE, PROTECTION, RANGE, SQUARE } from './lessons/power';
+import { RUMBLE_BLAST } from './lessons/rumble';
 import { TACTICS_LESSONS } from './lessons/tactics';
 import { DISARM, KICK, PASS, PUNCH, REMOTE } from './lessons/tricks';
 import type { Course, Lesson } from './types';
 
 export const COURSES: readonly Course[] = [
-  { id: 'beginner', title: 'Beginner', blurb: 'Five short lessons: everything your first match needs.' },
+  {
+    id: 'beginner',
+    title: 'Beginner',
+    blurb: "Your first match: move, place generators, City Rumble's round blast. Then Junction Blast basics.",
+  },
   { id: 'power', title: 'Power-ups', blurb: 'More generators, longer reach, Square Blast, protection.' },
   { id: 'tricks', title: 'Generator tricks', blurb: 'Kick, punch, disarm, walk through, remote.' },
   { id: 'combat', title: 'Button B', blurb: 'Hit a rival, call in your vehicle.' },
@@ -23,6 +28,7 @@ export const COURSES: readonly Course[] = [
 export const LESSONS: readonly Lesson[] = [
   MOVE,
   PLACE,
+  RUMBLE_BLAST,
   ESCAPE,
   CROSS,
   SAFETY,
