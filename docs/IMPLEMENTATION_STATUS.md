@@ -2,6 +2,12 @@
 
 _Last updated at the end of the autonomous Phase 1 build session. Everything below was verified by the commands listed under "Verification". Nothing is claimed that was not run._
 
+## Release candidate (branch `claude/modest-gates-2s0rqu`, docs/RELEASE_CANDIDATE.md, decisions RC1-RC14 in the section "Release candidate integration")
+
+- Production plus the hosted beta, Career Stage B, team modes, hazard polish, loadouts and UI refinement on one branch. **Not merged into the publishing branch, not deployed.** The feature matrix, evidence, release and rollback steps are in `docs/RELEASE_CANDIDATE.md`.
+- New on this branch: Squad Skirmish and Hold the Junction as normal modes offline and in private rooms, the `RUMBLE_TEAM_LOCKOUT` flag, guest recovery codes, loadouts saved to the account with six outfit looks that other players see, tester feedback and stricter evidence rules in the Test Centre, the 21-mission campaign chain, and the hosted page fix.
+- **Open:** no person and no physical phone has played this build; no rented server has been measured; FC-6 (`e2e/audio.spec.ts`) is unexplained.
+
 ## Team-combat experiment, round 2: same-target lockout A / B / C + phone preview (same branch, docs/TEAM_LOCKOUT_EXPERIMENT.md, decisions TL1-TL7)
 
 - **Experimental, local Test Lab only. Not merged, not deployed, no PR.** Round 1 (attacker recovery) did not test the founder's proposal; this round shortens the **same-target lockout**: A shipped (Punch 3.0 s, Shove 3.0 s, Daze Punch 4.0 s), B 2.0 / 2.5 / 3.0 s, C 1.5 / 2.0 / 2.5 s. Chosen by `settings.combatProfile` (server-chosen online, Test Lab card or pause menu locally, live without a rebuild); only a Team Rumble reads it.

@@ -15,6 +15,50 @@ The one consolidated plan for the release candidate. Decisions are RC1... in `do
 
 Not merged, on purpose: `gh-pages` and the two `backup/*` branches (published builds); `ccr-*`, `wahala-city-rumble-online-30w0rm`, `wahala-all-arenas-vehicle-generators-v1`, `wahala-city-rumble-researched-arenas-v1`, `wahala-vehicles-arenas-v4` (earlier drafts whose finished work reached production by another route); `determined-planck-84l1sa` (comparison pictures only). Every other branch is already an ancestor of the release candidate. No branch was deleted or force-pushed.
 
-## 2. Workstreams
+## 2. Feature matrix
 
-See section 3 for the evidence; statuses use the founder's five labels.
+Labels: **TESTED** = complete and tested by machine. **AWAITING HUMANS** = complete, needs real people or real phones. **LIMITED** = works, with the limitation named. **BLOCKED** = needs something outside the repository. **NOT DONE**.
+
+| Area | State | Evidence and limits |
+| --- | --- | --- |
+| City Rumble Free-for-All, 32 fighters | TESTED | unchanged rules; root suite and browser shards in CI |
+| Junction Blast (nine arenas) | TESTED | unchanged rules; same |
+| Quick Start (offline, Free-for-All only) | TESTED | `e2e/six-screen-ui.spec.ts`; never draws a team mode |
+| Squad Skirmish (4 x 4) and Hold the Junction (4 v 4), offline | AWAITING HUMANS | `e2e/team-modes.spec.ts`, `tests/team-combat.test.ts`; nobody has played them for fun yet |
+| The same two modes online (private rooms) | AWAITING HUMANS | real-socket tests (16 and 8 seats, equal results, rematch) and a two-browser Squad match with a dropped connection |
+| Same-target lockout (`balanced`) with rollback (`baseline`) | AWAITING HUMANS | server flag `RUMBLE_TEAM_LOCKOUT`, `wahala-hosted.sh lockout`; team modes only |
+| 21-mission campaign | TESTED | `npm run campaign-chain`: from an empty save to the end on Easy, Normal and Hard, three seeds each, 9 of 9 complete. A scripted player, not a person; Ikenna Wayside needed 2-5 attempts on five of the nine (none on Easy) |
+| 18 characters (3 heroes, 7 bosses, 8 enemies) | LIMITED | all 18 are real skinned models in the game (22 bones, 13-16 animations). They are clearly simpler than their reference sheets, and no approved sheet for Street Baller is in the pack |
+| Online: guest, Quick Match, party, private rooms, reconnect, bot takeover, rematch | AWAITING HUMANS | server and platform suites, hosted rehearsal, a real browser through the hosted stack |
+| Guest recovery code | TESTED | `player-platform/test/recovery.test.ts` and the hosted phone check |
+| Google / Apple sign-in | BLOCKED | the server side exists; needs the founder's developer credentials |
+| Career XP, levels 1-20, two banners | TESTED | only server-reported matches pay; off by default on the hosted beta (`career on`) |
+| Fighter Builder: four loadouts, saved to the account, six outfit looks | TESTED | offline looks are preview only; the experimental generators never leave the device |
+| Shop | LIMITED | catalogue and ownership exist; there is no price, charge or payment processor |
+| Test Centre (2 / 4 / 8 / 16 / 32 people) | AWAITING HUMANS | panel checks and simulated runs only; every real size is NOT TESTED until people play it |
+| Hosted beta | BLOCKED | rehearsed on the real Docker images; needs a rented machine and a domain |
+| Audio | LIMITED | originals ship on the founder's own authorisation, which is **not** a legal clearance; track `pixabay_496406` was never supplied and is skipped |
+| Tutorial and menus on short phones | TESTED | 844 x 390, 740 x 360, 667 x 375 in emulated browsers, not on real phones |
+
+## 3. Found and fixed during integration
+
+- **The hosted page could never have started.** Its scripts were sent as `text/plain` and browsers refuse that. Every earlier check passed because none opened a browser (RC13).
+- Hold the Junction placed teams by eliminations instead of zone points (RC9).
+- Friendly fire could follow a host from Team Deathmatch into Squad Skirmish, where its switch is hidden (RC8).
+- Quick Match was stamped as paying XP by one branch and refused by another (RC4); private wins paid the wrong rate (RC5).
+
+## 4. Release and rollback
+
+Nothing here is public. The public site is built only from `claude/wahala-stitch-uiux-v1`.
+
+1. **Offline release:** merge the release pull request into `claude/wahala-stitch-uiux-v1`. CI then tests and publishes. The public build has no online code (`npm run check:static`).
+2. **Undo it:** revert the merge commit on that branch; CI publishes the previous game. Saves are compatible both ways: new fields are optional.
+3. **Hosted beta:** `docs/ops/HOSTED_BETA.md` section 3 on a rented machine, then `wahala-hosted.sh check`. Later versions: `wahala-hosted.sh update` (it takes a backup, builds, migrates, checks, and goes back by itself if the check fails), then `build-web` for the new page.
+4. **Undo a hosted update:** `wahala-hosted.sh rollback`; if the update added a database migration, the old version refuses to start until you also run `restore FILE --yes` with the backup taken before it. Then `build-web` from the old commit.
+5. **Undo only the shorter lockout:** `wahala-hosted.sh lockout baseline`.
+
+## 5. Known open points
+
+- `e2e/audio.spec.ts`: the second match's HUD sometimes does not appear within its time limit (FC-6). Seen on production code too, never explained.
+- Capacity is unknown: no rented server has been measured, and simulated clients on a shared container are not evidence.
+- No person has played this build. No physical phone has run it.

@@ -39,7 +39,7 @@ On the machine, as a normal user in the `docker` group:
 
 ```bash
 git clone https://github.com/TundeLaniyan/wahala-game.git && cd wahala-game
-git checkout claude/wahala-hosted-beta-foundation-v1
+git checkout claude/modest-gates-2s0rqu
 ops/hosted/wahala-hosted.sh doctor                         # docker, compose >= 2.24, memory, cpu, disk, clock, ports
 ops/hosted/wahala-hosted.sh init --domain beta.yourdomain.com
 ops/hosted/wahala-hosted.sh build-web                      # the beta page, built inside Docker (5-10 min)
