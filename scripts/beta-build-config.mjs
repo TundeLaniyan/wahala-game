@@ -7,7 +7,8 @@ const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/
 
 /**
  * @param {Record<string, string | undefined>} env  BETA_DOMAIN (the beta server's domain, e.g. play.example.com), optional BETA_BASE
- * @param {{ allowLocal?: boolean }} [opts]  allowLocal: a local rehearsal (http / ws, any host name)
+ * @param {{ allowLocal?: boolean }} [opts]  allowLocal: a local rehearsal (http / ws, any host name); with BETA_TLS_PORT it is a rehearsal
+ *   of the hosted stack instead (https / wss on that port), so a browser can really play the page it serves
  * @returns {{ ok: true, env: Record<string, string>, summary: string[] } | { ok: false, errors: string[] }}
  */
 export function betaBuildEnv(env, opts = {}) {
@@ -36,13 +37,21 @@ export function betaBuildEnv(env, opts = {}) {
   const base = (env.BETA_BASE ?? '').trim();
   if (base && !/^\/([A-Za-z0-9._~-]+\/)*$/.test(base))
     errors.push('BETA_BASE must look like / or /beta/ (start and end with a slash)');
+  const tlsPort = (env.BETA_TLS_PORT ?? '').trim();
+  if (tlsPort && !opts.allowLocal)
+    errors.push(
+      'BETA_TLS_PORT is only for a local rehearsal (--allow-local): the real beta uses the normal HTTPS port',
+    );
+  else if (tlsPort && !/^[1-9]\d{1,4}$/.test(tlsPort)) errors.push('BETA_TLS_PORT must be a port number');
   if (errors.length) return { ok: false, errors };
-  const http = opts.allowLocal ? 'http' : 'https';
-  const ws = opts.allowLocal ? 'ws' : 'wss';
+  const plain = opts.allowLocal && !tlsPort;
+  const http = plain ? 'http' : 'https';
+  const ws = plain ? 'ws' : 'wss';
+  const at = tlsPort ? `${domain}:${tlsPort}` : domain;
   const out = {
     WAHALA_ONLINE_ENABLED: 'true',
-    WAHALA_ONLINE_URL: `${ws}://${domain}`,
-    WAHALA_PLATFORM_URL: `${http}://${domain}`,
+    WAHALA_ONLINE_URL: `${ws}://${at}`,
+    WAHALA_PLATFORM_URL: `${http}://${at}`,
     WAHALA_PRIVATE_BETA: '1',
     ...(base ? { WAHALA_BASE: base } : {}),
   };

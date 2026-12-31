@@ -4,7 +4,7 @@
  * or Junction Blast), BREAK THE RING (the story campaign) and LEARN TO PLAY; Settings and Sound are small utility buttons.
  * Offline, one human against AI bots: no accounts, servers or store (the dormant online entries, only in builds that have them, are small buttons in the utility row). The Music Data Saver switch lives only in Settings > Audio.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { campaignProgress } from '../../campaign';
 import { flags } from '../../platform';
 import { rumbleOnlineOffered } from '../../app/rumbleFlags';
@@ -35,8 +35,20 @@ async function openRumbleOnline(): Promise<boolean> {
   }
 }
 
+/** A guest who opened an invite link (`#join=<code>`) came to play online: once per page load, open that flow for them. */
+let joinLinkOpened = false;
+function openedByJoinLink(): boolean {
+  if (joinLinkOpened || !window.location.hash.startsWith('#join=')) return false;
+  joinLinkOpened = true;
+  return true;
+}
+
 export function HomeScreen() {
   const [onlineFailed, setOnlineFailed] = useState(false);
+  useEffect(() => {
+    if (__WAHALA_SERVER_ONLINE__ && rumbleOnlineOffered() && openedByJoinLink())
+      void openRumbleOnline().then((ok) => setOnlineFailed(!ok));
+  }, []);
   const s = useGameStore((st) => st.settings);
   useGameStore((st) => st.portraitsVersion);
   const campaign = useGameStore((st) => st.campaign);

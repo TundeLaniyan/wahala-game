@@ -77,6 +77,17 @@ async function main() {
     'the page is served (200, HTML)',
     `status ${page.status}${page.error ? ' ' + page.error : ''}`,
   );
+  // `nosniff` makes a browser refuse a script or stylesheet with the wrong type: the page then stays on its loading splash for ever
+  const files = [...new Set(page.body.toString().match(/\bassets\/[\w.-]+\.(?:js|css)\b/g) ?? [])];
+  row(files.length > 0, 'the page names its scripts and styles', `${files.length}`);
+  for (const file of files) {
+    const type = String((await g(`/${file}`)).headers['content-type'] ?? '');
+    row(
+      (file.endsWith('.css') ? /^text\/css/ : /^(application|text)\/javascript/).test(type),
+      `a browser will run ${file}`,
+      type || 'no type',
+    );
+  }
   row(page.headers['strict-transport-security'] !== undefined, 'HSTS header on the page');
   row((page.headers['x-content-type-options'] ?? '') === 'nosniff', 'nosniff header on the page');
   row(

@@ -54,8 +54,9 @@ if [ $BUILD -eq 1 ]; then
   docker build "${args[@]}" -f "$ROOT/ops/beta/Dockerfile.validate" -t wahala-validate-driver:local "$ROOT" >"$V/build-driver.log" 2>&1 && ok "docker build: verification driver" || { bad "driver image (see $V/build-driver.log)"; exit 1; }
 fi
 for i in wahala-rumble-server wahala-player-platform; do expect "$i runs as an unprivileged user" 1000 "$(docker run --rm --entrypoint id "$i:local" -u)"; done
-if [ -s "$ROOT/dist-beta/index.html" ] && grep -q "$DOMAIN" -r "$ROOT/dist-beta/assets" 2>/dev/null; then ok "the beta page for $DOMAIN is already built"
-else (cd "$ROOT" && BETA_DOMAIN="$DOMAIN" npm run build:beta -- --allow-local >"$V/build-web.log" 2>&1) && ok "the beta page is built for $DOMAIN" || { bad "build:beta (see $V/build-web.log)"; exit 1; }; fi
+# always rebuilt unless --skip-build: an old dist-beta would validate yesterday's page
+if [ $BUILD -eq 0 ] && [ -s "$ROOT/dist-beta/index.html" ] && grep -q "$DOMAIN:$PORT" -r "$ROOT/dist-beta/assets" 2>/dev/null; then ok "the beta page for $DOMAIN is already built"
+else (cd "$ROOT" && BETA_DOMAIN="$DOMAIN" BETA_TLS_PORT="$PORT" npm run build:beta -- --allow-local >"$V/build-web.log" 2>&1) && ok "the beta page is built for $DOMAIN" || { bad "build:beta (see $V/build-web.log)"; exit 1; }; fi
 
 step "2. start the hosted stack"
 "$W" up >"$V/up.log" 2>&1 && ok "up: db -> migrate -> platform / match server -> edge, bridge, backup, monitor" || { bad "up"; tail -n 12 "$V/up.log"; exit 1; }
@@ -74,6 +75,11 @@ step "4. who may enter"
 "$W" access link >/dev/null 2>&1; drv admit --url "$URL" --expect code --invite "$(firstcode)" >/dev/null && ok "link/invite mode: no code or a wrong code is refused, a right code is accepted" || bad "admission in code mode"
 "$W" access open >/dev/null 2>&1; drv admit --url "$URL" --expect open >/dev/null && ok "open mode: a nickname alone creates a guest" || bad "admission in open mode"
 "$W" access link >/dev/null 2>&1
+
+if node -e "require('playwright')" 2>/dev/null; then  # from the repository or NODE_PATH; phone-check.mjs resolves it the same way
+  node "$HERE/phone-check.mjs" --url "$URL" --code "$(firstcode)" --shots "$V/phone" --insecure 2>&1 | tee -a "$REPORT"
+  [ "${PIPESTATUS[0]}" -eq 0 ] && ok "a real browser at phone size: join link, Quick Match, recovery on a second phone, a casual match on screen" || bad "phone check (see lines above, pictures in $V/phone)"
+else note "NOT TESTED: the page in a real browser (Playwright is not installed here)"; fi
 
 step "5. the secured Control Centre (on the server's loopback) and its HTTPS sign-in for a phone"
 APORT=${VALIDATE_ADMIN_PORT:-18444}

@@ -256,3 +256,13 @@ describe('Quick Match and the HTTPS admin entry in the hosted settings', () => {
     expect(read('ops/hosted/compose.hosted.yml')).not.toMatch(/8444|18444|admin-gate/);
   });
 });
+
+describe('an edge that serves the page itself', () => {
+  // seen on the hosted stack: without the type map every script is text/plain, and with nosniff the game never leaves its loading splash
+  it.each(['ops/edge/nginx.hosted.conf', 'ops/edge/nginx.tunnel.conf'])('%s knows the file types', (p) => {
+    const http = read(p).split(/^\s*server \{/m)[0]!;
+    expect(read(p)).toContain('/srv/game');
+    expect(http).toMatch(/^\s*include \/etc\/nginx\/mime\.types;/m);
+    expect(http).toMatch(/^\s*gzip on;/m);
+  });
+});

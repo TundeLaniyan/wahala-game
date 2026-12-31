@@ -37,4 +37,12 @@ describe('betaBuildEnv', () => {
     expect(r.ok && r.env.WAHALA_ONLINE_URL).toBe('ws://192.168.1.20');
     expect(run({ BETA_DOMAIN: '192.168.1.20' }).ok).toBe(false);
   });
+  it('a rehearsal of the hosted stack uses https / wss on its own port, never the real build', () => {
+    const env = { BETA_DOMAIN: 'rehearsal.wahala.test', BETA_TLS_PORT: '18443' };
+    const r = run(env, true);
+    expect(r.ok && r.env.WAHALA_ONLINE_URL).toBe('wss://rehearsal.wahala.test:18443');
+    expect(r.ok && r.env.WAHALA_PLATFORM_URL).toBe('https://rehearsal.wahala.test:18443');
+    expect(run({ BETA_DOMAIN: 'play.wahala.com.ng', BETA_TLS_PORT: '18443' }).ok).toBe(false);
+    expect(run({ ...env, BETA_TLS_PORT: 'x' }, true).ok).toBe(false);
+  });
 });
