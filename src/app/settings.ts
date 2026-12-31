@@ -16,7 +16,14 @@ export const SUBTITLE_MODES: readonly SubtitleMode[] = ['off', 'on', 'large'];
 
 /** V2: which game the main menu starts. City Rumble is the flagship; Classic Battle the quick 4-player game. */
 export type PlayKind = 'rumble' | 'classic';
-export type RumbleModeSetting = 'survival' | 'deathmatch' | 'team';
+export type RumbleModeSetting = 'survival' | 'deathmatch' | 'team' | 'squad' | 'junction';
+export const RUMBLE_MODE_SETTINGS: readonly RumbleModeSetting[] = [
+  'deathmatch',
+  'squad',
+  'junction',
+  'survival',
+  'team',
+];
 /** V2 camera shake: 'auto' = off on touch devices, subtle on desktop. */
 export type ShakeSetting = 'auto' | 'off' | 'subtle';
 
@@ -35,8 +42,9 @@ export interface GameSettings {
   rumbleMixed: boolean;
   /**
    * City Rumble mode (decision MD1; the ids are the sim's rulesets): 'deathmatch' = Free-for-All (the default),
-   * 'team' = Team Deathmatch, 'survival' = Last Player Standing. Length of the respawn modes (3 or 5 minutes) and
-   * friendly fire (Team Deathmatch).
+   * 'squad' = Squad Skirmish, 'junction' = Hold the Junction (app/rumbleModes.ts maps those two to the Team ruleset and
+   * its format), 'survival' = Last Player Standing, 'team' = the 16 v 16 Team Deathmatch. Length (3 or 5 minutes) is
+   * Free-for-All's and Team Deathmatch's, friendly fire Team Deathmatch's only; the two team modes have their own.
    */
   rumbleMode: RumbleModeSetting;
   rumbleMinutes: 3 | 5;
@@ -197,7 +205,7 @@ export function sanitizeSettings(s: GameSettings): GameSettings {
     difficulty,
     botDifficulties: [0, 1, 2].map((i) => migrateDifficulty(bots[i], difficulty)),
     rumbleMixed: bool(s.rumbleMixed, d.rumbleMixed),
-    rumbleMode: oneOf(s.rumbleMode, ['survival', 'deathmatch', 'team'] as const, d.rumbleMode),
+    rumbleMode: oneOf(s.rumbleMode, RUMBLE_MODE_SETTINGS, d.rumbleMode),
     rumbleMinutes: oneOf(s.rumbleMinutes, [3, 5] as const, d.rumbleMinutes),
     friendlyFire: bool(s.friendlyFire, d.friendlyFire),
     rumbleArenaId: oneOf(s.rumbleArenaId, RUMBLE_ARENA_IDS, RUMBLE_ARENA_IDS[0] ?? d.rumbleArenaId),

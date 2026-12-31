@@ -1,6 +1,6 @@
 /**
  * Online City Rumble, step 2: the room. The invite code (copy code / copy link), who is in it (every member is a person,
- * tagged HUMAN / HOST / READY / YOU; the bots that will fill the other seats are one BOT row and a 32-seat bar), the match
+ * tagged HUMAN / HOST / READY / YOU; the bots that will fill the other seats are one BOT row and a seat bar), the match
  * settings (the host changes them, everybody else reads them), READY for everyone, START for the host of a private room,
  * and LEAVE ROOM always. Presentational: the connected screen supplies props; the server decides every rule shown here.
  */
@@ -20,6 +20,8 @@ import {
   gameIsTimed,
   lobbyModel,
   modeOptions,
+  modeSettingsPatch,
+  roomMode,
   roomConnectionNote,
   controlledLine,
   roomRules,
@@ -91,6 +93,10 @@ function Settings(p: {
           <dt>Mode</dt>
           <dd data-testid="ro-set-mode">{view.mode}</dd>
         </div>
+        <div>
+          <dt>Fighters</dt>
+          <dd data-testid="ro-set-fighters">{view.fighters}</dd>
+        </div>
         {view.duration && (
           <div>
             <dt>Length</dt>
@@ -110,6 +116,11 @@ function Settings(p: {
         {view.teams && (
           <p className="ro-hint" data-testid="ro-teams-note">
             {view.teams}
+          </p>
+        )}
+        {view.format && (
+          <p className="ro-hint" data-testid="ro-mode-rule">
+            {view.rule}
           </p>
         )}
         <p className="ro-hint">{p.reason}</p>
@@ -148,14 +159,17 @@ function Settings(p: {
             <Option
               key={m.id}
               value={m.id}
-              current={s.game}
+              current={roomMode(s)}
               label={m.name}
               title={m.rule}
               testId={`ro-mode-${m.id}`}
-              onPick={(game) => p.onChange({ game })}
+              onPick={(mode) => p.onChange(modeSettingsPatch(mode))}
             />
           ))}
         </div>
+        <p className="ro-hint" data-testid="ro-mode-fighters">
+          {view.fighters} fighters{view.format ? `. ${view.rule}` : ''}
+        </p>
       </div>
       {gameIsTimed(s.game) && (
         <div className="ro-field">
@@ -190,7 +204,7 @@ function Settings(p: {
           onChange={(botDifficulty) => p.onChange({ botDifficulty })}
         />
       </div>
-      {s.game === 'team' && (
+      {s.game === 'team' && !view.format && (
         <div className="ro-field">
           <span className="ro-label" id="ro-ff-label">
             Friendly fire
@@ -400,6 +414,12 @@ export function RoomScreen(p: RoomProps) {
           <p className="ro-seats-line" data-testid="ro-seats-line">
             {m.seatsLine}
           </p>
+
+          {m.overflowNote && (
+            <p className="ro-alert" role="status" data-testid="ro-overflow">
+              {m.overflowNote}
+            </p>
+          )}
 
           {m.bots > 0 && (
             <p className="ro-bots" data-testid="ro-bots-row">

@@ -9,6 +9,7 @@
 import { DEFAULT_GAME_SETTINGS, RUMBLE_SIZES, parseSettings } from '../app/settings';
 import type { GameSettings } from '../app/settings';
 import { botDifficulty, competitorCount, matchArenaId } from '../app/names';
+import { teamModeOf, teamModeText } from '../app/rumbleModes';
 import { RUMBLE_MODE_INFO, difficultyLabel, setupSummary } from '../app/setupSummary';
 import { CHARACTERS, DIFFICULTIES, RUMBLE_ARENA_IDS, getArena } from '../sim';
 
@@ -84,6 +85,7 @@ export function describeRumbleConfig(config: RumbleLabConfig): ConfigLine[] {
   const arena = getArena(matchArenaId(settings));
   const n = competitorCount(settings);
   const mode = RUMBLE_MODE_INFO.find((m) => m.id === config.rumbleMode)!;
+  const format = teamModeOf(config.rumbleMode);
   const bots = botLevels(config);
   const levels =
     bots.lowest === bots.highest
@@ -94,16 +96,20 @@ export function describeRumbleConfig(config: RumbleLabConfig): ConfigLine[] {
     { label: 'Stage', value: arena.name.replace(/^WAHALA! /, '') },
     {
       label: 'Fighters',
-      value:
-        config.rumbleMode === 'team'
+      value: format
+        ? `${n} (${teamModeText(format).size}, you and ${n - 1} bots)`
+        : config.rumbleMode === 'team'
           ? `${n} (${Math.floor(n / 2)} v ${n - Math.floor(n / 2)}, you and ${n - 1} bots)`
           : `${n} (you and ${n - 1} bots)`,
     },
     { label: 'Bot level', value: levels },
     {
       label: 'Duration',
-      value:
-        config.rumbleMode === 'survival' ? 'No clock (last one standing)' : `${config.rumbleMinutes} min`,
+      value: format
+        ? `${teamModeText(format).minutes} min`
+        : config.rumbleMode === 'survival'
+          ? 'No clock (last one standing)'
+          : `${config.rumbleMinutes} min`,
     },
     { label: 'Your fighter', value: CHARACTERS[config.character].name },
   ];
