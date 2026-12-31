@@ -111,7 +111,11 @@ describe('fighter screen', () => {
     }
     expect(html).toMatch(/aria-pressed="true"[^>]*data-testid="char-lekkiBoy"/);
     expect(html).toContain('Daze Punch');
-    expect(html).not.toMatch(/\/ ?100|locked|unlock|rank|tier|volt/i);
+    // outfit looks are the one real lock on this screen (tests/app/looks.test.ts); nothing else may claim one
+    expect(html).toContain('data-testid="loadout-look"');
+    const rest = html.replace(/<div class="mn-fact mn-look".*?<span hidden=""/, '<span hidden=""');
+    expect(rest).not.toContain('look-default');
+    expect(rest).not.toMatch(/\/ ?100|locked|unlock|rank|tier|volt/i);
   });
 
   it('the roster is exactly the playable heroes, labelled as such; no district boss is selectable (decision PS1)', () => {
