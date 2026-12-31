@@ -294,7 +294,7 @@ describe('the session record', () => {
 });
 
 describe('optional match feedback', () => {
-  const ok = { matchId: 'ABC234-1', rating: 4, smooth: 'yes', controlsOk: true, comment: 'good' };
+  const ok = { matchId: 'ABC234-1', stars: 4, smooth: 'yes', controlsOk: true, comment: 'good' };
 
   it('accepts only the exact bounded shape and cleans the comment to one plain line', () => {
     expect(validateFeedback(ok)).toEqual(ok);
@@ -302,9 +302,9 @@ describe('optional match feedback', () => {
       null,
       [],
       { ...ok, extra: 1 },
-      { ...ok, rating: 0 },
-      { ...ok, rating: 6 },
-      { ...ok, rating: 2.5 },
+      { ...ok, stars: 0 },
+      { ...ok, stars: 6 },
+      { ...ok, stars: 2.5 },
       { ...ok, smooth: 'no' },
       { ...ok, controlsOk: 'yes' },
       { ...ok, matchId: '' },
@@ -329,10 +329,10 @@ describe('optional match feedback', () => {
     expect(s.addFeedback('a', msg, 0)).toBe(false); // not finished yet
     s.finishMatch({ endTick: 600, resultRows: 32, connectedAtEnd: 2, matchId: 'ABC234-1' });
     expect(s.addFeedback('a', msg, 10_000)).toBe(true);
-    expect(s.addFeedback('a', { ...msg, rating: 1 }, 10_500)).toBe(false); // too soon
-    expect(s.addFeedback('a', { ...msg, rating: 2 }, 20_000)).toBe(true);
+    expect(s.addFeedback('a', { ...msg, stars: 1 }, 10_500)).toBe(false); // too soon
+    expect(s.addFeedback('a', { ...msg, stars: 2 }, 20_000)).toBe(true);
     expect(s.addFeedback('b', { ...msg, matchId: 'ABC234-9' }, 20_000)).toBe(false);
-    expect(s.matches[0]!.feedback.map((f) => [f.member, f.rating])).toEqual([['m1', 2]]);
+    expect(s.matches[0]!.feedback.map((f) => [f.member, f.stars])).toEqual([['m1', 2]]);
     expect(JSON.stringify(s.matches)).not.toContain('ABC234');
     expect(s.feedbackRejected).toBe(3);
   });

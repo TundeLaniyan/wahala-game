@@ -176,14 +176,14 @@ export function summariseFeedback(entries, secrets = []) {
   const list = (Array.isArray(entries) ? entries : [])
     .map((f) => ({
       player: `P${String(f.member).replace(/\D/g, '') || '?'}`,
-      rating: f.rating,
+      stars: f.stars,
       smooth: f.smooth,
       controlsOk: f.controlsOk === true,
       comment: redactText(f.comment ?? '', secrets),
     }))
     .sort((a, b) => Number(a.player.slice(1)) - Number(b.player.slice(1)));
   const count = (fn) => list.filter(fn).length;
-  const avg = mean(list.map((f) => f.rating));
+  const avg = mean(list.map((f) => f.stars));
   return {
     count: list.length,
     averageRating: avg === null ? null : r1(avg),
@@ -671,7 +671,7 @@ export function renderFeedbackMarkdown(f) {
   );
   for (const e of f.entries)
     L.push(
-      `- ${e.player}: ${e.rating}/5, ${e.smooth.replace(/_/g, ' ')}, controls ${e.controlsOk ? 'ok' : 'not ok'}${e.comment ? `: ${mdText(e.comment)}` : ''}`,
+      `- ${e.player}: ${e.stars}/5, ${e.smooth.replace(/_/g, ' ')}, controls ${e.controlsOk ? 'ok' : 'not ok'}${e.comment ? `: ${mdText(e.comment)}` : ''}`,
     );
   return L;
 }

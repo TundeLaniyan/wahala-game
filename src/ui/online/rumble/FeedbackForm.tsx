@@ -60,7 +60,7 @@ export function FeedbackForm(p: FeedbackFormProps) {
   const [open, setOpen] = useState(p.initialOpen ?? false);
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [rating, setRating] = useState<number | null>(null);
+  const [stars, setStars] = useState<number | null>(null);
   const [smooth, setSmooth] = useState<FeedbackMsg['smooth'] | null>(null);
   const [controlsOk, setControlsOk] = useState<boolean | null>(null);
   const [comment, setComment] = useState('');
@@ -79,10 +79,10 @@ export function FeedbackForm(p: FeedbackFormProps) {
       </div>
     );
 
-  const complete = rating !== null && smooth !== null && controlsOk !== null;
+  const complete = stars !== null && smooth !== null && controlsOk !== null;
   const send = () => {
-    if (rating === null || smooth === null || controlsOk === null) return;
-    const ok = p.onSend({ rating, smooth, controlsOk, comment });
+    if (stars === null || smooth === null || controlsOk === null) return;
+    const ok = p.onSend({ stars, smooth, controlsOk, comment });
     setFailed(!ok);
     if (ok) {
       setSent(true);
@@ -107,8 +107,8 @@ export function FeedbackForm(p: FeedbackFormProps) {
         legend="Overall (1 bad, 5 great)"
         name="rating"
         options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }))}
-        value={rating}
-        onPick={(v: number) => setRating(v)}
+        value={stars}
+        onPick={(v: number) => setStars(v)}
       />
       <Choices
         legend="Did it feel smooth?"

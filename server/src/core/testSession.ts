@@ -599,7 +599,7 @@ export class TestSession {
     this.feedbackAt.set(id, nowMs);
     const entry: FeedbackEntry = {
       member: id,
-      rating: f.rating,
+      stars: f.stars,
       smooth: f.smooth,
       controlsOk: f.controlsOk,
       comment: f.comment,

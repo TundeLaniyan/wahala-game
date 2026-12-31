@@ -474,7 +474,7 @@ describe('reports', () => {
       feedback: [
         {
           member: 'm1',
-          rating: 2,
+          stars: 2,
           smooth: 'some_lag',
           controlsOk: true,
           comment: `laggy ${ROOM_CODE} wb-0000000001 ${TOKEN} ada@example.com`,

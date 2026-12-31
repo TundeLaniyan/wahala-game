@@ -146,7 +146,7 @@ describe('a controlled test session', () => {
     expect(s1.matches[0].feedback).toEqual([]);
 
     // optional feedback from the results screen: validated, linked to this match, stored without the match id (it holds the room code)
-    const answers = { rating: 4, smooth: 'some_lag', controlsOk: true };
+    const answers = { stars: 4, smooth: 'some_lag', controlsOk: true };
     a.room.send(MSG.feedback, { matchId: a.results[0]!.matchId, ...answers, comment: 'ok\u0000\nfine' });
     b.room.send(MSG.feedback, { matchId: 'not-a-match', ...answers, comment: '' });
     let fed = s1;

@@ -277,12 +277,12 @@ describe('capacity result, feedback and retention', () => {
   const feedback = [
     {
       member: 'm2',
-      rating: 2,
+      stars: 2,
       smooth: 'lot_of_lag',
       controlsOk: false,
       comment: '=HYPERLINK("x") <script>`',
     },
-    { member: 'm1', rating: 5, smooth: 'yes', controlsOk: true, comment: '' },
+    { member: 'm1', stars: 5, smooth: 'yes', controlsOk: true, comment: '' },
   ];
   const build = (o: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) =>
     R.buildReport(
@@ -347,7 +347,7 @@ describe('capacity result, feedback and retention', () => {
     const typed =
       'ABC234 abc234 wb-0123456789abcdef me@x.org https://a.example/__enter?k=1 0123456789abcdef0123456789abcdef fine';
     const r = build(
-      { feedback: [{ member: 'm1', rating: 3, smooth: 'yes', controlsOk: true, comment: typed }] },
+      { feedback: [{ member: 'm1', stars: 3, smooth: 'yes', controlsOk: true, comment: typed }] },
       { secrets: ['ABC234'] },
     );
     expect(r.feedback.entries[0].comment).toBe(

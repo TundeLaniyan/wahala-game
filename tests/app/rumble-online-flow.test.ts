@@ -255,7 +255,7 @@ describe('the room and the match', () => {
     expect(t.get().shareTelemetry).toBe(false);
   });
   it('feedback goes only from the results of a controlled test session, linked to that match', () => {
-    const answers = { rating: 5, smooth: 'yes' as const, controlsOk: true, comment: '' };
+    const answers = { stars: 5, smooth: 'yes' as const, controlsOk: true, comment: '' };
     const { t, s } = inRoom();
     expect(t.actions.sendFeedback(answers)).toBe(false); // no results yet
     s.events.results(fakeResults('Ada'));

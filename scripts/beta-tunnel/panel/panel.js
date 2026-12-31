@@ -1507,7 +1507,7 @@ async function showFeedback(t) {
           h(
             'li',
             null,
-            h('strong', { text: `${e.player}: ${e.rating}/5` }),
+            h('strong', { text: `${e.player}: ${e.stars}/5` }),
             ` · ${SMOOTH_WORDS[e.smooth] || 'n/a'} · controls ${e.controlsOk ? 'ok' : 'not ok'}`,
             e.comment ? h('q', { class: 'fb-comment', text: e.comment }) : null,
           ),

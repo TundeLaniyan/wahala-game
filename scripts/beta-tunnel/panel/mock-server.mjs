@@ -577,12 +577,12 @@ const MOCK_FEEDBACK = {
   entries: [
     {
       player: 'P1',
-      rating: 4,
+      stars: 4,
       smooth: 'yes',
       controlsOk: true,
       comment: '<img src=x onerror=alert(1)> good',
     },
-    { player: 'P2', rating: 3, smooth: 'some_lag', controlsOk: true, comment: '' },
+    { player: 'P2', stars: 3, smooth: 'some_lag', controlsOk: true, comment: '' },
   ],
 };
 function reportMd(t) {

@@ -760,7 +760,7 @@ export interface FeedbackMsg {
   /** The match it is about (`ResultsMsg.matchId`). The server links it to the match record and never stores the id in a report. */
   matchId: string;
   /** Overall, 1 (bad) to 5 (great). */
-  rating: number;
+  stars: number;
   smooth: (typeof FEEDBACK_SMOOTH)[number];
   controlsOk: boolean;
   /** Plain text, may be empty. Untrusted: whoever renders it must escape it. */
@@ -778,18 +778,18 @@ export function cleanComment(text: string): string {
 export function validateFeedback(raw: unknown): FeedbackMsg | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
-  const keys = ['matchId', 'rating', 'smooth', 'controlsOk', 'comment'];
+  const keys = ['matchId', 'stars', 'smooth', 'controlsOk', 'comment'];
   if (Object.keys(o).length !== keys.length || !keys.every((k) => k in o)) return null;
-  const { matchId, rating, smooth, controlsOk, comment } = o;
+  const { matchId, stars, smooth, controlsOk, comment } = o;
   if (typeof matchId !== 'string' || matchId.length < 1 || matchId.length > FEEDBACK_MATCH_ID_MAX)
     return null;
-  if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) return null;
+  if (typeof stars !== 'number' || !Number.isInteger(stars) || stars < 1 || stars > 5) return null;
   if (!(FEEDBACK_SMOOTH as readonly unknown[]).includes(smooth)) return null;
   if (typeof controlsOk !== 'boolean') return null;
   if (typeof comment !== 'string' || comment.length > FEEDBACK_COMMENT_MAX) return null;
   return {
     matchId,
-    rating,
+    stars,
     smooth: smooth as FeedbackMsg['smooth'],
     controlsOk,
     comment: cleanComment(comment),
