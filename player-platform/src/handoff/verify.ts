@@ -36,8 +36,15 @@ export interface TicketClaims {
   party: string | null;
   /** Minor / unspecified age band: the match server must not enable unrestricted text or voice for this seat. */
   restricted: boolean;
+  /**
+   * The outfit look (cosmetic id) of the player's loadout in use for `char`, when they own one. Optional: absent for the
+   * default look and on tickets of an older platform. Apply it only to a seat that plays `char`.
+   */
+  look?: string;
   jti: string;
 }
+
+const LOOK_RE = /^[a-z0-9_]{3,40}$/;
 
 export type TicketResult =
   { ok: true; claims: TicketClaims } | { ok: false; reason: 'invalid' | 'wrong_room' };
@@ -80,6 +87,7 @@ export async function verifyHandoffTicket(
         room: payload.room,
         party: typeof payload.party === 'string' ? payload.party : null,
         restricted: payload.restricted !== false,
+        ...(typeof payload.look === 'string' && LOOK_RE.test(payload.look) ? { look: payload.look } : {}),
         jti: payload.jti,
       },
     };

@@ -13,6 +13,7 @@
  * Clients can only READ their career and EQUIP a banner they own (`equip`); the composite foreign key on `career_profiles` refuses
  * anything else even if this code were wrong.
  */
+import { FIGHTER_LOOKS, LOOK_UNLOCK_LEVEL, lookById, looksAtLevel } from '../../../src/assets/fighterLooks';
 import { audit } from '../audit';
 import type { Db, Queryable } from '../db/types';
 import { ApiError, forbidden, notFound } from '../errors';
@@ -94,7 +95,10 @@ export interface SummaryView {
   levelBefore: number;
   levelAfter: number;
   leveledUp: boolean;
+  /** Banners this match unlocked. */
   unlocked: { id: string; name: string }[];
+  /** Outfit looks this match unlocked. */
+  unlockedLooks: { id: string; name: string }[];
   at: string;
   /** The player's career position AFTER this match, so the panel needs no second call. */
   progress: LevelProgress;
@@ -163,6 +167,9 @@ export class CareerService {
     this.rules = d.rules ?? CAREER_RULES;
     this.enabled = d.enabled ?? true;
     const bad = [...validateRules(this.rules), ...validateBanners(this.rules)];
+    for (const l of FIGHTER_LOOKS)
+      if (LOOK_UNLOCK_LEVEL[l.id] > maxLevel(this.rules))
+        bad.push(`look ${l.id} needs a level that does not exist`);
     if (bad.length > 0) throw new Error(`career rules are invalid: ${bad.join('; ')}`);
   }
 
@@ -246,14 +253,9 @@ export class CareerService {
             await this.insertLedger(q, playerId, m, 'match_win', decision.winBonus, decision.factors, now);
           xpAfter = xpBefore + decision.total;
           levelAfter = levelForXp(this.rules, xpAfter);
-          for (const b of bannersAtLevel(levelAfter)) {
-            const g = await q.query(
-              `INSERT INTO career_unlocks (player_id, item_id, granted_at, level_at_grant, match_id)
-               VALUES ($1,$2,$3,$4,$5) ON CONFLICT (player_id, item_id) DO NOTHING`,
-              [playerId, b.id, now, levelAfter, m.matchId],
-            );
-            if (g.rowCount > 0) unlocked.push(b.id);
-          }
+          // banners and outfit looks: the same table, the same transaction
+          for (const item of [...bannersAtLevel(levelAfter), ...looksAtLevel(levelAfter)])
+            if (await this.grant(q, playerId, item.id, levelAfter, m.matchId, now)) unlocked.push(item.id);
           await q.query(
             `UPDATE career_profiles SET xp_total = $2, rules_version = $3, matches_awarded = matches_awarded + 1, updated_at = $4
               WHERE player_id = $1`,
@@ -300,6 +302,38 @@ export class CareerService {
         },
       });
     }
+  }
+
+  /** Writes one unlock; false when the player already had it. */
+  private async grant(
+    q: Queryable,
+    playerId: string,
+    itemId: string,
+    level: number,
+    matchId: string | null,
+    now: Date,
+  ): Promise<boolean> {
+    const g = await q.query(
+      `INSERT INTO career_unlocks (player_id, item_id, granted_at, level_at_grant, match_id)
+       VALUES ($1,$2,$3,$4,$5) ON CONFLICT (player_id, item_id) DO NOTHING`,
+      [playerId, itemId, now, level, matchId],
+    );
+    return g.rowCount > 0;
+  }
+
+  /**
+   * Grants any outfit look the player's STORED XP has already reached (XP earned before looks existed, or a retuned curve).
+   * It creates no XP and no profile, so reading cannot farm anything; a granted look is never taken back.
+   */
+  async grantDueLooks(playerId: string): Promise<void> {
+    const p = await this.d.db.query<{ xp_total: number }>(
+      'SELECT xp_total FROM career_profiles WHERE player_id = $1',
+      [playerId],
+    );
+    if (!p.rows[0]) return;
+    const level = levelForXp(this.rules, p.rows[0].xp_total);
+    for (const l of looksAtLevel(level))
+      await this.grant(this.d.db, playerId, l.id, level, null, this.d.clock());
   }
 
   private async lockProfile(q: Queryable, playerId: string, now: Date): Promise<void> {
@@ -391,6 +425,10 @@ export class CareerService {
       unlocked: row.unlocked.flatMap((id) => {
         const b = bannerById(id);
         return b ? [{ id: b.id, name: b.name }] : [];
+      }),
+      unlockedLooks: row.unlocked.flatMap((id) => {
+        const l = lookById(id);
+        return l ? [{ id: l.id, name: l.name }] : [];
       }),
       at: row.created_at.toISOString(),
       progress: progressFor(this.rules, row.xp_after),

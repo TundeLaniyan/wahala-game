@@ -620,7 +620,11 @@ describe('levels, the first unlock and equipping', () => {
     expect(c.level).toBeGreaterThanOrEqual(5);
     expect(c.banners.filter((x: { owned: boolean }) => x.owned)).toHaveLength(2);
     expect(c.nextUnlock).toBeNull();
-    const rows = await h.platform.db.query('SELECT item_id FROM career_unlocks WHERE player_id = $1', [a.id]);
+    // outfit looks are granted through the same table (test/loadouts.test.ts): each banner still has exactly one row
+    const rows = await h.platform.db.query(
+      "SELECT item_id FROM career_unlocks WHERE player_id = $1 AND item_id LIKE 'banner_%'",
+      [a.id],
+    );
     expect(rows.rowCount).toBe(2);
   });
 

@@ -4,6 +4,8 @@
 !src/net/protocol.ts
 !src/sim/data/characters.ts
 !src/cosmetics
+!src/assets/fighterLooks.ts
+!src/app/loadoutName.ts
 player-platform/node_modules
 player-platform/dist
 player-platform/test

@@ -1,6 +1,13 @@
 /** Signs match tickets with an Ed25519 private key. Production supplies the key (`PLATFORM_HANDOFF_PRIVATE_KEY`, PKCS8 PEM); development makes an ephemeral one. */
 import { randomUUID } from 'node:crypto';
-import { SignJWT, calculateJwkThumbprint, createLocalJWKSet, exportJWK, generateKeyPair, importPKCS8 } from 'jose';
+import {
+  SignJWT,
+  calculateJwkThumbprint,
+  createLocalJWKSet,
+  exportJWK,
+  generateKeyPair,
+  importPKCS8,
+} from 'jose';
 import type { JWK, JWTVerifyGetKey } from 'jose';
 import type { Clock } from '../util/clock';
 import { TICKET_ISSUER, TICKET_TTL_SECONDS } from './verify';
@@ -55,6 +62,7 @@ export async function createHandoffSigner(opts: {
         room: c.room,
         party: c.party,
         restricted: c.restricted,
+        ...(c.look ? { look: c.look } : {}),
       })
         .setProtectedHeader({ alg: 'EdDSA', kid })
         .setIssuer(TICKET_ISSUER)

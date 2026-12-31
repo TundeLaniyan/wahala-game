@@ -58,4 +58,27 @@ describe('migrations', () => {
     );
     await ins('registered', 'adult', new Date().toISOString());
   });
+
+  it('0010 adds the loadout books with the four-slot and revision rules in the schema', async () => {
+    const db = await fresh();
+    const files = await loadMigrations();
+    await migrate(db, files.slice(0, 8));
+    expect((await migrate(db, files)).applied[0]).toBe(10);
+    const id = (
+      await db.query<{ id: string }>(
+        `INSERT INTO players (kind, friend_code, age_group, created_at, last_seen_at)
+         VALUES ('guest', 'LOADOUT1', 'adult', now(), now()) RETURNING id`,
+      )
+    ).rows[0]!.id;
+    const insert = (revision: number, active: number, slots: unknown[]) =>
+      db.query(
+        'INSERT INTO loadout_books (player_id, revision, active_slot, slots, updated_at) VALUES ($1,$2,$3,$4::jsonb,now())',
+        [id, revision, active, JSON.stringify(slots)],
+      );
+    const refused = (e: unknown) => sqlState(e) === CHECK_VIOLATION;
+    await expect(insert(0, 0, [1, 2, 3, 4])).rejects.toSatisfy(refused);
+    await expect(insert(1, 4, [1, 2, 3, 4])).rejects.toSatisfy(refused);
+    await expect(insert(1, 0, [1, 2, 3])).rejects.toSatisfy(refused);
+    await insert(1, 0, [1, 2, 3, 4]);
+  });
 });

@@ -7,6 +7,7 @@
  * transactional, so a retry, a replayed webhook or a double tap can neither double-charge nor double-grant.
  */
 import { ApiError, badRequest, conflict, forbidden, notFound } from '../errors';
+import { FIGHTER_LOOKS } from '../../../src/assets/fighterLooks';
 import { audit } from '../audit';
 import type { Db, Queryable } from '../db/types';
 import type { IdentityService } from '../identity/service';
@@ -76,13 +77,22 @@ export class CommerceService {
 
   // ---------------------------------------------------------------- ownership
 
+  /** Owned = everybody's default, an active entitlement (purchase or operator grant), or a Career level unlock. */
   async owns(q: Queryable, playerId: string, itemId: string): Promise<boolean> {
     const r = await q.query(
       `SELECT 1 FROM catalog_items i WHERE i.id = $2 AND (i.default_owned OR EXISTS
-         (SELECT 1 FROM entitlements e WHERE e.player_id = $1 AND e.item_id = i.id AND e.revoked_at IS NULL))`,
+         (SELECT 1 FROM entitlements e WHERE e.player_id = $1 AND e.item_id = i.id AND e.revoked_at IS NULL) OR EXISTS
+         (SELECT 1 FROM career_unlocks u WHERE u.player_id = $1 AND u.item_id = i.id))`,
       [playerId, itemId],
     );
     return r.rowCount > 0;
+  }
+
+  /** The outfit looks this player may equip (the ones the game renders), by the same rule as `owns`. */
+  async ownedLooks(q: Queryable, playerId: string): Promise<string[]> {
+    const owned: string[] = [];
+    for (const l of FIGHTER_LOOKS) if (await this.owns(q, playerId, l.id)) owned.push(l.id);
+    return owned;
   }
 
   /** What the player owns that is not owned by everybody, plus the feature keys (the existing narration `EntitlementPort`). */
