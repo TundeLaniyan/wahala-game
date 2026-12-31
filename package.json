@@ -24,6 +24,7 @@
     "enemy-balance": "tsx scripts/enemy-balance.ts",
     "enemy-fairness": "tsx scripts/enemy-fairness.ts",
     "combat-pilot": "tsx scripts/combat-pilot.ts",
+    "campaign-chain": "tsx scripts/campaign-chain.ts",
     "sector-ai": "tsx scripts/sector-ai.ts",
     "boss-audit": "tsx scripts/boss-audit.ts",
     "boss-measure": "tsx scripts/boss-measure.ts",

@@ -628,6 +628,55 @@ export function walkSteps(s: GameState, x: number, y: number, max: number): Map<
 }
 
 /**
+ * What the raid player is after right now (`FairHuman.decide` takes it): the enemies within 6 walking steps, otherwise
+ * the nearest marked crate, then the open exit. Also used by the campaign chain (scripts/lib/campaignChain.ts), which
+ * plays the same raid through the app's controllers.
+ */
+export function raidObjective(s: GameState): { targets: number[]; goal: number | null } {
+  const w = s.width;
+  const me = s.players[0]!;
+  // foes within 6 WALKING steps (not Manhattan through a pillar: in a maze the closest enemy by straight line can be
+  // on the far side of a wall, and fighting it there only lays generators the pillar stops)
+  const steps = walkSteps(s, me.x, me.y, 6);
+  // with the exit open he heads out: he fights only an enemy hunting him (its "!" is on screen) or at arm's length,
+  // never a calm one at its post (decision CV1 left calm guards unaware of a player passing behind them)
+  const leaving = s.raid!.extraction.open;
+  const foes = s.players.filter(
+    (p) =>
+      p.alive &&
+      p.enemyKind !== undefined &&
+      steps.has(p.y * w + p.x) &&
+      (!leaving ||
+        steps.get(p.y * w + p.x)! <= 1 ||
+        ['alert', 'pursue'].includes(s.territory?.minds[p.id]?.state ?? 'pursue')),
+  );
+  let targets = foes.map((p) => p.y * w + p.x);
+  let goal: number | null = null;
+  if (targets.length === 0 && me.alive) {
+    const r = s.raid!;
+    const marked = r.cargo
+      .filter((c) => c.marked && !c.destroyed)
+      .map((c) => c.y * w + c.x)
+      .sort(
+        (a, b) =>
+          Math.abs((a % w) - me.x) +
+          Math.abs(Math.floor(a / w) - me.y) -
+          (Math.abs((b % w) - me.x) + Math.abs(Math.floor(b / w) - me.y)),
+      );
+    const reachable = marked.map((m) => nextCrate(s, m)).find((c) => c !== null);
+    const exit = r.extraction.y * w + r.extraction.x;
+    if (reachable !== undefined && reachable !== null) targets = [reachable];
+    // the exit is open but maybe still behind a locked gate (a wave to clear first): only a walkable exit is a goal
+    else if (r.extraction.open && walkSteps(s, me.x, me.y, 99).has(exit)) goal = exit;
+    else {
+      // nothing to blast yet (a door is closed): hunt the nearest active enemy
+      targets = s.players.filter((p) => p.alive && p.enemyKind !== undefined).map((p) => p.y * w + p.x);
+    }
+  }
+  return { targets, goal };
+}
+
+/**
  * The real raid (its waves, doors, belts and clock): the human fights the active enemies within 6 walking steps,
  * otherwise works on the nearest marked crate (blasting the crates in the way), then walks to the open exit.
  * Lives and respawns are the raid's own; `won` is the raid's outcome.
@@ -653,48 +702,9 @@ export function playRaidFight(
   const human = new FairHuman({ ...(o.human ?? FAIR_HUMAN), approach: true });
   const st = emptyStats(s.raid!.seats.length);
   const rec = new Recorder(st);
-  const w = s.width;
   const limit = (s.raid!.timeLimitTicks + 600) | 0;
   for (let t = 0; t < limit && !s.raid!.outcome && s.match.phase !== 'ended'; t++) {
-    const me = s.players[0]!;
-    // foes within 6 WALKING steps (not Manhattan through a pillar: in a maze the closest enemy by straight line can be
-    // on the far side of a wall, and fighting it there only lays generators the pillar stops)
-    const steps = walkSteps(s, me.x, me.y, 6);
-    // with the exit open he heads out: he fights only an enemy hunting him (its "!" is on screen) or at arm's length,
-    // never a calm one at its post (decision CV1 left calm guards unaware of a player passing behind them)
-    const leaving = s.raid!.extraction.open;
-    const foes = s.players.filter(
-      (p) =>
-        p.alive &&
-        p.enemyKind !== undefined &&
-        steps.has(p.y * w + p.x) &&
-        (!leaving ||
-          steps.get(p.y * w + p.x)! <= 1 ||
-          ['alert', 'pursue'].includes(s.territory?.minds[p.id]?.state ?? 'pursue')),
-    );
-    let targets = foes.map((p) => p.y * w + p.x);
-    let goal: number | null = null;
-    if (targets.length === 0 && me.alive) {
-      const r = s.raid!;
-      const marked = r.cargo
-        .filter((c) => c.marked && !c.destroyed)
-        .map((c) => c.y * w + c.x)
-        .sort(
-          (a, b) =>
-            Math.abs((a % w) - me.x) +
-            Math.abs(Math.floor(a / w) - me.y) -
-            (Math.abs((b % w) - me.x) + Math.abs(Math.floor(b / w) - me.y)),
-        );
-      const reachable = marked.map((m) => nextCrate(s, m)).find((c) => c !== null);
-      const exit = r.extraction.y * w + r.extraction.x;
-      if (reachable !== undefined && reachable !== null) targets = [reachable];
-      // the exit is open but maybe still behind a locked gate (a wave to clear first): only a walkable exit is a goal
-      else if (r.extraction.open && walkSteps(s, me.x, me.y, 99).has(exit)) goal = exit;
-      else {
-        // nothing to blast yet (a door is closed): hunt the nearest active enemy
-        targets = s.players.filter((p) => p.alive && p.enemyKind !== undefined).map((p) => p.y * w + p.x);
-      }
-    }
+    const { targets, goal } = raidObjective(s);
     const forced = o.override?.(s) ?? null;
     const intents: Intents = { 0: forced ?? human.decide(s, targets, goal) };
     for (const [id, bot] of Object.entries(bots)) {
