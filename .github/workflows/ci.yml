@@ -15,8 +15,8 @@ on:
       shards:
         description: Number of E2E shards (separate runners)
         type: choice
-        options: ['4', '6', '8', '10', '12', '14']
-        default: '14'
+        options: ['4', '6', '8', '10', '12', '14', '16']
+        default: '16'
       workers:
         description: Playwright workers per shard
         type: choice
@@ -40,7 +40,7 @@ permissions:
   actions: read
 
 env:
-  E2E_SHARDS: '14'
+  E2E_SHARDS: '16'
   E2E_WORKERS: '1'
   UNIT_SHARDS: '4'
 

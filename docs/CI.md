@@ -10,9 +10,9 @@ scripts: `scripts/ci/plan.ts`, `scripts/ci/shards.ts`, `scripts/ci/unit-shards.t
 ```
 Plan (+ e2e and unit shard lists) ─┬─> Unit shard 1/4 ... 4/4 ─> Unit tests (every file ran once) ──────┐
 Typecheck and lint ────────────────┤                                                                    │
-Production build (dist artifact) ──┼─> E2E shard 1/14 ┐                                                 ├─> CI gate ─> Deploy preview
+Production build (dist artifact) ──┼─> E2E shard 1/16 ┐                                                 ├─> CI gate ─> Deploy preview
 Browser cache ─────────────────────┘   ...            ├─> E2E report (merge, every test ran once) ─────┤   (release checks,
-Server tests ──────────────────────────────────────────┘   E2E shard 14/14                              │    then publish)
+Server tests ──────────────────────────────────────────┘   E2E shard 16/16                              │    then publish)
 ```
 
 The browser shards start as soon as the build, the shard lists and the browser cache are ready (about 2.5 minutes into
@@ -87,7 +87,7 @@ cost 17 minutes with its failed first try and was planned as 8).
 
 ## Shards: count, balance, workers
 
-Default: **14 shards x 1 worker** (`E2E_SHARDS` / `E2E_WORKERS` in `ci.yml`). It was 8 until 2026-11-13, when
+Default: **16 shards x 1 worker** (14 until 2026-12-31: run 52908601117 took 445 shard-minutes, shard 9 stopped at 45 minutes with 39 of 40 tests done and none failing, shard 14 finished at 45m09s) (`E2E_SHARDS` / `E2E_WORKERS` in `ci.yml`). It was 8 until 2026-11-13, when
 the suite had grown to the point that three releases in a row needed shards re-run for the 45-minute step limit
 with every test passing; the founder approved 10, with every test, gate and timeout unchanged. On 2026-11-20 the
 campaign guidance and world release brought the suite to about 372 shard-minutes (from 337), and the release run of
