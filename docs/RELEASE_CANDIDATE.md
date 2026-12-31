@@ -27,7 +27,7 @@ Labels: **TESTED** = complete and tested by machine. **AWAITING HUMANS** = compl
 | Squad Skirmish (4 x 4) and Hold the Junction (4 v 4), offline | AWAITING HUMANS | `e2e/team-modes.spec.ts`, `tests/team-combat.test.ts`; nobody has played them for fun yet |
 | The same two modes online (private rooms) | AWAITING HUMANS | real-socket tests (16 and 8 seats, equal results, rematch) and a two-browser Squad match with a dropped connection |
 | Same-target lockout (`balanced`) with rollback (`baseline`) | AWAITING HUMANS | server flag `RUMBLE_TEAM_LOCKOUT`, `wahala-hosted.sh lockout`; team modes only |
-| 21-mission campaign | TESTED | `npm run campaign-chain`: from an empty save to the end on Easy, Normal and Hard, three seeds each, 9 of 9 complete. A scripted player, not a person; Ikenna Wayside needed 2-5 attempts on five of the nine (none on Easy) |
+| 21-mission campaign | TESTED | `npm run campaign-chain`: from an empty save to the end on Easy, Normal and Hard, three seeds each, 9 of 9 complete. A scripted player, not a person. The Lagos Island boss was won only by the strong planner, never by the human-like script; Ikenna Wayside needed 2-5 attempts on five of the nine (none on Easy) |
 | 18 characters (3 heroes, 7 bosses, 8 enemies) | LIMITED | all 18 are real skinned models in the game (22 bones, 13-16 animations). They are clearly simpler than their reference sheets, and no approved sheet for Street Baller is in the pack |
 | Online: guest, Quick Match, party, private rooms, reconnect, bot takeover, rematch | AWAITING HUMANS | server and platform suites, hosted rehearsal, a real browser through the hosted stack |
 | Guest recovery code | TESTED | `player-platform/test/recovery.test.ts` and the hosted phone check |
@@ -60,5 +60,7 @@ Nothing here is public. The public site is built only from `claude/wahala-stitch
 ## 5. Known open points
 
 - `e2e/audio.spec.ts`: the second match's HUD sometimes does not appear within its time limit (FC-6). Seen on production code too, never explained.
+- Boss fairness for a person is open: only Oshodi's boss winds up visibly before his close attack; the Ebute Metta boss's shove lands after 4 ticks (67 ms). Measured, not changed (`docs/CAMPAIGN_ACCEPTANCE_PLAN.md` section 5).
+- Story gaps left for the founder: the Landlord is not in the prologue although the story plan puts him there, and Bayo appears without an introduction.
 - Capacity is unknown: no rented server has been measured, and simulated clients on a shared container are not evidence.
 - No person has played this build. No physical phone has run it.

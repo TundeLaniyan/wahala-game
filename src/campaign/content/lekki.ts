@@ -13,7 +13,7 @@ export const LEKKI_BOSS: BossDef = {
   culturalInspiration:
     'Lekki’s gated estates, private standby generators and glowing plazas: a district where the lights rarely go out because somebody pays so they do not. Inspired by the idea of private infrastructure and the quiet staff who keep it humming, not by any real estate or operator.',
   areaConnection:
-    'Lekki is where the island keeps its lights on. The Chairman’s last office is a standby plant behind a plaza: if it goes dark, the empire’s last luxury goes with it.',
+    'Lekki is where the island keeps its lights on. The Chairman’s own office is a standby plant behind a plaza: if it goes dark, the empire’s last luxury goes with it.',
   visualDirection: {
     characterId: 'lekkiBoy',
     description:
@@ -147,7 +147,7 @@ export const LEKKI: DistrictContent = {
     location:
       'Lekki: the Link Bridge over the lagoon, the Admiralty Way signage and illuminated plaza, the promenade palms',
     summary:
-      'The Chairman’s last stronghold is a standby plant behind a glowing plaza. Steward Halcyon runs it like a hotel. Blast the private systems off in the order the grid signals, avoid the contingency strikes, and take the Steward in the dark.',
+      'The Chairman’s own stronghold is a standby plant behind a glowing plaza. Steward Halcyon runs it like a hotel. Blast the private systems off in the order the grid signals, avoid the contingency strikes, and take the Steward in the dark.',
     objectives: [
       'Blast the private systems off in the signalled order',
       'Avoid the contingency strike a wrong blast calls',

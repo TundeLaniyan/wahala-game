@@ -114,7 +114,7 @@ export const LAGOS_ISLAND_BOSS: BossDef = {
     unlocks: ['perk.openRecord', 'modifier.auditWeek', 'district.lekki'],
   },
   consequence:
-    'The ledgers reach the press and the island wakes up to the paper trail. The Registrar’s bureau is dissolved overnight. The Chairman retreats to the one place where he still controls everything: the private estates and standby power of Lekki. The final district opens.',
+    'The ledgers reach the press and the island wakes up to the paper trail. The Registrar’s bureau is dissolved overnight. The Chairman retreats to the one place where he still controls everything: the private estates and standby power of Lekki. The road to Lekki opens.',
   consequenceFlags: ['lagosIsland.recordsExposed'],
   replayModifier: {
     id: 'auditWeek',
