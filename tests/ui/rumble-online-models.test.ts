@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MATCH_SEATS } from '../../src/net/protocol';
-import type { LobbyMemberView, LobbyMsg, ResultsMsg } from '../../src/net/protocol';
+import type { LobbyMemberView, LobbyMsg, ResultsMsg, RoomSettings } from '../../src/net/protocol';
 import { RUMBLE_ARENA_IDS } from '../../src/sim';
 import {
   DEFAULT_PLAYER_NAME,
@@ -22,6 +22,7 @@ import {
   lobbyModel,
   loadingModel,
   modeOptions,
+  modeSettingsPatch,
   nameCheck,
   netStatusModel,
   ordinal,
@@ -30,6 +31,7 @@ import {
   resultsModel,
   roomCodeFromSearch,
   roomConnectionNote,
+  roomMode,
   roomRules,
   controlledLine,
   seatBar,
@@ -358,12 +360,13 @@ describe('settings', () => {
     for (const s of o) expect(s.name.length).toBeGreaterThan(2);
     expect(o.find((s) => s.id === 'rumbleOshodi')!.name).toMatch(/Oshodi/);
   });
-  it('offers the three modes with the game labels and 3 or 5 minutes (the server allows 180 / 300)', () => {
-    expect(modeOptions().map((m) => m.id)).toEqual(['deathmatch', 'team', 'survival']);
+  it('offers the five modes in menu order and 3 or 5 minutes (the server allows 180 / 300)', () => {
     expect(modeOptions().map((m) => m.name)).toEqual([
       'Free-for-All',
-      'Team Deathmatch',
+      'Squad Skirmish',
+      'Hold the Junction',
       'Last Player Standing',
+      'Team Deathmatch',
     ]);
     expect(DURATION_OPTIONS.map((d) => d.sec)).toEqual([180, 300]);
     expect(gameIsTimed('survival')).toBe(false);
@@ -560,5 +563,67 @@ describe('resultsModel', () => {
     expect(
       ['1', '2', '3', '4', '11', '12', '13', '21', '22', '101', '111'].map((n) => ordinal(Number(n))),
     ).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th']);
+  });
+});
+
+describe('the team modes in a private room', () => {
+  const settings = { arenaId: 'rumbleLekki', durationSec: 180, botDifficulty: 'standard' } as const;
+  const room = (humans: number, patch: Partial<RoomSettings>): LobbyMsg => ({
+    code: 'ABCDEF',
+    phase: 'lobby',
+    private: true,
+    members: Array.from({ length: humans }, (_, i) => ({
+      name: `P${i}`,
+      characterId: 'streetBaller',
+      ready: false,
+      isHost: i === 0,
+      seat: null,
+      connected: true,
+    })),
+    settings: { ...settings, game: 'team', ...patch },
+    countdownMs: null,
+    autoStartMs: null,
+    botsToFill: 32 - humans,
+    you: 0,
+  });
+
+  it('offers the menu order and sends game plus format', () => {
+    expect(modeOptions().map((m) => m.id)).toEqual(['deathmatch', 'squad', 'junction', 'survival', 'team']);
+    expect(modeSettingsPatch('squad')).toEqual({ game: 'team', teamFormat: 'squad' });
+    expect(modeSettingsPatch('junction')).toEqual({ game: 'team', teamFormat: 'junction' });
+    expect(modeSettingsPatch('team')).toEqual({ game: 'team', teamFormat: 'rumble' });
+    expect(modeSettingsPatch('deathmatch')).toEqual({ game: 'deathmatch' });
+    expect(modeSettingsPatch('survival')).toEqual({ game: 'survival' });
+  });
+
+  it('ignores a stale format outside a team game', () => {
+    expect(roomMode({ game: 'deathmatch', teamFormat: 'squad' })).toBe('deathmatch');
+    expect(lobbyModel(room(2, { game: 'deathmatch', teamFormat: 'squad' })).seats).toHaveLength(32);
+  });
+
+  it.each([
+    ['squad', 16],
+    ['junction', 8],
+    ['rumble', 32],
+  ] as const)('%s seats %i', (teamFormat, total) => {
+    const s = { ...settings, game: 'team' as const, teamFormat, friendlyFire: true };
+    const m = lobbyModel(room(3, s));
+    expect(m.seats).toHaveLength(total);
+    expect(m.bots).toBe(total - 3);
+    expect(m.seatsLine).toBe(`3 humans · ${total - 3} bots · ${total} fighters`);
+    expect(m.overflowNote).toBeNull();
+    const view = settingsView(s);
+    expect(view.fighters).toBe(total);
+    if (total < 32) {
+      expect(view.friendlyFire).toBe('Off');
+      expect(view.teams).not.toContain('16');
+    }
+  });
+
+  it('says so when more people are here than the mode seats', () => {
+    const m = lobbyModel(room(12, { teamFormat: 'junction' }));
+    expect(m.seats).toHaveLength(8);
+    expect(m.bots).toBe(0);
+    expect(m.overflowNote).toContain('Hold the Junction seats 8');
   });
 });

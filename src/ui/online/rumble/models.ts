@@ -14,10 +14,13 @@ import type {
   QuickMode,
   ResultsMsg,
   RoomSettings,
+  SettingsMsg,
 } from '../../../net/protocol';
 import type { ConnStatus } from '../../../net/client/types';
 import type { RemoteStatus } from '../../../app/remoteMatch';
-import { RUMBLE_ARENA_IDS, TEAM_NAMES, getArena } from '../../../sim';
+import { RUMBLE_ARENA_IDS, TEAM_FORMATS, TEAM_NAMES, getArena } from '../../../sim';
+import { rumbleRuleset, teamModeOf, teamModeText } from '../../../app/rumbleModes';
+import type { RumbleModeSetting } from '../../../app/settings';
 import { RUMBLE_MODE_INFO } from '../../../app/setupSummary';
 import { LEVEL_LABEL } from '../../difficultyPicker';
 
@@ -209,7 +212,24 @@ export const phaseLabel = (p: LobbyPhase): string => PHASE_LABEL[p];
 
 export type SeatKind = 'human' | 'bot' | 'open';
 
-/** The 32-seat bar: humans first, then the bots the server will fill with, then free seats. */
+/** The menu mode a room's settings stand for (`teamFormat` only counts in a team game). */
+export function roomMode(s: Pick<RoomSettings, 'game' | 'teamFormat'>): RumbleModeSetting {
+  return (s.game === 'team' ? teamModeOf(s.teamFormat) : null) ?? s.game;
+}
+
+/** What the host's client sends for a chosen mode (the combat profile is never here: only the server chooses it). */
+export function modeSettingsPatch(mode: RumbleModeSetting): SettingsMsg {
+  const r = rumbleRuleset(mode);
+  return r.game === 'team' ? { game: r.game, teamFormat: r.teamFormat ?? 'rumble' } : { game: r.game };
+}
+
+/** Fighters in a match of these settings. */
+export function roomSeats(s: Pick<RoomSettings, 'game' | 'teamFormat'>): number {
+  const format = teamModeOf(roomMode(s));
+  return format ? TEAM_FORMATS[format].fighters : MATCH_SEATS;
+}
+
+/** The seat bar: humans first, then the bots the server will fill with, then free seats. */
 export function seatBar(humans: number, bots: number, total: number = MATCH_SEATS): SeatKind[] {
   const h = Math.max(0, Math.min(total, Math.floor(humans)));
   const b = Math.max(0, Math.min(total - h, Math.floor(bots)));
@@ -249,6 +269,8 @@ export interface LobbyView {
   botsLine: string;
   seats: SeatKind[];
   seatsLine: string;
+  /** More people are in the room than the chosen mode seats (null otherwise). */
+  overflowNote: string | null;
   readyCount: number;
   readyLine: string;
 }
@@ -273,7 +295,9 @@ export function lobbyModel(lobby: LobbyMsg): LobbyView {
     };
   });
   const humans = rows.length;
-  const bots = Math.max(0, lobby.botsToFill);
+  const total = roomSeats(lobby.settings);
+  const bots = Math.max(0, Math.min(total - humans, lobby.botsToFill));
+  const mode = RUMBLE_MODE_INFO.find((m) => m.id === roomMode(lobby.settings));
   const readyCount = rows.filter((r) => r.ready).length;
   return {
     code: lobby.code,
@@ -284,8 +308,12 @@ export function lobbyModel(lobby: LobbyMsg): LobbyView {
     humans,
     bots,
     botsLine: botsLine(bots),
-    seats: seatBar(humans, bots),
-    seatsLine: `${humans} ${humans === 1 ? 'human' : 'humans'} · ${bots} ${bots === 1 ? 'bot' : 'bots'} · ${MATCH_SEATS} fighters`,
+    seats: seatBar(humans, bots, total),
+    seatsLine: `${humans} ${humans === 1 ? 'human' : 'humans'} · ${bots} ${bots === 1 ? 'bot' : 'bots'} · ${total} fighters`,
+    overflowNote:
+      humans > total
+        ? `${humans} people are in the room and ${mode?.name ?? 'this mode'} seats ${total}: not everybody can play it. The host can pick a bigger mode.`
+        : null,
     readyCount,
     readyLine: `${readyCount} of ${humans} ready`,
   };
@@ -381,7 +409,7 @@ export function stageName(id: string): string {
   }
 }
 
-export const modeOptions = (): { id: RoomSettings['game']; name: string; rule: string }[] =>
+export const modeOptions = (): { id: RumbleModeSetting; name: string; rule: string }[] =>
   RUMBLE_MODE_INFO.map((m) => ({ id: m.id, name: m.name, rule: m.rule }));
 
 /** Survival has no clock (last survivor wins): the duration only applies to the timed modes. */
@@ -391,31 +419,44 @@ export interface SettingsView {
   stage: string;
   mode: string;
   rule: string;
+  /** Fighters in the match (people and bots). */
+  fighters: number;
+  /** A team mode with its own goal (Squad Skirmish / Hold the Junction). */
+  format: boolean;
   /** Null for the untimed mode. */
   duration: string | null;
   difficulty: string;
-  /** Team Rumble only: "Off" / "On", else null. */
+  /** Team games only: "Off" / "On" (always off in the two team modes), else null. */
   friendlyFire: string | null;
-  /** Team Rumble only: how the sides are made, else null. */
+  /** Team games only: how the sides are made, else null. */
   teams: string | null;
 }
 
 /** Teams are the simulation's own balanced split (no picking sides): the room says so in one sentence. */
 export const TEAMS_NOTE = `Two teams of ${MATCH_SEATS / 2}, picked for you and kept even: players and bots are spread across both sides.`;
 
+const FORMAT_TEAMS_NOTE = {
+  squad: 'Four squads of four, picked for you: bots take the seats no person fills.',
+  junction: 'Two teams of four, picked for you: bots take the seats no person fills.',
+} as const;
+
 /** The room settings in words, for guests (read-only) and the Ready summary. */
 export function settingsView(s: RoomSettings): SettingsView {
-  const mode = RUMBLE_MODE_INFO.find((m) => m.id === s.game);
+  const id = roomMode(s);
+  const format = teamModeOf(id);
+  const mode = RUMBLE_MODE_INFO.find((m) => m.id === id);
   const dur = DURATION_OPTIONS.find((d) => d.sec === s.durationSec);
   const level = (LEVEL_LABEL as Record<string, string>)[s.botDifficulty];
   return {
     stage: stageName(s.arenaId),
     mode: mode?.name ?? s.game,
-    rule: mode?.rule ?? '',
+    rule: format ? `${teamModeText(format).todo} ${teamModeText(format).win}` : (mode?.rule ?? ''),
+    fighters: roomSeats(s),
+    format: format !== null,
     duration: gameIsTimed(s.game) ? (dur?.label ?? `${Math.round(s.durationSec / 60)} min`) : null,
     difficulty: level ?? s.botDifficulty,
-    friendlyFire: s.game === 'team' ? (s.friendlyFire === true ? 'On' : 'Off') : null,
-    teams: s.game === 'team' ? TEAMS_NOTE : null,
+    friendlyFire: s.game === 'team' ? (!format && s.friendlyFire === true ? 'On' : 'Off') : null,
+    teams: format ? FORMAT_TEAMS_NOTE[format] : s.game === 'team' ? TEAMS_NOTE : null,
   };
 }
 
