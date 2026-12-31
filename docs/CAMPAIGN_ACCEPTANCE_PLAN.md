@@ -47,7 +47,8 @@ equipment on open floor and reachable; a scripted generator-first playthrough wi
 Hard, the seen-generator escapes), `tests/field-missions.test.ts` + `field-nodes` + `field-sector-legs` (every leg kind, the door raising a
 raid, lives, clock), `tests/campaign-world.test.ts` + `campaign-kit` (each campaign board), `tests/mission-regression.test.ts` +
 `raid-ai-isolation.test.ts` (pinned digests), `e2e/campaign-areas.spec.ts` (the Oshodi, Mushin, Fadeyi / Somolu, Lekki and Ojuelegba field areas load through the real
-campaign, are drawn, their gates open on their legs; desktop and phone project; Ebute Metta and Lagos Island are not in it), `e2e/campaign-sectors.spec.ts` + `campaign-camera.spec.ts` (the follow camera on a
+campaign, are drawn, their gates open on their legs; `ebuteMetta.approach`, `lagosIsland.approach` and `lagosIsland.press` are
+there too and are completed with staged legs; each area runs on one of the desktop / phone projects), `e2e/campaign-sectors.spec.ts` + `campaign-camera.spec.ts` (the follow camera on a
 740 x 360 phone), `e2e/mission-guidance.spec.ts` + `mission-presentation.spec.ts` (briefing, markers, the door hands over to the raid
 with the raid held until START). Shared evidence for every raid: `raid-*.test.ts` (flow, cargo, belts, layouts, AI, combat acceptance,
 the PI7 rear reveal on the depot), `e2e/raid-render.spec.ts`, `e2e/campaign-expansion-smoke.spec.ts` (one real raid in a browser).
@@ -66,11 +67,11 @@ on Normal; punching alone never exposes one), `campaign-bosses-presentation.test
 | 7 | `field-districts-fadeyi`; `campaign-areas` loads Toll Corridor; Junction Tool Shed raid tests | the tool-shed raid on a phone |
 | 8 | `field-districts-fadeyi`; `campaign-areas` loads Side Routes | no human run recorded |
 | 9 | as 6 | as 6 |
-| 10 | `field-districts-ebute-lagos-lekki` (scripted full playthrough with the door answered by `resolveRaid`); `campaign-world` + `ebute-west.test.ts` (the board in sim); NOT in `campaign-areas` | the 25 s signal-cabin hold and the shed raid on a phone |
+| 10 | `field-districts-ebute-lagos-lekki` (scripted full playthrough with the door answered by `resolveRaid`); `campaign-world` + `ebute-west.test.ts` (the board in sim); `campaign-areas` completes Yard Approach with staged legs | the 25 s signal-cabin hold and the shed raid on a phone |
 | 11 | raid layout / belts / cargo tests; `e2e/raid-render`; belts and shipments are the only moving hazards of this raid | the belts and shipment warnings on a phone; not launchable from the Test Lab (campaign only) |
 | 12 | as 6 | as 6 |
 | 13 | `raid-light`, `raid-night-detection`, `raid-night-rear-grace` (FU2), `e2e/night-raid.spec.ts` (loads dark, flashlight follows, the dark hides an enemy, Low = High lit tiles), Lab "Records Vault, night raid" and "Flashlight and detection" (founder PASS) | the mission's own door hand-off into the dark raid; readability of the dark on a phone after PI7 (the Lab entry is the raid alone, not entered from this mission) |
-| 14 | `field-districts-ebute-lagos-lekki`; Lagos Island's boards are built and tested in sim and `campaign-world`, but NOT opened in `campaign-areas` | the Lagos Island boards in a real browser |
+| 14 | `field-districts-ebute-lagos-lekki`; `campaign-areas` completes Press Run with staged legs | no human run recorded |
 | 15 | as 6 | as 6 |
 | 16 | `field-districts-ebute-lagos-lekki`; `campaign-areas` loads Estate Gate; Standby Plant raid tests | the plant raid on a phone |
 | 17 | `field-districts-ebute-lagos-lekki`; `campaign-areas` loads Inner Estate | no human run recorded |
@@ -80,8 +81,8 @@ on Normal; punching alone never exposes one), `campaign-bosses-presentation.test
 | 21 | `campaign-finale-playthrough` (the generator plan wins on all levels), `campaign-finale-data`, `boss-acceptance` (FU2); a new boss verb | no human play; no balance record comparable to BB1-BB7 |
 
 Gaps common to all: nothing in the list is a person on a phone except the Lab entries the founder has played (19 PASS, 1 NEEDS
-IMPROVEMENT: the Normal raid rear approach, addressed by PI7 and still unconfirmed by hand), and the whole-campaign save path across 21
-missions is exercised in `campaign-progression-wide` and `e2e/campaign-progression.spec.ts` by staged saves, never by one continuous play.
+IMPROVEMENT: the Normal raid rear approach, addressed by PI7 and still unconfirmed by hand), and the whole campaign as one
+continuous play exists only as a SIMULATION (section 5); no person has played it through.
 
 ## 3. Phone plan (one tester, about 3 h 30 min of play, in 3 sessions plus a 10-minute save check)
 
@@ -137,3 +138,69 @@ For each mission: pass / fail per the general list, level and device, the 3 scre
 tester's own words. A failed HIGH-A mission blocks the release; a failed HIGH-B one is logged for the balance pass; a failed ROUTINE one
 is logged as a defect. Do not tune anything from one person's loss: `docs/BOSS_ACCEPTANCE_FU2.md` and the scripted harness are for
 checking whether a cell is genuinely out of line.
+
+## 5. The campaign as one chain (SIMULATED, not human-verified)
+
+`npm run campaign-chain -- --level easy|normal|hard --seed N` plays all 21 missions from an empty save, in order, through the app's
+`CampaignController` and `MatchController` (headless). Lock rules, briefings, the door hand-off into a raid, result application,
+rewards, the interim and finale scenes, and save / reload / repair (a fresh controller after every mission) are the game's own code.
+Raids are played, never resolved. The players are the repository's scripted players with ordinary intents; a loss is retried with
+the real Retry (up to 6 attempts, the first player for three, then the others) and every attempt is in the JSON under
+`docs/measurements/campaign-chain/`. `--from 11 --resume save.json` (with `--to 10 --save save.json` before it) splits a run;
+`tests/campaign-chain.test.ts` is the bounded version (about 30 s: four missions played, seventeen given a stated win).
+
+Result: **9 of 9 chains (3 levels, seeds 1-3) reached 21/21, the campaign marked completed, no progression, save or reward
+problem.** 7 boss and 14 section rewards each time; Generator Parts 92-105, matching the stars table. One extra Normal chain that
+spends Parts in the Workshop (`--upgrades`, seed 1) also reached 21/21. No scripted run is a person: this shows each mission can
+be completed and the chain holds, not that it is fun, readable or fairly tuned.
+
+Each cell: attempts; time of the winning attempt (s); deaths over all attempts; enemies put down by the player's blasts; each as
+seed 1 / 2 / 3. Raid time is not part of a field mission's time.
+
+| # | mission | limit s | Easy: attempts (seeds 1/2/3); time s; deaths; blast eliminations | Normal: attempts (seeds 1/2/3); time s; deaths; blast eliminations | Hard: attempts (seeds 1/2/3); time s; deaths; blast eliminations | won by |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | oshodi.approach | 360 | 1/1/1; 31/37/40; 0/0/0; 6/6/8 | 1/1/1; 32/35/46; 0/0/0; 5/4/6 | 1/1/1; 65/57/53; 0/0/1; 3/4/2 | district |
+| 2 | oshodi.railEdge | 600 | 1/1/1; 99/113/111; 0/0/0; 6/5/5 | 1/1/1; 114/118/116; 0/0/0; 5/4/3 | 1/1/1; 110/116/109; 0/0/0; 4/3/4 | district |
+| 3 | oshodi.boss | 420 | 1/1/1; 75/125/78; 0/0/0; 2/4/1 | 1/1/1; 93/88/80; 1/0/0; 2/1/1 | 1/1/1; 113/224/164; 0/2/2; 1/4/2 | bossHuman |
+| 4 | mushin.approach | 480 | 1/1/1; 73/71/69; 0/0/0; 3/6/3 | 1/1/1; 81/69/62; 0/0/0; 4/5/4 | 1/1/1; 81/81/88; 0/0/0; 2/1/2 | district |
+| 5 | mushin.market | 600 | 1/1/1; 98/94/107; 0/0/0; 6/4/6 | 1/1/1; 101/118/118; 0/0/0; 7/2/2 | 1/1/1; 92/127/146; 0/0/0; 5/2/3 | district |
+| 6 | mushin.boss | 420 | 1/1/1; 269/274/399; 1/1/0; 1/1/2 | 1/1/1; 170/167/302; 1/1/1; 1/1/1 | 1/1/1; 325/348/400; 1/2/1; 2/1/1 | bossHuman |
+| 7 | fadeyiSomolu.approach | 420 | 1/1/1; 72/70/73; 0/0/0; 5/6/4 | 1/1/1; 91/78/71; 0/0/0; 5/4/5 | 1/1/1; 82/83/85; 0/0/0; 4/3/2 | district |
+| 8 | fadeyiSomolu.junctions | 600 | 1/1/1; 90/97/90; 0/0/0; 4/4/3 | 1/1/1; 85/84/79; 0/0/0; 4/5/4 | 1/1/1; 129/99/120; 0/0/1; 4/5/4 | district |
+| 9 | fadeyiSomolu.boss | 420 | 1/1/1; 113/129/177; 0/1/0; 2/3/5 | 1/1/1; 116/101/96; 2/1/1; 4/2/1 | 1/1/1; 114/139/99; 1/2/1; 5/4/3 | bossHuman |
+| 10 | ebuteMetta.approach | 540 | 1/1/1; 110/108/111; 0/0/0; 4/7/4 | 1/1/1; 128/134/122; 0/0/0; 2/2/4 | 1/1/1; 116/138/112; 0/2/0; 1/2/2 | generator |
+| 11 | ebuteMetta.railYard | 240 | 1/1/1; 42/41/46; 0/0/0; 3/3/2 | 1/1/1; 40/40/40; 0/0/0; 2/2/2 | 1/1/1; 32/26/28; 0/0/0; 1/0/2 | fair |
+| 12 | ebuteMetta.boss | 480 | 1/1/1; 280/123/185; 1/1/0; 6/3/3 | 1/3/2; 103/106/186; 1/7/5; 2/9/6 | 4/5/3; 102/469/192; 9/12/7; 6/13/10 | bossAgent, bossHuman |
+| 13 | lagosIsland.approach | 420 | 1/1/1; 117/100/98; 0/0/0; 7/6/5 | 1/1/1; 166/115/93; 0/0/0; 7/5/8 | 1/1/1; 125/159/167; 0/0/0; 3/3/2 | generator |
+| 14 | lagosIsland.press | 480 | 1/1/1; 118/79/89; 0/0/0; 2/2/3 | 1/1/1; 101/113/133; 0/0/0; 2/3/1 | 1/1/1; 462/112/317; 1/0/0; 2/1/2 | generator |
+| 15 | lagosIsland.boss | 480 | 1/1/1; 228/241/303; 0/0/0; 5/4/5 | 1/1/1; 231/265/212; 1/0/0; 5/5/5 | 1/1/1; 227/244/250; 1/2/1; 3/4/5 | bossAgent |
+| 16 | lekki.approach | 480 | 1/1/1; 105/97/104; 0/0/0; 4/5/6 | 1/1/1; 101/109/99; 0/0/0; 1/2/1 | 1/1/1; 95/105/99; 0/0/2; 0/0/1 | generator |
+| 17 | lekki.estate | 420 | 1/1/1; 90/100/88; 0/0/0; 2/3/3 | 1/1/1; 132/110/107; 0/0/0; 1/1/3 | 1/1/1; 129/102/107; 0/0/0; 1/1/3 | generator |
+| 18 | lekki.boss | 420 | 1/1/1; 149/131/123; 1/0/0; 3/4/6 | 1/1/4; 198/135/175; 2/2/6; 3/5/12 | 1/1/2; 152/169/159; 1/2/5; 3/4/5 | bossAgent, bossHuman |
+| 19 | ojuelegba.return | 420 | 1/1/1; 55/89/37; 0/0/0; 2/3/3 | 1/1/1; 64/54/43; 0/0/0; 1/2/1 | 1/1/1; 61/70/60; 0/0/0; 1/1/0 | fieldAgent |
+| 20 | ojuelegba.junction | 480 | 1/1/1; 103/74/103; 0/0/0; 3/3/2 | 1/1/1; 108/176/94; 0/0/0; 1/2/2 | 1/1/1; 104/102/101; 0/0/0; 1/2/0 | fieldAgent |
+| 21 | ojuelegba.boss | 480 | 1/1/1; 109/85/67; 0/0/0; 2/2/3 | 1/1/1; 74/114/93; 0/2/1; 6/2/4 | 1/1/1; 112/88/101; 1/1/2; 3/4/3 | bossHuman |
+
+`raid` rows (11) and the door raids inside 1, 4, 5, 7, 10, 13, 16 were won by `fair`; the only failed raids were two Standby Plant
+attempts in Hard seed 3 (the door stayed open and the `slow` player then completed it). Mission 5's optional back-stall raid was not
+entered by any scripted player.
+
+### Weak cells: the script or the mission?
+
+- **lagosIsland.boss (15).** Won only by `bossAgent` (9 of 9, first attempt). The phone-like `bossHuman` has no ledger-carry behaviour
+  (docs/BOSS_ACCEPTANCE_FU2.md F7), so the chain leads with the agent here. Script limitation. It also means **no human-like player has
+  ever completed this mission in the repository**: play it by hand first.
+- **ebuteMetta.boss (12).** Chain attempts: Easy 1/1/1, Normal 1/3/2, Hard 4/5/3; `bossHuman` won all but Hard seeds 1 and 2, which
+  `bossAgent` won. 16 seeds per cell (101 + 17 k), this branch: Normal `bossHuman` 9/16, slow 12/16, agent 13/16; Hard 4/16, 7/16,
+  15/16. Not a broken objective: the agent wins Hard 15/16, missed windows are rare (0-3 of 34-44 exposures) and failed runs get to
+  phase 2 or 3. The human-like players lose to damage, mostly their OWN generators (55-63 %), then the boss's generators and melee
+  (14-24 %); in a 4-seed Hard sample 14 of 23 own hits came from a generator set off early by another blast. So most of the gap looks
+  like the script (it does not plan for chain detonations), but a person can make the same mistake and the agent has no reaction delay,
+  so it does **not** prove the fight is fair on Hard. Undetermined without a human play; already flagged F2 for a balance pass.
+  Nothing tuned here.
+- **lekki.boss (18).** Normal seed 3 needed the agent after two losses and a timeout of `bossHuman`; Hard seed 3 took two attempts.
+  `bossHuman` otherwise wins; FU2 F3. Not changed.
+- **Readability finding (not changed).** Only Oshodi's recipe carries the boss balance (BB2, readable wind-ups). The other five
+  district bosses and the finale use the catalogue's wind-ups: an Ebute Metta boss `push` resolves 4 ticks (67 ms) after it starts, which
+  docs/BOSS_BALANCE.md itself calls too short for a phone player. For the balance pass.
+- **Close to the clock:** mushin.boss up to 400 of 420 s, lagosIsland.press Hard up to 462 of 480 s, ebuteMetta.boss Hard 469 of 480 s.
