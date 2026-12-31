@@ -203,10 +203,32 @@ describe('the game without a group', () => {
     },
   );
 
-  it('the music elements streamed without the originals are all Pixabay tracks', async () => {
+  it('without the originals a Rumble arena streams its Pixabay fallback and a boss fight keeps the match track', async () => {
     const r = await engine(served(pruned(['originals'])));
     r.audio.startMusic('rumbleOjuelegba');
     expect(r.media.sounding().map(trackOf)).toEqual(['pixabay_515507']);
     r.audio.dispose();
+    const files = served(pruned(['originals']));
+    const media = mediaFactory();
+    const ctx = new FakeContext();
+    const player = createMusicPlayer(
+      ctx,
+      createBuses(ctx, { master: 1, music: 1, ambience: 1, sfx: 1 }, false),
+      {
+        fetch: server(files).fetch,
+        probe: null,
+        createElement: media.create,
+        rand: createRand(1),
+        baseUrl: BASE,
+        candidateMode: 'off',
+      },
+    );
+    await player.load();
+    player.startMatch('campaignBoard');
+    const track = player.status().track;
+    player.setVariant('boss2');
+    expect(track).toMatch(/^pixabay_/);
+    expect(player.status().track).toBe(track);
+    player.dispose();
   });
 });
