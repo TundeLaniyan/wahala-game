@@ -699,5 +699,9 @@ export function resultsModel(r: ResultsMsg, youSeat: number | null): ResultsView
   } else {
     headline = 'Match over';
   }
+  if (r.teamScores?.length) {
+    const scores = r.teamScores.map((t) => `${teamLabel(t.team)} ${t.score}`).join(' · ');
+    sub = sub ? `${sub}. ${scores}` : scores;
+  }
   return { headline, sub, youWon, draw: r.draw, rows };
 }

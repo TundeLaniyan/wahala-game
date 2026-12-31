@@ -533,6 +533,12 @@ describe('resultsModel', () => {
     expect(resultsModel(teams, 1)).toMatchObject({ headline: 'White team wins', youWon: false });
     expect(resultsModel(teams, 0).rows[0]).toMatchObject({ team: 'White', winner: true });
     expect(resultsModel(teams, null).youWon).toBeNull();
+    const teamScores = [
+      { team: 1, score: 41 },
+      { team: 0, score: 38 },
+    ];
+    expect(resultsModel({ ...teams, teamScores }, 0).sub).toBe('White team. White 41 · Green 38');
+    expect(resultsModel({ ...teams, teamScores }, 1).sub).toBe('White 41 · Green 38');
   });
   it('breaks placement ties by seat and survives an unknown local seat', () => {
     const v = resultsModel(results({ players: [player(5, 1), player(3, 1)] }), null);

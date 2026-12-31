@@ -158,6 +158,8 @@ export interface ResultsMsg {
   draw: boolean;
   /** Final state hash (lets every client confirm it saw the same match). */
   stateHash: number;
+  /** Team matches: what the mode counts for each team (eliminations, or zone points), best first. */
+  teamScores?: { team: number; score: number }[];
   players: {
     seat: number;
     name: string;

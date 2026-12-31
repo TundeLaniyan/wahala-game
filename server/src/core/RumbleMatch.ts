@@ -28,7 +28,7 @@ import type {
 import { publicState } from '../../../src/net/publicState';
 import type { PublicState } from '../../../src/net/publicState';
 import { matchResultFrom } from '../../../src/progression/matchResult';
-import { createGame, observe, tick } from '../../../src/sim';
+import { createGame, observe, teamStandings, tick } from '../../../src/sim';
 import type { CombatProfile, TeamFormat } from '../../../src/sim';
 import type {
   CharacterId,
@@ -545,6 +545,9 @@ export class RumbleMatch {
       winnerTeam: r?.kind === 'teamWin' ? r.team : null,
       draw: r?.kind === 'draw',
       stateHash: this.mirrorHash(),
+      ...(s.settings.game === 'team' && {
+        teamScores: teamStandings(s).map((t) => ({ team: t.team, score: t.score })),
+      }),
       players: s.players.map((p, seat) => {
         const x = matchResultFrom(s, seat, { matchId: this.descriptor.matchId });
         const runtime = this.seats[seat]!;

@@ -20,11 +20,13 @@ import {
   planFormat,
   scaledRecovery,
   setCombatProfile,
+  teamStandings,
   tick,
   walkDistances,
   zoneAnchor,
 } from '../src/sim';
 import type { CharacterId, GameState, MatchSettings, PlayerSetup } from '../src/sim';
+import { matchResultFrom } from '../src/progression/matchResult';
 
 /** ROUND 1 (attacker recovery): A / B / C there. Round 2 (same-target lockout) is tests/team-lockout.test.ts. */
 const R1_PROFILES = ['baseline', 'recovery25', 'recovery40'] as const;
@@ -234,6 +236,18 @@ describe('format plans', () => {
       for (let i = 0; i < 8; i++) expect(walk(i)).toBeGreaterThan(0);
     });
   }
+  it('Hold the Junction ranks the teams by zone points, not by eliminations', () => {
+    const s = game(8, { teamFormat: 'junction' });
+    s.players.find((p) => p.team === 1)!.stats.kills = 9;
+    s.junction!.points[0] = 12;
+    expect(teamStandings(s).map((t) => [t.team, t.score])).toEqual([
+      [0, 12],
+      [1, 0],
+    ]);
+    const placed = s.players.map((p) => matchResultFrom(s, p.id).placement);
+    expect(placed).toEqual(s.players.map((p) => p.team + 1));
+  });
+
   it('createGame demands exactly the format’s fighters and seats them on the plan', () => {
     expect(() => game(15, { teamFormat: 'squad' })).toThrow();
     expect(() => game(7, { teamFormat: 'junction' })).toThrow();
