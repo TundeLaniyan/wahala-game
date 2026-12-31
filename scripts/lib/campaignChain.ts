@@ -226,11 +226,23 @@ export function runChain(o: ChainOptions): ChainResult {
     loadGame() {},
     handleEvents(events: readonly SimEvent[]) {
       pilot?.notice?.(events);
-      for (const e of events)
-        if (e.type === 'campaignDefeated' && e.byId === 0 && e.victimId !== 0 && attempt) {
-          attempt.eliminations++;
-          if (e.source === 'blast') attempt.blastEliminations++;
-        }
+      if (!attempt) return;
+      // one entry per enemy put down this tick: a campaign enemy reports `campaignDefeated`, a one-hit boss crew seat
+      // only `playerEliminated`; true = by a blast
+      const down = new Map<number, boolean>();
+      for (const e of events) {
+        if (e.type === 'campaignDefeated' && e.byId === 0 && e.victimId !== 0)
+          down.set(e.victimId, e.source === 'blast');
+        else if (
+          e.type === 'playerEliminated' &&
+          e.creditId === 0 &&
+          e.playerId !== 0 &&
+          !down.has(e.playerId)
+        )
+          down.set(e.playerId, e.cause.kind === 'flame');
+      }
+      attempt.eliminations += down.size;
+      attempt.blastEliminations += [...down.values()].filter(Boolean).length;
     },
     render() {},
     pickEntry: () => null,
