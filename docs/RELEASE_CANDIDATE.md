@@ -54,8 +54,10 @@ Labels: **TESTED** = complete and tested by machine. **AWAITING HUMANS** = compl
 
 Nothing here is public. The public site is built only from `claude/wahala-stitch-uiux-v1`.
 
-1. **Offline release:** merge the release pull request into `claude/wahala-stitch-uiux-v1`. CI then tests and publishes. The public build has no online code (`npm run check:static`).
-2. **Undo it:** revert the merge commit on that branch; CI publishes the previous game. Saves are compatible both ways: new fields are optional.
+Founder policy of 31 December 2026: no further GitHub-hosted CI (RC31). Follow `docs/DEPLOYMENT_HANDOVER.md`; the short form:
+
+1. **Offline release:** merge the release pull request with `[skip ci]`, build and check locally, publish to `gh-pages` by hand (handover, section 2). The public build has no online code (`npm run check:static`).
+2. **Undo it:** publish the tagged previous site again and revert the merge commit (handover, section 2). Saves are compatible both ways: new fields are optional.
 3. **Hosted beta:** `docs/ops/HOSTED_BETA.md` section 3 on a rented machine, then `wahala-hosted.sh check`. Later versions: `wahala-hosted.sh update` (it takes a backup, builds, migrates, checks, and goes back by itself if the check fails), then `build-web` for the new page.
 4. **Undo a hosted update:** `wahala-hosted.sh rollback`; if the update added a database migration, the old version refuses to start until you also run `restore FILE --yes` with the backup taken before it. Then `build-web` from the old commit.
 5. **Undo only the shorter lockout:** `wahala-hosted.sh lockout baseline`.

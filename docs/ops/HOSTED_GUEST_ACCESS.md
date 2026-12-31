@@ -18,7 +18,7 @@ Set with `ops/hosted/wahala-hosted.sh access open|link|invite` (restarts only th
 
 Always, in every mode, on the hosted profile (`PLATFORM_TICKET_SCOPE=test-session`):
 
-- A guest account is a nickname plus a random id. It has no email, no password and no way to recover it on another device (this is what "guest" means). It expires with its refresh token.
+- A guest account is a nickname plus a random id. It has no email and no password; the only way to open it on another device is a recovery code the player asks for, which is shown once. It expires with its refresh token.
 - The match server **requires a signed ticket for every join** (`RUMBLE_REQUIRE_TICKET=1`). Tickets are Ed25519-signed by the platform, live 2 minutes, are bound to the room and the player, and can be used once. Knowing a room code gets you nothing.
 - A guest can get a ticket **only for the test room you opened in the Control Centre** (`POST /v1/test-session/ticket`). A ticket for a room of their own (a party host) returns `403 forbidden`. So strangers cannot spin up private rooms and consume the server's two playing-room slots. (`PLATFORM_TICKET_SCOPE=all`, the default elsewhere, would allow it: the hosted profile pins `test-session`, and a typo in the setting stops the platform from starting instead of silently widening access.)
 - Server-side limits stay on in every mode: per-address request limits at the edge; per-address and per-account limits in the platform; the match server's own per-address connection/room caps and message-size and rate guards; at most 2 playing rooms.
