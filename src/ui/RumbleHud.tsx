@@ -121,7 +121,7 @@ export function TeamBar({
           v
         </span>
       )}
-      {junction && <ZoneStatus j={junction} />}
+      {junction && !big && <ZoneStatus j={junction} />}
     </div>
   );
 }

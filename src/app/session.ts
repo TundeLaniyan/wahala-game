@@ -34,6 +34,7 @@ import { CampaignController } from './campaign';
 import { MatchController } from './MatchController';
 import type { ScenarioDirector } from './MatchController';
 import type { MatchExperiment, MatchVariant } from './names';
+import { loadNoteFor } from './rumbleModes';
 import type { RemoteMatchDriver } from './remoteMatch';
 import { matchArenaId } from './names';
 import { TutorialController } from './TutorialController';
@@ -620,6 +621,7 @@ export const commands = {
     const seed = Number(new URLSearchParams(location.search).get('seed'));
     testCameraView(variant !== undefined);
     const settings = useGameStore.getState().settings;
+    patch({ loadNote: variant || experiment ? null : loadNoteFor(settings) });
     // experimental generator arsenal: the active loadout's generator, only while the page enables it (else always standard)
     const book = useGameStore.getState().loadouts.book;
     const gen = effectiveGenerator(activeLoadout(book), arsenalEnabled());
@@ -674,6 +676,7 @@ export const commands = {
    */
   startRemote(driver: RemoteMatchDriver, onExit?: () => void): void {
     const arena = driver.state()?.arenaId ?? null;
+    patch({ loadNote: null }); // the offline setup says nothing about a server's match
     loadMatch(
       'match',
       () => controller?.startRemote(driver, onExit ?? null),

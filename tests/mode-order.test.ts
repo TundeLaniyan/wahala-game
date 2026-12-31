@@ -1,7 +1,7 @@
 /**
  * Game-mode order, rules and wording (decisions MD1-MD5): Free-for-All (respawn, highest kills wins) is first and
- * the default, then Team Deathmatch (Green v a white / light grey team with a dark outline), then Last Player
- * Standing (no respawn). The labels say the rule outright.
+ * the default, then Squad Skirmish, Hold the Junction, Last Player Standing (no respawn)
+ * and the large-team Team Deathmatch (Green v a white / light grey team with a dark outline; decision RC2). The labels say the rule outright.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { RUMBLE_MODE_INFO, setupSummary } from '../src/app/setupSummary';
@@ -33,14 +33,22 @@ const rumble = (p: Partial<GameSettings>): GameSettings => ({
 });
 
 describe('mode order and wording', () => {
-  it('Free-for-All is first, then Team Deathmatch, then Last Player Standing; Junction Blast stays separate, last', () => {
+  it('Free-for-All, Squad Skirmish, Hold the Junction, Last Player Standing, Team Deathmatch; Junction Blast last', () => {
     expect(MODE_CARDS.map((m) => m.name)).toEqual([
       'Free-for-All',
-      'Team Deathmatch',
+      'Squad Skirmish',
+      'Hold the Junction',
       'Last Player Standing',
+      'Team Deathmatch',
       'Junction Blast',
     ]);
-    expect(RUMBLE_MODE_INFO.map((m) => m.id)).toEqual(['deathmatch', 'team', 'survival']);
+    expect(RUMBLE_MODE_INFO.map((m) => m.id)).toEqual([
+      'deathmatch',
+      'squad',
+      'junction',
+      'survival',
+      'team',
+    ]);
   });
 
   it('each mode says its rule outright, word for word', () => {

@@ -8,6 +8,7 @@ import { ARENAS, BLAST_RULE_BY_GAME } from '../../sim';
 import { commands } from '../../app/session';
 import { useGameStore } from '../../app/store';
 import { competitorCount } from '../../app/names';
+import { rumbleRuleset, teamModeOf, teamModeText } from '../../app/rumbleModes';
 import type { MenuScreen } from '../../app/menu';
 import type { GameSettings } from '../../app/settings';
 import { LEVEL_LABEL, botSlots, mixedRange, sharedLevel, slotLevel } from '../difficultyPicker';
@@ -28,6 +29,17 @@ export function matchRulesText(s: GameSettings): string[] {
       s.crowdThrows ? 'Crowd throws: on' : 'Crowd throws: off',
     ];
   const rules: string[] = [];
+  const format = teamModeOf(s.rumbleMode);
+  if (format) {
+    const t = teamModeText(format);
+    rules.push(
+      `${t.size} · ${t.minutes} minutes · respawn enabled`,
+      t.sides,
+      t.todo,
+      t.win,
+      'Friendly fire: off',
+    );
+  }
   if (s.rumbleMode === 'survival')
     rules.push(
       'No respawn: last survivor wins',
@@ -47,7 +59,7 @@ export function matchRulesText(s: GameSettings): string[] {
       s.friendlyFire ? 'Friendly fire: on' : 'Friendly fire: off',
     );
   // a plain statement of the ruleset's own bomb (src/sim/modes.ts BLAST_RULE_BY_GAME), not a setting (decision CC2)
-  if (BLAST_RULE_BY_GAME[s.rumbleMode] === 'radial')
+  if (BLAST_RULE_BY_GAME[rumbleRuleset(s.rumbleMode).game] === 'radial')
     rules.push('Radial blasts: a circle around the generator; walls and crates shadow it');
   rules.push('Eliminations power you up (crates drop nothing)');
   return rules;
@@ -115,8 +127,10 @@ export function ReadyScreen() {
     setLaunching(true);
     commands.start();
   };
-  const opponents =
-    s.play === 'rumble' && s.rumbleMode === 'team'
+  const format = s.play === 'rumble' ? teamModeOf(s.rumbleMode) : null;
+  const opponents = format
+    ? `${teamModeText(format).size} (${total - 1} AI bots)`
+    : s.play === 'rumble' && s.rumbleMode === 'team'
       ? `${total / 2} v ${total / 2} (${total - 1} AI bots)`
       : `${total - 1} AI bot${total - 1 === 1 ? '' : 's'} · ${total} fighters`;
   return (

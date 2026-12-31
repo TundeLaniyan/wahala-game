@@ -1,4 +1,5 @@
-import { getArena } from '../sim';
+import { activeFormat, getArena } from '../sim';
+import { teamModeText } from './rumbleModes';
 import type { Dir, GameState, Player, StageEvent, StageHazardStyle } from '../sim';
 import { sweepVehicleNoun } from '../assets/stagePresentation';
 
@@ -130,8 +131,10 @@ export function buildStageAlerts(state: GameState, localId: number): StageAlert[
   return out.slice(0, MAX_STAGE_ALERTS);
 }
 
-/** The arena's special rule, shown big during the countdown (Power Yard). */
+/** The rule shown big during the countdown: a team mode's goal, else the arena's special rule (Power Yard). */
 export function ruleBannerFor(state: GameState): string | null {
   if (state.match.phase !== 'countdown') return null;
+  const format = activeFormat(state.settings);
+  if (format) return teamModeText(format).banner;
   return getArena(state.arenaId).info.ruleWarning ?? null;
 }
