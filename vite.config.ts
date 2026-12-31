@@ -1,6 +1,7 @@
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { audioExclude } from './scripts/vite/audioExclude.ts';
 import { offlineCache } from './scripts/vite/offlineCache.ts';
 import { optimizeModels } from './scripts/vite/optimizeModels.ts';
 
@@ -34,7 +35,8 @@ export default defineConfig(({ command, isPreview, mode }) => {
       : '/';
   return {
     base,
-    plugins: [react(), optimizeModels(), offlineCache()],
+    // WAHALA_AUDIO_EXCLUDE (docs/AUDIO_CLEARANCE.md): leave audio groups out of the built output; unset = no effect.
+    plugins: [react(), optimizeModels(), offlineCache(), audioExclude(env.WAHALA_AUDIO_EXCLUDE)],
     // WAHALA_* feature flags (src/platform/flags.ts) are public build-time switches, never secrets.
     envPrefix: ['VITE_', 'WAHALA_'],
     define: {
