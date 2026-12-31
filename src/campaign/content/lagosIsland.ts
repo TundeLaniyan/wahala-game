@@ -80,7 +80,7 @@ export const LAGOS_ISLAND_BOSS: BossDef = {
       'I should tell you, for the record, that what you intend to do is a breach of seven different procedures. I have thought of them all.',
     ),
     registrar('Please note my objection.'),
-    chairman('Tolani. Let her run. Ink is patient.'),
+    chairman('Tolani. Let the child run. Ink is patient.'),
     registrar('As you wish, Chairman. Auditors, take your places. The court is in session.'),
   ],
   defeatSequence: [

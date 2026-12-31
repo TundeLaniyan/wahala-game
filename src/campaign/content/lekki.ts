@@ -82,7 +82,7 @@ export const LEKKI_BOSS: BossDef = {
     steward(
       'I do hope you will not take this personally. Comfort is a fragile thing, and people pay for my silence.',
     ),
-    chairman('Bamidele. This is the last room. She has come this far. Let her feel it.'),
+    chairman('Bamidele. This is the last room. Our guest has come this far. Let it be felt.'),
     steward('Of course, Chairman. We regret to inform you that tonight’s service has been cancelled.'),
     {
       speaker: 'NARRATOR',
