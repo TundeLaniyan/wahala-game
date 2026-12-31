@@ -276,7 +276,6 @@ test.describe('fits a phone in landscape', () => {
         'loadout-generator',
         'fighter-skill',
         'look-default',
-        'look-status',
         'menu-continue',
       ])
         await expect(page.getByTestId(t), t).toBeInViewport({ ratio: 1 });
@@ -285,6 +284,9 @@ test.describe('fits a phone in landscape', () => {
         return b.scrollHeight - b.clientHeight;
       });
       expect(scroll).toBeLessThanOrEqual(1);
+      // the line about a previewed look floats over the screen: it must be wholly on it
+      await page.getByTestId('look-skin_baller_night_court').tap();
+      await expect(page.getByTestId('look-status')).toBeInViewport({ ratio: 1 });
     });
 
     test(`generator test view (?arsenal): every control reachable at ${vp.width}x${vp.height}`, async ({
